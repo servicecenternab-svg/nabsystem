@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1120">
+  <title>NAB Purchasing Center v2.8</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family:'Inter',sans-serif;
+      background:linear-gradient(145deg,#0B1120,#0F172A);
+      color:#E9EDF2;
+      padding:1.5rem;
+      min-height:100vh;
+      min-height:100dvh;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .dashboard-container { max-width:1500px; margin:0 auto; }
+
+    /* ================= HEADER ================= */
+    .header-section {
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-end;
+      flex-wrap:wrap;
+      margin-bottom:1.5rem;
+      border-bottom:1px solid rgba(59,130,246,0.25);
+      padding-bottom:1rem;
+      gap:1rem;
+    }
+    .brand { min-width:0; }
+    .brand-main { display:flex; align-items:center; gap:12px; min-width:0; }
+    .custom-logo { height:45px; width:auto; object-fit:contain; flex-shrink:0; }
+    .title-wrapper { min-width:0; }
+    .title-wrapper h1 {
+      font-size:1.5rem; font-weight:800; color:#3B82F6;
+      letter-spacing:1.5px; text-transform:uppercase;
+      line-height:1.1;
+    }
+    .sub-tagline {
+      font-size:1rem; font-weight:600;
+      color:#94A3B8; margin-top:4px;
+      line-height:1.3;
+    }
+    .header-actions {
+      display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+    }
+    .badge-status {
+      background:rgba(6,182,212,0.12);
+      padding:6px 16px;
+      border-radius:40px;
+      font-size:.8rem;
+      border:1px solid rgba(6,182,212,0.3);
+      color:#A5F3FC;
+      display:inline-flex; align-items:center; gap:8px;
+      white-space:nowrap;
+    }
+    .badge-notif {
+      background:#EF4444; color:white;
+      padding:2px 8px; border-radius:10px;
+      font-size:0.7rem; margin-left:6px; font-weight:700;
+    }
+
+    /* ================= LAYOUT ================= */
+    .main-layout {
+      display:grid;
+      grid-template-columns:270px 1fr;
+      gap:1.5rem;
+      align-items:start;
+    }
+
+    /* ================= SIDEBAR ================= */
+    .sidebar-card {
+      background:rgba(17,24,39,0.85);
+      backdrop-filter:blur(2px);
+      border-radius:24px;
+      border:1px solid rgba(51,65,85,0.5);
+      box-shadow:0 25px 40px -12px rgba(0,0,0,0.5);
+      padding:1rem;
+    }
+    .sidebar-group-label {
+      font-size:0.68rem; font-weight:700; text-transform:uppercase;
+      color:#64748B; letter-spacing:1.2px;
+      padding:0.7rem 1rem 0.35rem;
+    }
+    .sidebar-group-label:first-child { margin-top:0; padding-top:0.3rem; }
+    .sidebar-menu {
+      display:flex; flex-direction:column; gap:.35rem; list-style:none;
+    }
+    .sidebar-item {
+      padding:.75rem 1rem;
+      font-weight:600; font-size:.85rem;
+      color:#94A3B8; cursor:pointer;
+      border-radius:12px; transition:all .2s;
+      display:flex; align-items:center; gap:12px;
+      background:transparent; border:none;
+      width:100%; text-align:left;
+      font-family:inherit;
+    }
+    .sidebar-item i { font-size:1rem; color:#64748B; width:20px; text-align:center; }
+    .sidebar-item:hover { color:#E2E8F0; background:rgba(59,130,246,0.1); }
+    .sidebar-item.active {
+      color:#FFFFFF;
+      background:linear-gradient(135deg,#2563EB,#1D4ED8);
+      box-shadow:0 4px 12px rgba(37,99,235,0.3);
+    }
+    .sidebar-item.active i { color:#FFFFFF; }
+
+    /* ================= CONTENT CARD ================= */
+    .card-elegant {
+      background:rgba(17,24,39,0.85);
+      backdrop-filter:blur(2px);
+      border-radius:24px;
+      border:1px solid rgba(51,65,85,0.5);
+      box-shadow:0 25px 40px -12px rgba(0,0,0,0.5);
+      overflow:hidden;
+    }
+    .form-header {
+      background:rgba(15,23,42,0.7);
+      padding:1rem 1.5rem;
+      border-bottom:1px solid rgba(59,130,246,0.3);
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px; flex-wrap:wrap;
+    }
+    .form-header-title { display:flex; align-items:center; gap:12px; min-width:0; }
+    .form-header i { font-size:1.5rem; color:#3B82F6; flex-shrink:0; }
+    .form-header h3 { font-weight:600; font-size:1.15rem; }
+
+    .tab-panel { display:none; animation:fadeIn .25s ease; }
+    .tab-panel.active-panel { display:block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+
+    .form-body { padding:1.5rem; }
+
+    /* ================= FORM ================= */
+    .grid-pro {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:1rem;
+    }
+    .input-group { display:flex; flex-direction:column; gap:5px; min-width:0; }
+    .input-group label {
+      font-size:.7rem; font-weight:600; text-transform:uppercase;
+      color:#9CA3AF;
+      display:flex; align-items:center; gap:6px;
+    }
+    .input-group label i { font-size:.7rem; color:#3B82F6; }
+    input, textarea, select {
+      width:100%;
+      padding:10px 12px;
+      background:#020617CC;
+      border:1px solid #1E293B;
+      color:#F1F5F9;
+      border-radius:12px;
+      font-family:'Inter',sans-serif;
+      font-size:.85rem;
+      transition:all .2s;
+      outline:none;
+      min-height:42px;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color:#3B82F6;
+      box-shadow:0 0 0 3px rgba(59,130,246,0.2);
+      background:#0F172A;
+    }
+    input[readonly] {
+      background:#090D16; color:#93C5FD; cursor:default;
+    }
+    textarea { resize:vertical; min-height:60px; }
+    .full-width { grid-column:1/-1; }
+
+    /* ================= BUTTONS ================= */
+    .btn-primary {
+      background:linear-gradient(135deg,#2563EB,#1D4ED8);
+      border:none; padding:10px 20px;
+      border-radius:30px;
+      font-weight:600; font-size:.85rem;
+      color:white; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+      gap:8px; transition:.2s;
+      font-family:inherit; min-height:42px;
+    }
+    .btn-primary:hover { box-shadow:0 4px 12px rgba(37,99,235,0.4); transform:translateY(-1px); }
+    .btn-secondary {
+      background:rgba(37,99,235,0.2);
+      border:1px solid #3B82F6;
+      padding:8px 16px; border-radius:30px;
+      font-weight:600; font-size:.85rem;
+      color:#93C5FD; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+      gap:8px; transition:.2s;
+      font-family:inherit; min-height:40px;
+    }
+    .btn-secondary:hover { background:rgba(37,99,235,0.4); color:white; }
+    .btn-success {
+      background:#059669; border:none;
+      padding:8px 16px; border-radius:30px;
+      font-weight:600; font-size:.85rem;
+      color:white; cursor:pointer;
+      display:inline-flex; align-items:center; gap:8px;
+      font-family:inherit; min-height:40px;
+    }
+    .btn-success:hover { background:#047857; }
+    .btn-warning {
+      background:#D97706; border:none;
+      padding:8px 16px; border-radius:30px;
+      font-weight:600; font-size:.85rem;
+      color:white; cursor:pointer;
+      display:inline-flex; align-items:center; gap:8px;
+      font-family:inherit; min-height:40px;
+    }
+    .btn-warning:hover { background:#B45309; }
+    .btn-danger {
+      background:#dc2626; color:white; border:none;
+      padding:6px 10px; border-radius:6px;
+      cursor:pointer; font-weight:600;
+      font-size:0.75rem; font-family:inherit;
+      min-height:32px;
+    }
+    .btn-danger:hover { background:#b91c1c; }
+    .btn-sm { padding:4px 10px; font-size:0.7rem; border-radius:20px; }
+
+    /* ================= TABEL ================= */
+    .service-table-container {
+      background:#0F172A;
+      border-radius:16px;
+      border:1px solid #1E293B;
+      overflow-x:auto; overflow-y:auto;
+      max-height:560px;
+      -webkit-overflow-scrolling:touch;
+    }
+    .service-table {
+      width:100%; border-collapse:collapse;
+      font-size:.75rem; white-space:nowrap;
+    }
+    .service-table thead th {
+      position:sticky; top:0; z-index:10;
+      background:#1E3A8A; color:#93C5FD;
+      text-align:left; padding:10px 8px;
+      font-weight:600;
+      border-bottom:2px solid #1E293B;
+    }
+    .service-table td { padding:8px; border-bottom:1px solid #1E293B; }
+    .service-table tbody tr:hover { background:rgba(59,130,246,0.15); }
+    .text-center { text-align:center; }
+    .text-muted { color:#6b7280; }
+
+    /* ================= CARDS ================= */
+    .dashboard-cards {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+      gap:1rem;
+      margin-bottom:1.5rem;
+    }
+    .stat-card {
+      background:rgba(15,23,42,0.7);
+      border-radius:18px;
+      padding:1.1rem;
+      border:1px solid rgba(59,130,246,0.3);
+    }
+    .stat-icon { font-size:1.5rem; color:#3B82F6; margin-bottom:.4rem; }
+    .stat-value { font-size:1.6rem; font-weight:700; color:white; }
+    .stat-label {
+      font-size:.68rem; text-transform:uppercase;
+      color:#9CA3AF; letter-spacing:1px;
+    }
+
+    .section-title {
+      font-size:1.05rem; font-weight:600; color:#E9EDF2;
+      margin:1rem 0 .8rem 0;
+      display:flex; align-items:center; gap:10px;
+      flex-wrap:wrap;
+    }
+    .section-title i { color:#3B82F6; }
+
+    .info-box {
+      background:rgba(15,23,42,0.7);
+      border:1px solid rgba(59,130,246,0.3);
+      padding:0.8rem 1rem;
+      border-radius:12px;
+      margin-bottom:1rem;
+    }
+    .info-box .row {
+      display:flex; gap:20px; align-items:center;
+      flex-wrap:wrap; font-size:0.85rem;
+    }
+    .form-box-blue {
+      background:rgba(15,23,42,0.7);
+      border:1px solid rgba(59,130,246,0.3);
+      padding:1.2rem; border-radius:14px;
+      margin-bottom:1.5rem;
+    }
+    .form-box-blue h4 {
+      font-size:0.9rem; color:#93C5FD;
+      margin-bottom:1rem;
+      display:flex; align-items:center; gap:8px;
+      flex-wrap:wrap;
+    }
+
+    /* ================= LOADING ================= */
+    #loadingOverlay {
+      position:fixed; top:0; left:0;
+      width:100%; height:100%;
+      background:rgba(0,0,0,0.75);
+      display:none;
+      align-items:center; justify-content:center;
+      z-index:9999; color:white; font-size:1.2rem;
+      backdrop-filter:blur(4px); gap:14px;
+    }
+    #loadingOverlay i { font-size:2.5rem; color:#3B82F6; }
+
+    /* ================= MODALS ================= */
+    .modal-bg {
+      position:fixed; inset:0;
+      background:rgba(0,0,0,0.85);
+      z-index:9998;
+      display:none;
+      align-items:center; justify-content:center;
+      padding:20px; overflow-y:auto;
+    }
+    .modal-bg.show { display:flex; }
+    .modal-box {
+      background:#0F172A;
+      border:1px solid #3B82F6;
+      padding:1.5rem; border-radius:16px;
+      width:100%; max-width:720px;
+      max-height:92vh; overflow-y:auto;
+    }
+    .modal-box.wide { max-width:960px; }
+    .modal-box.extra-wide { max-width:1200px; }
+
+    /* ================= BADGES ================= */
+    .badge {
+      padding:4px 10px; border-radius:20px;
+      font-size:0.68rem; font-weight:600;
+      display:inline-block;
+    }
+    .b-pending    { background:rgba(245,158,11,0.2); color:#FCD34D; border:1px solid rgba(245,158,11,0.4); }
+    .b-approved   { background:rgba(16,185,129,0.2); color:#6EE7B7; border:1px solid rgba(16,185,129,0.4); }
+    .b-ordered    { background:rgba(59,130,246,0.2); color:#93C5FD; border:1px solid rgba(59,130,246,0.4); }
+    .b-partial    { background:rgba(217,119,6,0.2); color:#FCD34D; border:1px solid rgba(217,119,6,0.4); }
+    .b-received   { background:rgba(34,197,94,0.2); color:#4ADE80; border:1px solid rgba(34,197,94,0.4); }
+    .b-draft      { background:rgba(148,163,184,0.2); color:#CBD5E1; border:1px solid rgba(148,163,184,0.4); }
+    .b-rejected   { background:rgba(220,38,38,0.2); color:#FCA5A5; border:1px solid rgba(220,38,38,0.4); }
+    .b-source-ga  { background:rgba(252,211,77,0.15); color:#FCD34D; border:1px solid rgba(252,211,77,0.4); }
+    .b-source-wh  { background:rgba(168,85,247,0.15); color:#C4B5FD; border:1px solid rgba(168,85,247,0.4); }
+    .b-source-qc  { background:rgba(16,185,129,0.15); color:#6EE7B7; border:1px solid rgba(16,185,129,0.4); }
+    .b-source-svc { background:rgba(245,158,11,0.15); color:#FCD34D; border:1px solid rgba(245,158,11,0.4); }
+    .b-source-rnd { background:rgba(139,92,246,0.15); color:#C4B5FD; border:1px solid rgba(139,92,246,0.4); }
+    .b-source-fin { background:rgba(6,182,212,0.15); color:#A5F3FC; border:1px solid rgba(6,182,212,0.4); }
+
+    .badge-approval {
+      padding:3px 10px; border-radius:20px;
+      font-size:0.66rem; font-weight:700;
+      display:inline-block; letter-spacing:0.2px;
+    }
+    .apv-draft          { background:rgba(148,163,184,0.15); color:#CBD5E1; border:1px solid rgba(148,163,184,0.4); }
+    .apv-pending-owner  { background:rgba(245,158,11,0.15); color:#FCD34D; border:1px solid rgba(245,158,11,0.4); }
+    .apv-approved       { background:rgba(16,185,129,0.15); color:#6EE7B7; border:1px solid rgba(16,185,129,0.4); }
+    .apv-rejected       { background:rgba(220,38,38,0.15); color:#FCA5A5; border:1px solid rgba(220,38,38,0.4); }
+
+    .action-btns { display:flex; gap:4px; flex-wrap:nowrap; }
+
+    .subtab-bar { display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; }
+    .subtab-bar .btn-secondary.active {
+      background:linear-gradient(135deg,#2563EB,#1D4ED8);
+      border-color:#60A5FA; color:white;
+    }
+
+    .msg-success {
+      background:rgba(16,185,129,0.2); border:1px solid #10B981;
+      color:#6EE7B7; padding:10px; border-radius:8px; margin-top:10px;
+    }
+    .msg-error {
+      background:rgba(239,68,68,0.2); border:1px solid #EF4444;
+      color:#FCA5A5; padding:10px; border-radius:8px; margin-top:10px;
+    }
+
+    /* ================= KPI CARD ================= */
+    .kpi-card {
+      background:linear-gradient(145deg,rgba(30,41,59,0.8),rgba(15,23,42,0.9));
+      border:1px solid rgba(51,65,85,0.6);
+      border-radius:20px;
+      padding:1.1rem; text-align:center;
+    }
+    .kpi-icon { font-size:1.6rem; margin-bottom:6px; }
+    .kpi-title {
+      font-size:0.7rem; font-weight:600; color:#9CA3AF;
+      text-transform:uppercase; margin-bottom:4px;
+    }
+    .kpi-value { font-size:1.5rem; font-weight:700; color:#F8FAFC; }
+    .kpi-target { font-size:0.65rem; color:#64748B; margin-top:4px; }
+
+    /* ================= CHART ================= */
+    .chart-container {
+      background:rgba(17,24,39,0.85);
+      padding:1.2rem;
+      border-radius:20px;
+      border:1px solid rgba(51,65,85,0.5);
+      height:300px;
+      position:relative;
+    }
+    .chart-container canvas {
+      max-width:100% !important;
+      height:auto !important;
+    }
+
+    /* ================================================================
+       RESPONSIVE — TABLET (≤ 1024px)
+       ================================================================ */
+    @media (max-width: 1024px) {
+      body { padding:1rem; }
+      .custom-logo { height:40px; }
+      .title-wrapper h1 { font-size:1.35rem; letter-spacing:1px; }
+      .sub-tagline { font-size:0.85rem; }
+      .badge-status { font-size:0.75rem; padding:5px 12px; }
+      .main-layout { grid-template-columns:1fr; gap:1rem; }
+      .sidebar-card {
+        padding:0.5rem; border-radius:16px;
+        position:sticky; top:0; z-index:50;
+      }
+      .sidebar-group-label { display:none; }
+      .sidebar-menu {
+        flex-direction:row; flex-wrap:nowrap;
+        overflow-x:auto; overflow-y:hidden;
+        gap:0.4rem;
+        -webkit-overflow-scrolling:touch;
+        scrollbar-width:thin;
+        scrollbar-color:rgba(59,130,246,0.4) transparent;
+      }
+      .sidebar-menu::-webkit-scrollbar { height:5px; }
+      .sidebar-menu::-webkit-scrollbar-thumb {
+        background:rgba(59,130,246,0.4); border-radius:3px;
+      }
+      .sidebar-item {
+        width:auto; flex-shrink:0; white-space:nowrap;
+        padding:0.55rem 0.9rem; font-size:0.78rem;
+        border-radius:30px; gap:6px;
+      }
+      .sidebar-item i { font-size:0.85rem; width:auto; }
+      .form-body { padding:1rem; }
+      .form-header { padding:0.8rem 1rem; }
+      .form-header h3 { font-size:1rem; }
+      .form-header i { font-size:1.2rem; }
+      .dashboard-cards { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+      .stat-card { padding:0.9rem; }
+      .stat-value { font-size:1.35rem; }
+      .service-table thead th { padding:8px 6px; font-size:0.7rem; }
+      .service-table td { padding:6px; font-size:0.72rem; }
+      .service-table-container { border-radius:12px; max-height:440px; }
+      .chart-container { height:260px; padding:1rem; }
+      .modal-box { padding:1.2rem; }
+    }
+
+    /* ================================================================
+       RESPONSIVE — MOBILE (≤ 768px)
+       ================================================================ */
+    @media (max-width: 768px) {
+      body { padding:1rem 0.75rem; }
+      .header-section {
+        flex-direction:column; align-items:stretch;
+        gap:12px; padding-bottom:0.85rem; margin-bottom:1rem;
+      }
+      .brand-main {
+        justify-content:center; gap:10px;
+        flex-wrap:wrap; text-align:center;
+      }
+      .custom-logo { height:34px; }
+      .title-wrapper { text-align:center; }
+      .title-wrapper h1 { font-size:1rem; letter-spacing:0.5px; }
+      .sub-tagline { font-size:0.72rem; }
+      .header-actions { justify-content:center; gap:8px; }
+      .badge-status { font-size:0.7rem; padding:5px 10px; }
+      .sidebar-card { padding:0.4rem; border-radius:14px; }
+      .sidebar-item {
+        padding:0.5rem 0.75rem; font-size:0.72rem;
+        border-radius:22px; gap:5px; min-height:38px;
+      }
+      .sidebar-item i { font-size:0.75rem; }
+      .badge-notif { font-size:0.6rem; padding:1px 6px; margin-left:4px; }
+      .card-elegant { border-radius:16px; }
+      .form-header { padding:0.7rem 0.9rem; gap:8px; }
+      .form-header h3 { font-size:0.92rem; }
+      .form-header i { font-size:1.1rem; }
+      .form-body { padding:0.85rem; }
+      .section-title { font-size:0.92rem; gap:6px; margin:0.8rem 0 0.6rem 0; }
+      .section-title small {
+        display:block; margin-left:0 !important;
+        margin-top:2px; width:100%;
+      }
+      .grid-pro { grid-template-columns:1fr; gap:0.7rem; }
+      input, select, textarea {
+        font-size:16px !important; min-height:46px;
+      }
+      .input-group label { font-size:0.66rem; }
+      .action-buttons { gap:8px; }
+      .action-buttons .btn-primary,
+      .action-buttons .btn-secondary,
+      .action-buttons .btn-success,
+      .action-buttons .btn-danger,
+      .action-buttons .btn-warning {
+        flex:1 1 100%; justify-content:center; min-height:46px;
+      }
+      .info-box { padding:0.7rem 0.85rem; }
+      .info-box .row {
+        flex-direction:column !important;
+        align-items:stretch !important;
+        gap:10px !important;
+      }
+      .info-box .row > * {
+        width:100% !important; max-width:100% !important;
+      }
+      .info-box .row > button {
+        width:100%; margin-left:0 !important;
+        justify-content:center; min-height:42px;
+      }
+      .tab-panel > div[style*="justify-content:space-between"] {
+        flex-direction:column !important;
+        align-items:stretch !important;
+        gap:8px !important;
+      }
+      .tab-panel > div[style*="justify-content:space-between"] > div[style*="display:flex"] {
+        flex-direction:column !important;
+        gap:6px !important; width:100%;
+      }
+      .tab-panel > div[style*="justify-content:space-between"] input,
+      .tab-panel > div[style*="justify-content:space-between"] button {
+        width:100% !important; min-width:0 !important;
+        min-height:42px;
+      }
+      .form-header > div[style*="display:flex"] { width:100%; }
+      .form-header > div[style*="display:flex"] > button {
+        width:100%; justify-content:center; min-height:42px;
+      }
+      .service-table-container { border-radius:12px; max-height:400px; }
+      .service-table { font-size:0.7rem; }
+      .service-table thead th { padding:7px 5px; font-size:0.65rem; }
+      .service-table td { padding:6px 5px; font-size:0.68rem; }
+      .btn-danger, .btn-success, .btn-warning, .btn-secondary.btn-sm {
+        padding:6px 9px; font-size:0.7rem; min-height:32px;
+      }
+      .dashboard-cards {
+        grid-template-columns:repeat(2, 1fr);
+        gap:0.55rem; margin-bottom:1rem;
+      }
+      .stat-card { padding:0.75rem; border-radius:14px; }
+      .stat-icon { font-size:1.1rem; margin-bottom:0.2rem; }
+      .stat-value { font-size:1.15rem; }
+      .stat-label { font-size:0.6rem; letter-spacing:0.4px; }
+      .chart-container { height:220px; padding:0.75rem; border-radius:14px; }
+      .form-box-blue { padding:0.85rem; border-radius:12px; margin-bottom:1rem; }
+      .form-box-blue h4 { font-size:0.82rem; gap:6px; }
+      .form-box-blue h4 > button {
+        width:100%; margin-left:0 !important;
+        margin-top:6px; justify-content:center;
+      }
+      .modal-bg { padding:0.75rem; align-items:flex-start; }
+      .modal-box {
+        padding:1rem; border-radius:14px;
+        max-width:100% !important; width:100% !important;
+        max-height:95vh !important;
+      }
+      .modal-box h3 { font-size:0.92rem !important; }
+      .modal-box > div[style*="justify-content:flex-end"] {
+        flex-direction:column-reverse !important;
+        gap:8px !important;
+      }
+      .modal-box > div[style*="justify-content:flex-end"] > button {
+        width:100% !important; justify-content:center;
+        min-height:46px;
+      }
+      .form-box-blue .service-table-container { max-height:260px; }
+      .msg-success, .msg-error { font-size:0.8rem; padding:12px 14px; }
+      #loadingOverlay {
+        font-size:1rem; flex-direction:column; gap:10px;
+      }
+      #loadingOverlay i { font-size:2rem; margin-right:0; }
+    }
+
+    /* ================================================================
+       EXTRA SMALL (≤ 400px)
+       ================================================================ */
+    @media (max-width: 400px) {
+      body { padding:0.75rem 0.55rem; }
+      .title-wrapper h1 { font-size:0.9rem; }
+      .sub-tagline { font-size:0.65rem; }
+      .custom-logo { height:30px; }
+      .sidebar-item { font-size:0.66rem; padding:0.45rem 0.65rem; }
+      .dashboard-cards { grid-template-columns:1fr; }
+      .stat-value { font-size:1.05rem; }
+      .chart-container { height:180px; }
+    }
+
+    /* ================================================================
+       LANDSCAPE MOBILE
+       ================================================================ */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body { padding:0.5rem; }
+      .header-section {
+        flex-direction:row; align-items:center;
+        padding-bottom:0.5rem; margin-bottom:0.6rem;
+      }
+      .brand-main { justify-content:flex-start; text-align:left; flex-wrap:nowrap; }
+      .title-wrapper { text-align:left; }
+      .sub-tagline { display:none; }
+      .custom-logo { height:30px; }
+      .title-wrapper h1 { font-size:0.9rem; }
+      .form-body { padding:0.6rem; }
+      .chart-container { height:200px; }
+    }
+
+    /* ================================================================
+       REDUCED MOTION
+       ================================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration:0.01ms !important;
+        transition-duration:0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+
+  <div class="header-section">
+    <div class="brand">
+      <div class="brand-main">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" onerror="this.src='https://via.placeholder.com/45?text=NAB'">
+        <div class="title-wrapper">
+          <h1>NAB ERP SYSTEM</h1>
+          <div class="sub-tagline">Purchasing &amp; Procurement Management Center · v2.8</div>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div id="welcomeUser" class="badge-status"><i class="fas fa-user"></i> Memuat…</div>
+      <div class="badge-status"><i class="fas fa-plug"></i> <span id="connStatus">Connected</span></div>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="sidebar-card">
+      <div class="sidebar-group-label"><i class="fas fa-tachometer-alt"></i> Overview</div>
+      <ul class="sidebar-menu" id="tabHeaders">
+        <li class="sidebar-item active" data-tab="tabDashboard"><i class="fas fa-chart-pie"></i> Dashboard &amp; KPI</li>
+      </ul>
+      <div class="sidebar-group-label"><i class="fas fa-shopping-cart"></i> Procurement</div>
+      <ul class="sidebar-menu">
+        <li class="sidebar-item" data-tab="tabPRInbox">
+          <i class="fas fa-inbox"></i> Purchasing Center
+          <span class="badge-notif" id="badgePRInbox" style="display:none;">0</span>
+        </li>
+        <li class="sidebar-item" data-tab="tabPO">
+          <i class="fas fa-file-contract"></i> Purchase Order
+          <span class="badge-notif" id="badgePOApproval" style="display:none;">0</span>
+        </li>
+        <li class="sidebar-item" data-tab="tabReceiving"><i class="fas fa-truck-loading"></i> Penerimaan Barang</li>
+      </ul>
+      <div class="sidebar-group-label"><i class="fas fa-database"></i> Master &amp; Laporan</div>
+      <ul class="sidebar-menu">
+        <li class="sidebar-item" data-tab="tabVendors"><i class="fas fa-store"></i> Vendor Directory</li>
+        <li class="sidebar-item" data-tab="tabReports"><i class="fas fa-file-pdf"></i> Laporan &amp; Rekap</li>
+      </ul>
+    </div>
+
+    <div class="card-elegant">
+      <div class="form-header">
+        <div class="form-header-title">
+          <i class="fas fa-chart-line" id="headerIcon"></i>
+          <h3 id="headerTitle">Purchasing Center · Dashboard</h3>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-secondary btn-sm" onclick="loadAllPurchasing()"><i class="fas fa-sync"></i> Refresh</button>
+        </div>
+      </div>
+
+      <div class="form-body">
+
+        <!-- ============ 1. DASHBOARD ============ -->
+        <div id="tabDashboard" class="tab-panel active-panel">
+          <div class="dashboard-cards">
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-inbox"></i></div><div class="stat-value" id="kpiPrInbox">0</div><div class="stat-label">PR Menunggu PO</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#93C5FD;"><i class="fas fa-file-contract"></i></div><div class="stat-value" id="kpiPoActive">0</div><div class="stat-label">PO Aktif</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#FCD34D;"><i class="fas fa-truck"></i></div><div class="stat-value" id="kpiPoOngoing">0</div><div class="stat-label">Barang On Going</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#6EE7B7;"><i class="fas fa-money-bill-wave"></i></div><div class="stat-value" id="kpiTotalSpend" style="font-size:1.2rem;">Rp 0</div><div class="stat-label">Total Belanja Bulan Ini</div></div>
+          </div>
+
+          <div class="dashboard-cards">
+            <div class="stat-card"><div class="stat-icon" style="color:#F59E0B;"><i class="fas fa-hourglass-half"></i></div><div class="stat-value" id="kpiPoUnpaid">0</div><div class="stat-label">PO Belum Lunas</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#10B981;"><i class="fas fa-check-circle"></i></div><div class="stat-value" id="kpiPoLunas">0</div><div class="stat-label">PO Lunas</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#EF4444;"><i class="fas fa-exclamation-triangle"></i></div><div class="stat-value" id="kpiPoOverdue">0</div><div class="stat-label">PO Overdue</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#8B5CF6;"><i class="fas fa-store"></i></div><div class="stat-value" id="kpiVendorActive">0</div><div class="stat-label">Vendor Aktif</div></div>
+          </div>
+
+          <div class="dashboard-cards">
+            <div class="stat-card"><div class="stat-icon" style="color:#FCD34D;"><i class="fas fa-hourglass-half"></i></div><div class="stat-value" id="kpiPoWaitingApproval">0</div><div class="stat-label">PO Waiting Owner</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#6EE7B7;"><i class="fas fa-check-double"></i></div><div class="stat-value" id="kpiPoApproved">0</div><div class="stat-label">PO Approved Owner</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#FCA5A5;"><i class="fas fa-times-circle"></i></div><div class="stat-value" id="kpiPoRejected">0</div><div class="stat-label">PO Rejected Owner</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#C4B5FD;"><i class="fas fa-shopping-cart"></i></div><div class="stat-value" id="kpiPoOrdered">0</div><div class="stat-label">PO Ordered</div></div>
+          </div>
+
+          <!-- ✅ v2.7: KPI OWNER-QUALITY & PROCUREMENT SAVINGS -->
+          <div class="dashboard-cards">
+            <!-- 1. Approval Rejection Rate -->
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#FCA5A5;">
+                <i class="fas fa-user-times"></i>
+              </div>
+              <div class="stat-value" id="kpiApprovalRejectRate">0.0%</div>
+              <div class="stat-label">Approval Rejection Rate</div>
+              <div style="font-size:0.62rem;color:#64748B;margin-top:2px;"
+                   id="kpiApprovalRejectSub">—</div>
+            </div>
+
+            <!-- 2. Total Diskon -->
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#6EE7B7;">
+                <i class="fas fa-tags"></i>
+              </div>
+              <div class="stat-value" id="kpiDiscountTotal"
+                   style="font-size:1.1rem;">Rp 0</div>
+              <div class="stat-label">Total Diskon Didapat</div>
+              <div style="font-size:0.62rem;color:#64748B;margin-top:2px;">
+                Diskon rate:
+                <strong style="color:#6EE7B7;" id="kpiDiscountRate">0%</strong>
+              </div>
+            </div>
+
+            <!-- 3. Free Shipping Rate -->
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#93C5FD;">
+                <i class="fas fa-truck"></i>
+              </div>
+              <div class="stat-value" id="kpiFreeShippingRate">0%</div>
+              <div class="stat-label">Free Shipping Rate</div>
+              <div style="font-size:0.62rem;color:#64748B;margin-top:2px;">
+                Shipping efficiency:
+                <strong style="color:#93C5FD;" id="kpiShippingEfficiency">0</strong>/100
+              </div>
+            </div>
+
+            <!-- 4. Procurement Savings Score -->
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#FCD34D;">
+                <i class="fas fa-piggy-bank"></i>
+              </div>
+              <div class="stat-value" id="kpiSavingsScore">0.0</div>
+              <div class="stat-label">Savings Score / 100</div>
+              <div style="font-size:0.62rem;color:#64748B;margin-top:2px;"
+                   id="kpiProcurementSavingsSub">—</div>
+            </div>
+          </div>
+
+          <!-- ✅ v2.7: Pareto Spend per Kategori -->
+          <div class="section-title" style="margin-top:1.5rem;">
+            <i class="fas fa-chart-pie"></i> Spend per Kategori (Pareto 80/20)
+          </div>
+          <div id="paretoSummary" style="background:rgba(252,211,77,0.08);
+               border:1px solid rgba(252,211,77,0.3);padding:0.7rem 1rem;
+               border-radius:10px;font-size:0.78rem;margin-bottom:0.8rem;color:#CBD5E1;">
+            Memuat analisis…
+          </div>
+          <div class="service-table-container" style="max-height:320px;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>KATEGORI</th>
+                  <th style="text-align:right;">TOTAL SPEND</th>
+                  <th style="text-align:right;min-width:180px;">% DARI TOTAL</th>
+                  <th style="text-align:right;">CUMULATIVE %</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyParetoSpend">
+                <tr><td colspan="4" class="text-center text-muted">Memuat data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- ✅ v2.8 NEW: Tombol Cetak Laporan -->
+          <div class="section-title" style="margin-top:1.5rem;">
+            <i class="fas fa-file-pdf"></i> Cetak Laporan KPI Purchasing
+          </div>
+          <div class="info-box">
+            <div class="row">
+              <span><i class="fas fa-info-circle" style="color:#93C5FD;"></i>
+                Cetak laporan KPI tim purchasing dalam format A4 siap PDF.
+              </span>
+              <button type="button" class="btn-primary btn-sm" style="margin-left:auto;"
+                      onclick="printPurchasingTeamReport()">
+                <i class="fas fa-print"></i> Cetak Laporan KPI Tim
+              </button>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:1.5rem;"><i class="fas fa-chart-bar"></i> Distribusi PO per Kebutuhan</div>
+          <div class="grid-pro" style="margin-bottom:1rem;">
+            <div class="chart-container"><canvas id="chartPOByKebutuhan"></canvas></div>
+            <div class="chart-container"><canvas id="chartPOStatus"></canvas></div>
+          </div>
+        </div>
+
+        <!-- ============ 2. PURCHASING CENTER ============ -->
+        <div id="tabPRInbox" class="tab-panel">
+          <h3 class="section-title">
+            <i class="fas fa-inbox"></i> Purchasing Center — Inbox PR Terpadu
+            <small style="font-weight:400; font-size:0.75rem; color:#94A3B8; margin-left:8px;">
+              (Semua divisi: QC · HR-GA · Warehouse · Service · RND · Finance)
+            </small>
+          </h3>
+
+          <div class="info-box">
+            <div class="row">
+              <span><i class="fas fa-info-circle" style="color:#93C5FD;"></i>
+                Klik <strong style="color:#93C5FD;">Konfirmasi</strong> untuk mengubah PR menjadi Purchase Order.
+              </span>
+              <span><strong style="color:#FCD34D;" id="prInboxTotal">0</strong> <span style="color:#94A3B8;">TOTAL</span></span>
+              <span><strong style="color:#10B981;" id="prInboxReady">0</strong> <span style="color:#94A3B8;">SIAP PO</span></span>
+              <span><strong style="color:#93C5FD;" id="prInboxPoCreated">0</strong> <span style="color:#94A3B8;">SUDAH PO</span></span>
+              <span><strong style="color:#6EE7B7;" id="prInboxFromQC">0</strong> <span style="color:#94A3B8;">🧪 QC</span></span>
+              <span><strong style="color:#FCD34D;" id="prInboxFromGA">0</strong> <span style="color:#94A3B8;">🏢 HR-GA</span></span>
+              <span><strong style="color:#C4B5FD;" id="prInboxFromWH">0</strong> <span style="color:#94A3B8;">📦 WH</span></span>
+              <span><strong style="color:#A5F3FC;" id="prInboxFromOther">0</strong> <span style="color:#94A3B8;">🔧 SVC/RND/FIN</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadPRInbox()">
+                <i class="fas fa-sync"></i> Refresh
+              </button>
+            </div>
+          </div>
+
+          <div class="info-box">
+            <div class="row">
+              <div class="input-group" style="min-width:170px;">
+                <label>Filter Sumber</label>
+                <select id="prInboxFilterSource" onchange="renderPRInbox()">
+                  <option value="">-- Semua Sumber --</option>
+                  <option value="QC">🧪 QC</option>
+                  <option value="HR_GA">🏢 HR-GA</option>
+                  <option value="WAREHOUSE">📦 Warehouse</option>
+                  <option value="SERVICE">🔧 Service</option>
+                  <option value="RND">🔬 RND</option>
+                  <option value="FINANCE">💰 Finance</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:170px;">
+                <label>Filter Kebutuhan</label>
+                <select id="prInboxFilterDiv" onchange="renderPRInbox()">
+                  <option value="">-- Semua --</option>
+                  <option>Service</option><option>QC</option><option>Produksi</option>
+                  <option>Marketing</option><option>Finance</option><option>IT</option>
+                  <option>HRD-GA</option><option>Purchasing</option><option>Warehouse</option>
+                  <option>RND</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:170px;">
+                <label>Filter Status</label>
+                <select id="prInboxFilterStatus" onchange="renderPRInbox()">
+                  <option value="">-- Semua Status --</option>
+                  <option value="SUBMITTED">🆕 Siap Konfirmasi</option>
+                  <option value="APPROVED">✅ Siap PO (legacy)</option>
+                  <option value="PO_CREATED">📄 Sudah PO</option>
+                  <option value="ORDERED">🛒 Ordered</option>
+                  <option value="RECEIVED">🎁 Diterima</option>
+                  <option value="CANCELLED">🚫 Dibatalkan</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:220px;">
+                <label>Cari Item / No. PR / No. PO</label>
+                <input type="text" id="prInboxSearchBox" placeholder="Ketik untuk cari..."
+                       oninput="renderPRInbox()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NO. PR</th>
+                  <th>SUMBER</th>
+                  <th>TANGGAL</th>
+                  <th>DIVISI</th>
+                  <th>PEMOHON</th>
+                  <th>ITEM</th>
+                  <th>QTY</th>
+                  <th>EST. TOTAL</th>
+                  <th>PRIORITAS</th>
+                  <th>STATUS</th>
+                  <th>APPROVAL</th>
+                  <th>NO. PO</th>
+                  <th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyPRInbox">
+                <tr><td colspan="13" class="text-center text-muted">Memuat data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ 3. PURCHASE ORDER ============ -->
+        <div id="tabPO" class="tab-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 class="section-title" style="margin:0;"><i class="fas fa-file-contract"></i> Daftar Purchase Order</h3>
+            <div style="display:flex; gap:8px;">
+              <input id="poSearch" placeholder="Cari No PO / Supplier..." oninput="renderPOTable()" style="min-width:220px;" />
+              <!-- ✅ v2.8 NEW: Cetak Laporan Tim -->
+              <button class="btn-secondary" onclick="printPurchasingTeamReport()" title="Cetak Laporan KPI Tim">
+                <i class="fas fa-print"></i> Cetak Laporan Tim
+              </button>
+              <button class="btn-primary" onclick="openPOFormFromScratch()"><i class="fas fa-plus"></i> Buat PO Manual</button>
+            </div>
+          </div>
+
+          <div class="info-box" style="margin-top:1rem;">
+            <div class="row">
+              <div class="input-group" style="min-width:180px;">
+                <label>Filter Status Barang</label>
+                <select id="poFilterItemStatus" onchange="renderPOTable()">
+                  <option value="">-- Semua --</option>
+                  <option value="ON GOING">On Going</option>
+                  <option value="CLOSE">Close</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:180px;">
+                <label>Filter Pembayaran</label>
+                <select id="poFilterPayment" onchange="renderPOTable()">
+                  <option value="">-- Semua --</option>
+                  <option value="UNPAID">Unpaid</option>
+                  <option value="DP">DP</option>
+                  <option value="LUNAS">Lunas</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:180px;">
+                <label>Filter Tipe PO</label>
+                <select id="poFilterType" onchange="renderPOTable()">
+                  <option value="">-- Semua --</option>
+                  <option value="LOKAL">Lokal</option>
+                  <option value="INTERNASIONAL">Internasional</option>
+                  <option value="UMUM">Umum</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:180px;">
+                <label>Filter Approval</label>
+                <select id="poFilterApproval" onchange="renderPOTable()">
+                  <option value="">-- Semua --</option>
+                  <option value="DRAFT">🟢 Draft</option>
+                  <option value="PENDING_OWNER">⏳ Waiting Owner</option>
+                  <option value="APPROVED">✅ Approved</option>
+                  <option value="REJECTED">❌ Rejected</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NO. PO</th><th>TGL PO</th><th>SUPPLIER</th><th>TIPE</th>
+                  <th>KATEGORI</th><th>GRAND TOTAL</th>
+                  <th>APPROVAL</th>
+                  <th>STATUS BARANG</th><th>STATUS BAYAR</th><th>NO. PR</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyPO">
+                <tr><td colspan="11" class="text-center text-muted">Memuat data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ 4. RECEIVING ============ -->
+        <div id="tabReceiving" class="tab-panel">
+          <h3 class="section-title"><i class="fas fa-truck-loading"></i> Penerimaan Barang (Goods Receipt)</h3>
+          <div class="info-box">
+            <div class="row">
+              <span><i class="fas fa-info-circle" style="color:#93C5FD;"></i> Catat penerimaan barang dari vendor. Setelah diterima, status PR otomatis menjadi <strong style="color:#10B981;">RECEIVED</strong>.</span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadReceiving()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>GR NO</th><th>TANGGAL</th><th>NO PO</th><th>SUPPLIER</th>
+                  <th>ITEM</th><th>QTY DITERIMA</th><th>KONDISI</th><th>PENERIMA</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyReceiving">
+                <tr><td colspan="9" class="text-center text-muted">Memuat data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ 5. VENDORS ============ -->
+        <div id="tabVendors" class="tab-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 class="section-title" style="margin:0;"><i class="fas fa-store"></i> Vendor Directory</h3>
+            <button class="btn-primary" onclick="openVendorForm()"><i class="fas fa-plus"></i> Tambah Vendor</button>
+          </div>
+          <div class="service-table-container" style="margin-top:1rem;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NAMA VENDOR</th><th>TIPE</th><th>KONTAK</th><th>TELEPON</th>
+                  <th>EMAIL</th><th>ALAMAT</th><th>STATUS</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyVendors">
+                <tr><td colspan="8" class="text-center text-muted">Memuat data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ 6. REPORTS ============ -->
+        <div id="tabReports" class="tab-panel">
+          <h3 class="section-title"><i class="fas fa-file-pdf"></i> Laporan &amp; Rekapitulasi</h3>
+          <div class="info-box">
+            <div class="row">
+              <div class="input-group" style="min-width:180px;">
+                <label>Bulan</label>
+                <input type="month" id="reportMonth" onchange="renderReports()" />
+              </div>
+              <div class="input-group" style="min-width:180px;">
+                <label>Tipe PO</label>
+                <select id="reportType" onchange="renderReports()">
+                  <option value="">-- Semua --</option>
+                  <option value="UMUM">Pembelian Umum</option>
+                  <option value="LOKAL">Pembelian Lokal</option>
+                  <option value="INTERNASIONAL">Pembelian Internasional</option>
+                </select>
+              </div>
+              <button type="button" class="btn-secondary btn-sm" style="align-self:flex-end;" onclick="renderReports()"><i class="fas fa-sync"></i> Tampilkan</button>
+              <button type="button" class="btn-success btn-sm" style="align-self:flex-end;" onclick="exportRekap()"><i class="fas fa-file-excel"></i> Export CSV</button>
+              <!-- ✅ v2.8 NEW: Cetak Laporan KPI dari filter -->
+              <button type="button" class="btn-primary btn-sm" style="align-self:flex-end;" onclick="printPurchasingTeamReportFromFilter()"><i class="fas fa-print"></i> Cetak Laporan KPI</button>
+            </div>
+          </div>
+
+          <div class="dashboard-cards">
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-shopping-bag"></i></div><div class="stat-value" id="repTotalPO">0</div><div class="stat-label">Total PO</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#6EE7B7;"><i class="fas fa-money-bill-wave"></i></div><div class="stat-value" id="repTotalValue" style="font-size:1.2rem;">Rp 0</div><div class="stat-label">Total Nilai</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#10B981;"><i class="fas fa-check"></i></div><div class="stat-value" id="repLunas" style="font-size:1.2rem;">Rp 0</div><div class="stat-label">Sudah Dibayar</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#F59E0B;"><i class="fas fa-clock"></i></div><div class="stat-value" id="repSisa" style="font-size:1.2rem;">Rp 0</div><div class="stat-label">Sisa Tagihan</div></div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>TANGGAL</th><th>NO PO</th><th>SUPPLIER</th><th>KATEGORI</th>
+                  <th>KEBUTUHAN</th><th>TOTAL TAGIHAN</th><th>PPN 11%</th><th>SUB TOTAL</th>
+                  <th>DIBAYAR</th><th>SISA</th><th>STATUS BAYAR</th><th>STATUS BARANG</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyReports">
+                <tr><td colspan="12" class="text-center text-muted">Pilih bulan &amp; klik Tampilkan</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="msgContainer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: PO FORM ============ -->
+<div class="modal-bg" id="poFormModal">
+  <div class="modal-box extra-wide">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;"><i class="fas fa-file-contract"></i> <span id="poFormTitle">Buat Purchase Order</span></h3>
+      <button type="button" class="btn-danger" onclick="closePOForm()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <input type="hidden" id="poEditId" />
+    <input type="hidden" id="poPrId" />
+
+    <div id="poSourcePRInfo" style="display:none; background:rgba(30,58,138,0.25); border:1px solid #3B82F6; padding:0.7rem 1rem; border-radius:10px; margin-bottom:1rem; font-size:0.82rem;"></div>
+
+    <div class="form-box-blue">
+      <h4><i class="fas fa-info-circle"></i> Informasi PO</h4>
+      <div class="grid-pro">
+        <div class="input-group">
+          <label>Tipe PO <span style="color:#EF4444;">*</span></label>
+          <select id="poType" onchange="onPOTypeChange()">
+            <option value="UMUM">Pembelian Umum</option>
+            <option value="LOKAL">Pembelian Lokal</option>
+            <option value="INTERNASIONAL">Pembelian Internasional</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>No. PO <span style="color:#EF4444;">*</span></label>
+          <input type="text" id="poNumber" placeholder="Auto-generate" readonly />
+        </div>
+        <div class="input-group">
+          <label>Tanggal PO <span style="color:#EF4444;">*</span></label>
+          <input type="date" id="poDate" />
+        </div>
+        <div class="input-group">
+          <label>No. PR / Group</label>
+          <input type="text" id="poPrNumber" placeholder="Auto / Manual" />
+        </div>
+        <div class="input-group">
+          <label>Supplier <span style="color:#EF4444;">*</span></label>
+          <select id="poSupplierSelect" onchange="onSupplierChange()"></select>
+          <input type="text" id="poSupplierManual" placeholder="Atau ketik manual…" style="margin-top:4px;" />
+        </div>
+        <div class="input-group">
+          <label>Kebutuhan / Divisi</label>
+          <select id="poNeedType">
+            <option value="">-- Pilih --</option>
+            <option>STOK GUDANG</option><option>STOK RND</option><option>TRIAL RND</option>
+            <option>Service</option><option>QC</option><option>Produksi</option>
+            <option>Marketing</option><option>Finance</option><option>IT</option>
+            <option>HRD-GA</option><option>Purchasing</option><option>Warehouse</option>
+            <option>KANTOR</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Kategori</label>
+          <select id="poCategory">
+            <option value="">-- Pilih --</option>
+            <option>PACKAGING</option><option>KOMPONEN</option><option>BATTERY</option>
+            <option>PRODUK JADI</option><option>ATK</option><option>BHP QC</option>
+            <option>ALAT UKUR</option><option>JASA</option><option>ONGKIR</option><option>LAINNYA</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Status Barang</label>
+          <select id="poItemStatus">
+            <option value="ON GOING">On Going</option>
+            <option value="CLOSE">Close</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Status Pembayaran</label>
+          <select id="poPaymentStatus">
+            <option value="UNPAID">Unpaid</option>
+            <option value="DP">DP</option>
+            <option value="LUNAS">Lunas</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Jumlah Dibayar (Rp)</label>
+          <input type="number" id="poPaymentAmount" value="0" min="0" />
+        </div>
+      </div>
+    </div>
+
+    <div class="form-box-blue">
+      <h4>
+        <i class="fas fa-list"></i> Item Barang / Jasa
+        <button type="button" class="btn-success btn-sm" style="margin-left:auto;" onclick="addPOItemRow()"><i class="fas fa-plus"></i> Tambah Item</button>
+      </h4>
+      <div class="service-table-container" style="max-height:380px;">
+        <table class="service-table">
+          <thead>
+            <tr>
+              <th style="min-width:110px;">KODE STOK</th>
+              <th style="min-width:100px;">PO TYPE</th>
+              <th style="min-width:120px;">MANUFACTURE</th>
+              <th style="min-width:100px;">NEGARA</th>
+              <th style="min-width:180px;">NAMA BARANG *</th>
+              <th style="min-width:110px;">MERK</th>
+              <th style="min-width:110px;">TIPE</th>
+              <th style="min-width:80px;">UKURAN</th>
+              <th style="min-width:160px;">SPESIFIKASI</th>
+              <th style="width:70px;">QTY</th>
+              <th style="width:70px;">SATUAN</th>
+              <th style="width:120px;">HARGA SATUAN</th>
+              <th style="width:130px;">TOTAL</th>
+              <th style="min-width:140px;">LINK VENDOR</th>
+              <th style="min-width:110px;">CONTACT</th>
+              <th style="width:50px;">×</th>
+            </tr>
+          </thead>
+          <tbody id="poItemsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="form-box-blue">
+      <h4><i class="fas fa-calculator"></i> Biaya Tambahan</h4>
+      <div class="grid-pro">
+        <div class="input-group"><label>Subtotal Barang</label><input type="number" id="poSubtotal" readonly /></div>
+        <div class="input-group"><label>Ongkir / Freight</label><input type="number" id="poShipping" value="0" min="0" oninput="recalcPOTotal()" /></div>
+        <div class="input-group"><label>Biaya Layanan</label><input type="number" id="poServiceFee" value="0" min="0" oninput="recalcPOTotal()" /></div>
+        <div class="input-group"><label>Diskon</label><input type="number" id="poDiscount" value="0" min="0" oninput="recalcPOTotal()" /></div>
+        <div class="input-group"><label>PPN 11%</label><input type="number" id="poTax" value="0" min="0" oninput="recalcPOTotal()" /></div>
+        <div class="input-group"><label>Grand Total</label><input type="number" id="poGrandTotal" readonly style="font-weight:bold; color:#6EE7B7;" /></div>
+      </div>
+    </div>
+
+    <div class="input-group full-width" style="margin-bottom:1rem;">
+      <label>Catatan / Keterangan</label>
+      <textarea id="poNotes" rows="2"></textarea>
+    </div>
+
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closePOForm()">Batal</button>
+      <button type="button" class="btn-primary" id="btnSavePO" onclick="savePO()"><i class="fas fa-save"></i> Simpan PO</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: VENDOR FORM ============ -->
+<div class="modal-bg" id="vendorFormModal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;"><i class="fas fa-store"></i> <span id="vendorFormTitle">Tambah Vendor</span></h3>
+      <button type="button" class="btn-danger" onclick="closeVendorForm()"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="vendorEditId" />
+    <div class="grid-pro">
+      <div class="input-group full-width"><label>Nama Vendor <span style="color:#EF4444;">*</span></label><input type="text" id="vendorName" /></div>
+      <div class="input-group"><label>Tipe</label>
+        <select id="vendorType">
+          <option value="LOKAL">Lokal</option>
+          <option value="IMPORT">Import</option>
+          <option value="ONLINE">Online (Shopee/Tokopedia)</option>
+        </select>
+      </div>
+      <div class="input-group"><label>Kontak Person</label><input type="text" id="vendorContact" /></div>
+      <div class="input-group"><label>Telepon</label><input type="text" id="vendorPhone" /></div>
+      <div class="input-group"><label>Email</label><input type="email" id="vendorEmail" /></div>
+      <div class="input-group full-width"><label>Alamat</label><textarea id="vendorAddress" rows="2"></textarea></div>
+      <div class="input-group"><label>Status</label>
+        <select id="vendorStatus"><option value="AKTIF">Aktif</option><option value="NON-AKTIF">Non-Aktif</option></select>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:1rem;">
+      <button type="button" class="btn-secondary" onclick="closeVendorForm()">Batal</button>
+      <button type="button" class="btn-primary" onclick="saveVendor()"><i class="fas fa-save"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: RECEIVING FORM ============ -->
+<div class="modal-bg" id="receiveModal">
+  <div class="modal-box wide">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;"><i class="fas fa-truck-loading"></i> Penerimaan Barang — <span id="recvPONumber">-</span></h3>
+      <button type="button" class="btn-danger" onclick="closeReceiveModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="recvPOId" />
+    <div id="recvPOInfo" style="background:rgba(15,23,42,0.7); padding:1rem; border-radius:10px; margin-bottom:1rem; font-size:0.85rem;"></div>
+    <div class="grid-pro">
+      <div class="input-group"><label>Tanggal Terima <span style="color:#EF4444;">*</span></label><input type="date" id="recvDate" /></div>
+      <div class="input-group"><label>Diterima Oleh <span style="color:#EF4444;">*</span></label><input type="text" id="recvBy" /></div>
+      <div class="input-group full-width"><label>Catatan Penerimaan</label><textarea id="recvNotes" rows="2"></textarea></div>
+    </div>
+    <div class="form-box-blue" style="margin-top:1rem;">
+      <h4><i class="fas fa-list"></i> Item Diterima</h4>
+      <div class="service-table-container" style="max-height:300px;">
+        <table class="service-table">
+          <thead>
+            <tr>
+              <th>NAMA BARANG</th><th>QTY PO</th><th>QTY DITERIMA</th>
+              <th>KONDISI</th><th>CATATAN</th>
+            </tr>
+          </thead>
+          <tbody id="recvItemsBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:1rem;">
+      <button type="button" class="btn-secondary" onclick="closeReceiveModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="submitReceiving()"><i class="fas fa-check"></i> Konfirmasi Terima</button>
+    </div>
+  </div>
+</div>
+
+<!-- ✅ MODAL: DETAIL PENERIMAAN BARANG -->
+<div class="modal-bg" id="recvDetailModal">
+  <div class="modal-box wide">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;">
+        <i class="fas fa-box-open"></i> Detail Penerimaan Barang —
+        <span id="recvDetailGRNumber">-</span>
+      </h3>
+      <button type="button" class="btn-danger" onclick="closeRecvDetail()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div id="recvDetailContent"></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:1rem;">
+      <button type="button" class="btn-secondary" onclick="closeRecvDetail()">
+        <i class="fas fa-times"></i> Tutup
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: PO DETAIL ============ -->
+<div class="modal-bg" id="poDetailModal">
+  <div class="modal-box wide">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;"><i class="fas fa-file-contract"></i> Detail PO</h3>
+      <button type="button" class="btn-danger" onclick="closePODetail()"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="poDetailContent"></div>
+  </div>
+</div>
+
+<!-- MODAL: APPROVAL DETAIL -->
+<div class="modal-bg" id="poApprovalDetailModal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;"><i class="fas fa-user-check"></i> Approval Status</h3>
+      <button type="button" class="btn-danger" onclick="closeApprovalDetail()"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="approvalDetailContent"></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:1rem;">
+      <button type="button" class="btn-secondary" onclick="closeApprovalDetail()">Tutup</button>
+      <button type="button" class="btn-primary" id="btnResubmitApproval" style="display:none;" onclick="resubmitApproval()">
+        <i class="fas fa-redo"></i> Kirim Ulang Approval
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRM DELETE -->
+<div class="modal-bg" id="confirmDeleteModal">
+  <div class="modal-box" style="max-width:520px;">
+    <h3 style="color:#EF4444; font-size:1rem;"><i class="fas fa-exclamation-triangle"></i> Konfirmasi Hapus</h3>
+    <div id="confirmDeleteContent" style="font-size:0.88rem; color:#CBD5E1; line-height:1.6;"></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:1.2rem;">
+      <button type="button" class="btn-secondary" onclick="closeConfirmDelete()">Batal</button>
+      <button type="button" class="btn-danger" id="btnConfirmDelete" style="padding:10px 24px; min-height:40px;"><i class="fas fa-trash"></i> Hapus</button>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Memuat Data...</div>
+
+<script src="purchasing.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Main Navigation Hub · NAB ERP SYSTEM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120, #0F172A);
+      color: #E9EDF2;
+      padding: 1.5rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .main-container { max-width: 1850px; margin: 0 auto; width: 100%; flex: 1; display: flex; flex-direction: column; }
+
+    /* HEADER SYSTEM */
+    .header-section {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      margin-bottom: 1.5rem; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 1.2rem;
+    }
+    .custom-logo { height: 68px; width: auto; object-fit: contain; } /* 1.5x Bigger */
+    .badge-status {
+      background: rgba(6, 182, 212, 0.12); padding: 8px 20px; border-radius: 40px; font-size: .9rem;
+      border: 1px solid rgba(6, 182, 212, 0.3); color: #A5F3FC; display: flex; align-items: center; gap: 10px;
+    }
+
+    /* MAIN LAYOUT: SIDEBAR (KIRI) & KONTEN (KANAN) */
+    .portal-layout { display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; align-items: start; flex: 1; }
+
+    /* SIDEBAR MENU */
+    .sidebar-menu {
+      background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(8px); border-radius: 20px;
+      border: 1px solid rgba(51, 65, 85, 0.5); padding: 1.2rem; display: flex; flex-direction: column; gap: 0.6rem;
+      box-shadow: 0 15px 30px -10px rgba(0,0,0,0.5); position: sticky; top: 1.5rem;
+    }
+
+    .menu-group-title {
+      font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #64748B;
+      letter-spacing: 1.2px; margin: 8px 0 6px 10px;
+    }
+
+    .menu-item {
+      padding: 0.95rem 1.1rem; font-weight: 600; font-size: .9rem; color: #94A3B8; cursor: pointer;
+      border-radius: 14px; transition: all .25s ease; display: flex; align-items: center; justify-content: space-between;
+      background: transparent; border: 1px solid transparent; width: 100%; text-align: left;
+    }
+    .menu-item .left-info { display: flex; align-items: center; gap: 16px; }
+    
+    /* ICON SIDEBAR 1.8REM */
+    .menu-item i.main-icon { font-size: 1.8rem; color: #64748B; width: 32px; text-align: center; transition: all .2s; }
+    .menu-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.2); }
+    .menu-item:hover i.main-icon { color: #3B82F6; transform: scale(1.15); }
+    
+    .menu-item.active {
+      color: #FFFFFF; background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      border-color: #3B82F6; box-shadow: 0 6px 16px rgba(37,99,235,0.35);
+    }
+    .menu-item.active i.main-icon { color: #FFFFFF; }
+
+    /* MENU OWNER SPECIAL STYLING */
+    .menu-item.owner-item {
+      background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); color: #FBBF24;
+    }
+    .menu-item.owner-item i.main-icon { color: #F59E0B; }
+    .menu-item.owner-item:hover {
+      background: rgba(245, 158, 11, 0.18); border-color: #F59E0B; color: #FDE68A;
+    }
+    .menu-item.owner-item.active {
+      background: linear-gradient(135deg, #D97706, #B45309);
+      color: #FFFFFF; border-color: #F59E0B; box-shadow: 0 6px 16px rgba(217,119,6,0.4);
+    }
+    .menu-item.owner-item.active i.main-icon { color: #FFFFFF; }
+
+    .menu-spacer { height: 2rem; }
+
+    .btn-logout {
+      background: rgba(239, 68, 68, 0.12); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-logout:hover {
+      background: #DC2626; color: #FFFFFF; border-color: #EF4444; box-shadow: 0 4px 12px rgba(220,38,38,0.3);
+    }
+    .btn-logout i.main-icon { color: #FCA5A5 !important; }
+    .btn-logout:hover i.main-icon { color: #FFFFFF !important; }
+
+    /* CONTENT AREA (KANAN) */
+    .content-card {
+      background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(8px); border-radius: 20px;
+      border: 1px solid rgba(51, 65, 85, 0.5); box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5);
+      min-height: 780px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    
+    .content-header {
+      background: rgba(15, 23, 42, 0.7); padding: 1.4rem 2rem; border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .content-header-left { display: flex; align-items: center; gap: 18px; }
+    .content-header-left i { font-size: 2.2rem; color: #3B82F6; }
+    .content-header-left h3 { font-weight: 700; font-size: 1.35rem; color: #F8FAFC; }
+    .content-header-left p { font-size: 0.85rem; color: #94A3B8; margin-top: 2px; }
+
+    .content-body { padding: 2rem; flex: 1; display: flex; flex-direction: column; }
+
+    /* CARDS GRID FOR CONTENT DISPLAY */
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.8rem;
+    }
+
+    .feature-card {
+      background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: 20px;
+      padding: 2rem; display: flex; flex-direction: column; justify-content: space-between;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; position: relative; overflow: hidden;
+    }
+    .feature-card::before {
+      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 5px;
+      background: linear-gradient(90deg, #3B82F6, #06B6D4); opacity: 0; transition: opacity 0.3s;
+    }
+    .feature-card.owner-card::before {
+      background: linear-gradient(90deg, #F59E0B, #10B981);
+    }
+    .feature-card:hover {
+      transform: translateY(-6px); border-color: #3B82F6; background: rgba(30, 41, 59, 0.85);
+      box-shadow: 0 20px 30px -10px rgba(0,0,0,0.5);
+    }
+    .feature-card.owner-card:hover {
+      border-color: #F59E0B;
+    }
+    .feature-card:hover::before { opacity: 1; }
+
+    /* ICON KONTEN 105PX & ICON 3.3REM */
+    .icon-wrapper-lg {
+      width: 105px; height: 105px; border-radius: 22px; background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3); display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1.5rem; transition: all 0.3s;
+    }
+    .icon-wrapper-lg i { font-size: 3.3rem; color: #3B82F6; }
+    .feature-card:hover .icon-wrapper-lg {
+      background: #2563EB; border-color: #60A5FA; transform: scale(1.08);
+    }
+    .feature-card:hover .icon-wrapper-lg i { color: #FFFFFF; }
+
+    /* OWNER ICON VARIATION */
+    .icon-wrapper-lg.owner-icon {
+      background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3);
+    }
+    .icon-wrapper-lg.owner-icon i { color: #F59E0B; }
+    .feature-card.owner-card:hover .icon-wrapper-lg.owner-icon {
+      background: #D97706; border-color: #FBBF24;
+    }
+
+    .feature-card h4 { font-size: 1.25rem; font-weight: 700; color: #F1F5F9; margin-bottom: 0.6rem; }
+    .feature-card p { font-size: 0.85rem; color: #94A3B8; line-height: 1.5; margin-bottom: 1.8rem; }
+    
+    .card-action-btn {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 700;
+      color: #3B82F6; transition: color 0.2s;
+    }
+    .feature-card:hover .card-action-btn { color: #60A5FA; }
+    .feature-card.owner-card .card-action-btn { color: #F59E0B; }
+    .feature-card.owner-card:hover .card-action-btn { color: #FDE68A; }
+
+    /* IFRAME INTEGRATION VIEW */
+    .iframe-wrapper {
+      width: 100%; height: 100%; min-height: 700px; flex: 1; border: none; border-radius: 12px;
+      background: #0B1120; display: none;
+    }
+
+    /* ANIMASI TRANSISI PANEL */
+    .panel-view { display: none; animation: fadeIn .3s cubic-bezier(0.4, 0, 0.2, 1); }
+    .panel-view.active-view { display: block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+  </style>
+</head>
+<body>
+
+<div class="main-container">
+  <!-- HEADER SYSTEM -->
+  <header class="header-section">
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" onerror="this.style.display='none'" />
+        <span style="font-size: 1.65rem; font-weight: 800; color: #3B82F6; letter-spacing: 1.5px; text-transform: uppercase;">NAB ERP SYSTEM</span>
+      </div>
+      <h1 style="font-size: 1.9rem; margin: 0;">Main Navigation & Management Hub</h1>
+    </div>
+    <div style="display:flex; gap:14px; align-items:center;">
+      <div class="badge-status" style="border-color: rgba(245, 158, 11, 0.4); color: #FDE68A; background: rgba(245, 158, 11, 0.15);">
+        <i class="fas fa-crown" style="font-size: 1.1rem; color: #F59E0B;"></i> Owner Access
+      </div>
+      <div class="badge-status"><i class="fas fa-network-wired" style="font-size: 1.1rem;"></i> Portal Active</div>
+    </div>
+  </header>
+
+  <div class="portal-layout">
+    <!-- SIDEBAR MENU (SEBELAH KIRI) -->
+    <nav class="sidebar-menu">
+      <div class="menu-group-title">Executive Management</div>
+
+      <!-- TAB MENU BARU: OWNER (DIATAS PJT) -->
+      <button class="menu-item owner-item active" onclick="switchNav('owner', this)">
+        <div class="left-info">
+          <i class="fas fa-crown main-icon"></i>
+          <span>Owner Dashboard</span>
+        </div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
+
+      <div class="menu-group-title" style="margin-top: 10px;">Modul Operasional</div>
+
+      <!-- 1. Penanggung Jawab Teknis (PJT) -->
+      <button class="menu-item" onclick="switchNav('pjt', this)">
+        <div class="left-info">
+          <i class="fas fa-user-tie main-icon"></i>
+          <span>PJT (Teknis)</span>
+        </div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
+
+      <!-- 2. Inventory -->
+      <button class="menu-item" onclick="switchNav('inventory', this)">
+        <div class="left-info">
+          <i class="fas fa-boxes-stacked main-icon"></i>
+          <span>Inventory</span>
+        </div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
+
+      <!-- 3. Production -->
+      <button class="menu-item" onclick="switchNav('production', this)">
+        <div class="left-info">
+          <i class="fas fa-industry main-icon"></i>
+          <span>Production</span>
+        </div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
+
+      <!-- 4. Calibration -->
+      <button class="menu-item" onclick="switchNav('calibration', this)">
+        <div class="left-info">
+          <i class="fas fa-tachometer-alt main-icon"></i>
+          <span>Calibration</span>
+        </div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
+
+      <!-- 5. Service -->
+      <button class="menu-item" onclick="switchNav('service', this)">
+        <div class="left-info">
+          <i class="fas fa-screwdriver-wrench main-icon"></i>
+          <span>Service</span>
+        </div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
+
+      <!-- 6. RND -->
+      <button class="menu-item" onclick="switchNav('rnd', this)">
+        <div class="left-info">
+          <i class="fas fa-flask-vial main-icon"></i>
+          <span>RND</span>
+        </div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
+
+      <!-- 7. Purchasing -->
+      <button class="menu-item" onclick="switchNav('purchasing', this)">
+        <div class="left-info">
+          <i class="fas fa-shopping-cart main-icon"></i>
+          <span>Purchasing</span>
+        </div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
+
+      <!-- 8. Import -->
+      <button class="menu-item" onclick="switchNav('import', this)">
+        <div class="left-info">
+          <i class="fas fa-ship main-icon"></i>
+          <span>Import</span>
+        </div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
+
+      <!-- SPASI PERATAS KELUAR -->
+      <div class="menu-spacer"></div>
+
+      <!-- KELUAR -->
+      <button class="menu-item btn-logout" onclick="handleLogout()">
+        <div class="left-info">
+          <i class="fas fa-sign-out-alt main-icon"></i>
+          <span>Keluar</span>
+        </div>
+        <i class="fas fa-power-off" style="font-size: 0.85rem;"></i>
+      </button>
+    </nav>
+
+    <!-- CONTENT DISPLAY AREA (SEBELAH KANAN) -->
+    <main class="content-card">
+      <div class="content-header">
+        <div class="content-header-left">
+          <i id="contentHeaderIcon" class="fas fa-crown" style="color: #F59E0B;"></i>
+          <div>
+            <h3 id="contentHeaderTitle">Owner Executive Control & KPI Center</h3>
+            <p id="contentHeaderSubtitle">Pusat monitoring ringkasan eksekutif, analisis bottleneck, dan KPI seluruh divisi perusahaan</p>
+          </div>
+        </div>
+        <div id="contentHeaderAction"></div>
+      </div>
+
+      <div class="content-body">
+        <!-- 0. KONTEN MODUL OWNER (TERDIRI DARI 8 DASHBOARD & KPI DIVISI) -->
+        <div id="view_owner" class="panel-view active-view">
+          <div class="cards-grid">
+            <!-- 1. KPI PJT -->
+            <div class="feature-card owner-card" onclick="openModule('owner-kpi-pjt')">
+              <div>
+                <div class="icon-wrapper-lg owner-icon"><i class="fas fa-chart-pie"></i></div>
+                <h4>Dashboard & KPI PJT</h4>
+                <p>Ringkasan eksekutif persetujuan Work Order, kecepatan respon PJT, dan rasio pemenuhan request sales/customer.</p>
+              </div>
+              <div class="card-action-btn">Buka Executive PJT <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <!-- 2. KPI Inventory -->
+            <div class="feature-card owner-card" onclick="openModule('owner-kpi-inventory')">
+              <div>
+                <div class="icon-wrapper-lg owner-icon"><i class="fas fa-boxes-packing"></i></div>
+                <h4>Dashboard & KPI Inventory</h4>
+                <p>Analisis perputaran stok barang, pemenuhan BOM Level 1 & 2, akurasi fisik gudang, serta penanganan stok berlebih.</p>
+              </div>
+              <div class="card-action-btn">Buka Executive Inventory <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <!-- 3. KPI Service -->
+            <div class="feature-card owner-card" onclick="openModule('owner-kpi-service')">
+              <div>
+                <div class="icon-wrapper-lg owner-icon"><i class="fas fa-chart-line"></i></div>
+                <h4>Dashboard & KPI Service</h4>
+                <p>Metrik performa perbaikan teknisi (MTTR), tingkat kesuksesan perbaikan alat medis, serta biaya konsumsi sparepart.</p>
+              </div>
+              <div class="card-action-btn">Buka Executive Service <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <!-- 4. KPI Production -->
+            <div class="feature-card owner-card" onclick="openModule('owner-kpi-production')">
+              <div>
+                <div class="icon-wrapper-lg owner-icon"><i class="fas fa-industry"></i></div>
+                <h4>Dashboard & KPI Production</h4>
+                <p>Monitoring jadwal produksi batch, efisiensi waktu 7-tahap perakitan, analisa waktu lembur, dan prediksi delay AI.</p>
+              </div>
+              <div class="card-action-btn">Buka Executive Production <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <!-- 5. KPI Quality Control -->
+            <div class="feature-card owner-card" onclick="openModule('owner-kpi-qc')">
+              <div>
+                <div class="icon-wrapper-lg owner-icon"><i class="fas fa-circle-check"></i></div>
+                <h4>Dashboard & KPI Quality Control</h4>
+                <p>Laporan kelulusan QC & Kalibrasi unit, rasio produk cacat (Defect Rate), serta tren barang masuk ke Service.</p>
+              </div>
+              <div class="card-action-btn">Buka Executive QC <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <!-- 6. KPI Import -->
+            <div class="feature-card owner-card" onclick="openModule('owner-kpi-import')">
+              <div>
+                <div class="icon-wrapper-lg owner-icon"><i class="fas fa-anchor"></i></div>
+                <h4>Dashboard & KPI Import</h4>
+                <p>Ketepatan waktu kedatangan kontainer impor vs estimasi, biaya dwell time pelabuhan, dan kelancaran bea cukai.</p>
+              </div>
+              <div class="card-action-btn">Buka Executive Import <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <!-- 7. KPI RND -->
+            <div class="feature-card owner-card" onclick="openModule('owner-kpi-rnd')">
+              <div>
+                <div class="icon-wrapper-lg owner-icon"><i class="fas fa-microscope"></i></div>
+                <h4>Dashboard & KPI RND</h4>
+                <p>Progres riset produk baru, efisiensi biaya pembuatan prototype, serta kecepatan pencapaian tanggal uji kelayakan.</p>
+              </div>
+              <div class="card-action-btn">Buka Executive RND <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <!-- 8. KPI Purchasing -->
+            <div class="feature-card owner-card" onclick="openModule('owner-kpi-purchasing')">
+              <div>
+                <div class="icon-wrapper-lg owner-icon"><i class="fas fa-wallet"></i></div>
+                <h4>Dashboard & KPI Purchasing</h4>
+                <p>Efisiensi harga pengadaan bahan baku, performa penyelesaian Purchase Order vendor, dan kontrol pengeluaran.</p>
+              </div>
+              <div class="card-action-btn">Buka Executive Purchasing <i class="fas fa-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. KONTEN PJT -->
+        <div id="view_pjt" class="panel-view">
+          <div class="cards-grid">
+            <div class="feature-card" onclick="openModule('request-service')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-headset"></i></div>
+                <h4>Request Service</h4>
+                <p>Form pengajuan perbaikan unit medis/alat, garansi customer, klaim perbaikan, serta pelacakan tiket keluhan teknis.</p>
+              </div>
+              <div class="card-action-btn">Buka Request Service <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <div class="feature-card" onclick="openModule('request-production')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-file-contract"></i></div>
+                <h4>Request Production</h4>
+                <p>Pengajuan Work Order produksi unit baru dari Sales/PJT ke divisi Manufaktur & Perakitan dengan alur verifikasi resmi.</p>
+              </div>
+              <div class="card-action-btn">Buka Request Production <i class="fas fa-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. KONTEN INVENTORY -->
+        <div id="view_inventory" class="panel-view">
+          <div class="cards-grid">
+            <div class="feature-card" onclick="openModule('master-bom')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-boxes-stacked"></i></div>
+                <h4>Master Barang / BOM Inventory</h4>
+                <p>Katalog master sparepart, Bill of Materials (BOM Level 1 & 2), kontrol stok masuk/keluar, dan verifikasi bahan baku manufaktur.</p>
+              </div>
+              <div class="card-action-btn">Buka Master BOM <i class="fas fa-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. KONTEN PRODUCTION -->
+        <div id="view_production" class="panel-view">
+          <div class="cards-grid">
+            <div class="feature-card" onclick="openModule('production-app')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-industry"></i></div>
+                <h4>Production Control Center</h4>
+                <p>Pusat kontrol perakitan 7-Tahap, live stopwatch perakitan unit, serial numbering system, dan simulasi bottleneck berbasis AI.</p>
+              </div>
+              <div class="card-action-btn">Buka Pusat Produksi <i class="fas fa-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. KONTEN CALIBRATION -->
+        <div id="view_calibration" class="panel-view">
+          <div class="cards-grid">
+            <div class="feature-card" onclick="openModule('request-qc')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-clipboard-check"></i></div>
+                <h4>Request QC</h4>
+                <p>Pengajuan inspeksi Quality Control untuk produk selesai rakit sebelum dilanjutkan ke tahap kalibrasi akhir.</p>
+              </div>
+              <div class="card-action-btn">Buka Request QC <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <div class="feature-card" onclick="openModule('qc-panel')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-microscope"></i></div>
+                <h4>QC Panel & Calibration</h4>
+                <p>Panel pengujian ketat, uji standar teknis kalibrasi medis, penerbitan sertifikat lulus QC, serta penolakan ke divisi Service.</p>
+              </div>
+              <div class="card-action-btn">Buka QC Panel <i class="fas fa-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. KONTEN SERVICE -->
+        <div id="view_service" class="panel-view">
+          <div class="cards-grid">
+            <div class="feature-card" onclick="openModule('service-sparepart')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-gears"></i></div>
+                <h4>Input Sparepart Service</h4>
+                <p>Pencatatan dan penggunaan komprehensif komponen sparepart yang terpakai dalam pengerjaan perbaikan unit medis.</p>
+              </div>
+              <div class="card-action-btn">Buka Input Sparepart <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <div class="feature-card" onclick="openModule('service-execution')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-screwdriver-wrench"></i></div>
+                <h4>Service Execution</h4>
+                <p>Pelaksanaan tindakan perbaikan teknisi, penanganan kendala keluhan customer, dan pencatatan riwayat kerusakan.</p>
+              </div>
+              <div class="card-action-btn">Buka Exec Service <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <div class="feature-card" onclick="openModule('service-kpi')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-chart-line"></i></div>
+                <h4>Service KPI & Analytics</h4>
+                <p>Monitoring performa kinerja teknisi, kecepatan penanganan perbaikan (MTTR), serta evaluasi kepuasan layanan customer.</p>
+              </div>
+              <div class="card-action-btn">Buka Service KPI <i class="fas fa-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. KONTEN RND -->
+        <div id="view_rnd" class="panel-view">
+          <div class="cards-grid">
+            <div class="feature-card" onclick="openModule('rnd-app')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-flask-vial"></i></div>
+                <h4>Research & Development (RND)</h4>
+                <p>Riset pengembangan varian unit medis baru, pengerjaan prototyping, penyusunan struktur awal BOM, serta verifikasi kelayakan teknis.</p>
+              </div>
+              <div class="card-action-btn">Buka Modul RND <i class="fas fa-arrow-right"></i></div>
+            </div>
+
+            <div class="feature-card" onclick="openModule('rnd-testing')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-atom"></i></div>
+                <h4>RND Prototyping & Testing</h4>
+                <p>Pengujian laboratorium eksperimental, kalibrasi awal prototype, serta pengujian daya tahan komponen sampel baru.</p>
+              </div>
+              <div class="card-action-btn">Buka Testing Prototype <i class="fas fa-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. KONTEN PURCHASING -->
+        <div id="view_purchasing" class="panel-view">
+          <div class="cards-grid">
+            <div class="feature-card" onclick="openModule('purchasing-app')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-shopping-cart"></i></div>
+                <h4>Purchasing Division</h4>
+                <p>Manajemen Purchase Order (PO), pengadaan bahan baku lokal/komponen, verifikasi vendor supplier, serta pemenuhan stok gudang.</p>
+              </div>
+              <div class="card-action-btn">Buka Modul Purchasing <i class="fas fa-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. KONTEN IMPORT -->
+        <div id="view_import" class="panel-view">
+          <div class="cards-grid">
+            <div class="feature-card" onclick="openModule('import-app')">
+              <div>
+                <div class="icon-wrapper-lg"><i class="fas fa-ship"></i></div>
+                <h4>Import & Customs Logistics</h4>
+                <p>Pelacakan pengiriman kontainer impor, jadwal estimasi & realita kedatangan barang impor, bea cukai, serta bea logistik pelabuhan.</p>
+              </div>
+              <div class="card-action-btn">Buka Modul Import <i class="fas fa-arrow-right"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EMBEDDED IFRAME UNTUK MEMBUKA MODUL SECARA DIRECT -->
+        <iframe id="moduleIframe" class="iframe-wrapper" src="about:blank"></iframe>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  // METADATA PANEL TERMASUK MENU OWNER BARU
+  const navMetadata = {
+    owner: {
+      title: "Owner Executive Control & KPI Center",
+      subtitle: "Pusat monitoring ringkasan eksekutif, analisis bottleneck, dan KPI seluruh divisi perusahaan",
+      icon: "fas fa-crown",
+      color: "#F59E0B"
+    },
+    pjt: {
+      title: "Penanggung Jawab Teknis (PJT)",
+      subtitle: "Manajemen pengajuan Work Order, Service, dan Request Produksi Unit",
+      icon: "fas fa-user-tie"
+    },
+    inventory: {
+      title: "Inventory & Stock Control",
+      subtitle: "Manajemen katalog master sparepart, struktur BOM, dan mutasi bahan baku",
+      icon: "fas fa-boxes-stacked"
+    },
+    production: {
+      title: "Production Division",
+      subtitle: "Pusat perakitan unit 7-tahap, live stopwatch, dan tracking serial number",
+      icon: "fas fa-industry"
+    },
+    calibration: {
+      title: "Calibration & Quality Assurance",
+      subtitle: "Inspeksi QC produk akhir, validasi uji kalibrasi, dan pengujian standar medis",
+      icon: "fas fa-tachometer-alt"
+    },
+    service: {
+      title: "Service & Maintenance Division",
+      subtitle: "Penggunaan sparepart perbaikan, pelaksanaan service, dan evaluasi KPI",
+      icon: "fas fa-screwdriver-wrench"
+    },
+    rnd: {
+      title: "Research & Development (RND)",
+      subtitle: "Riset produk baru, prototyping, pengujian sampel, dan pengembangan teknis",
+      icon: "fas fa-flask-vial"
+    },
+    purchasing: {
+      title: "Purchasing & Procurement",
+      subtitle: "Manajemen pembelian komponen, Purchase Order, dan koordinasi supplier",
+      icon: "fas fa-shopping-cart"
+    },
+    import: {
+      title: "Import & Shipping Logistics",
+      subtitle: "Pelacakan kontainer impor, clearance bea cukai, dan estimasi kedatangan",
+      icon: "fas fa-ship"
+    }
+  };
+
+  // PEMINDAHAN TAB SIDEBAR
+  function switchNav(navKey, element) {
+    // 1. Update status tombol aktif di Sidebar
+    document.querySelectorAll('.menu-item').forEach(btn => btn.classList.remove('active'));
+    element.classList.add('active');
+
+    // 2. Sembunyikan iframe jika sedang terbuka dan tampilkan kembali panel kartu
+    const iframe = document.getElementById('moduleIframe');
+    iframe.style.display = 'none';
+    iframe.src = 'about:blank';
+
+    // 3. Update Header Kanan sesuai metadata
+    const meta = navMetadata[navKey];
+    if (meta) {
+      document.getElementById('contentHeaderTitle').textContent = meta.title;
+      document.getElementById('contentHeaderSubtitle').textContent = meta.subtitle;
+      const headerIcon = document.getElementById('contentHeaderIcon');
+      headerIcon.className = meta.icon;
+      headerIcon.style.color = meta.color ? meta.color : "#3B82F6";
+      document.getElementById('contentHeaderAction').innerHTML = '';
+    }
+
+    // 4. Buka tampilan panel yang sesuai
+    document.querySelectorAll('.panel-view').forEach(panel => panel.classList.remove('active-view'));
+    const targetPanel = document.getElementById(`view_${navKey}`);
+    if (targetPanel) {
+      targetPanel.classList.add('active-view');
+    }
+  }
+
+  // BUKA FILE/MODUL ERP
+  function openModule(moduleKey) {
+    const iframe = document.getElementById('moduleIframe');
+    
+    // Sembunyikan seluruh kartu overview
+    document.querySelectorAll('.panel-view').forEach(panel => panel.classList.remove('active-view'));
+
+    // Tampilkan tombol 'Kembali ke Card Menu' di Header Kanan
+    document.getElementById('contentHeaderAction').innerHTML = `
+      <button onclick="closeModuleIframe()" class="card-action-btn" style="background:rgba(59,130,246,0.15); padding:10px 18px; border-radius:12px; border:1px solid #3B82F6; cursor:pointer;">
+        <i class="fas fa-th-large"></i> Kembali ke Menu Card
+      </button>
+    `;
+
+    // Routing Lokasi File Modul HTML
+    let targetUrl = "about:blank";
+    switch (moduleKey) {
+      case 'production-app':
+        targetUrl = "production.html";
+        break;
+      case 'request-service':
+      case 'service-execution':
+        targetUrl = "service.html";
+        break;
+      case 'service-sparepart':
+        targetUrl = "service_sparepart.html";
+        break;
+      case 'service-kpi':
+        targetUrl = "service_kpi.html";
+        break;
+      case 'request-production':
+        targetUrl = "pjt_request.html";
+        break;
+      case 'master-bom':
+        targetUrl = "inventory.html";
+        break;
+      case 'request-qc':
+      case 'qc-panel':
+        targetUrl = "qc_calibration.html";
+        break;
+      case 'rnd-app':
+      case 'rnd-testing':
+        targetUrl = "rnd.html";
+        break;
+      case 'purchasing-app':
+        targetUrl = "purchasing.html";
+        break;
+      case 'import-app':
+        targetUrl = "import.html";
+        break;
+      // EXECUTIVE OWNER DASHBOARD ROUTING
+      case 'owner-kpi-pjt':
+      case 'owner-kpi-inventory':
+      case 'owner-kpi-service':
+      case 'owner-kpi-production':
+      case 'owner-kpi-qc':
+      case 'owner-kpi-import':
+      case 'owner-kpi-rnd':
+      case 'owner-kpi-purchasing':
+        targetUrl = "owner_kpi_dashboard.html";
+        break;
+      default:
+        targetUrl = "about:blank";
+    }
+
+    iframe.style.display = 'block';
+    iframe.src = targetUrl;
+  }
+
+  function closeModuleIframe() {
+    const activeSidebarBtn = document.querySelector('.menu-item.active');
+    if (activeSidebarBtn) {
+      activeSidebarBtn.click();
+    }
+  }
+
+  // FUNGSI KELUAR / LOGOUT
+  function handleLogout() {
+    if (confirm("Apakah Anda yakin ingin keluar dari NAB ERP System?")) {
+      alert("Anda telah berhasil keluar dari sistem.");
+      window.location.href = "login.html";
+    }
+  }
+</script>
+</body>
+</html>

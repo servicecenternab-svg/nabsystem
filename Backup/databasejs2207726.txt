@@ -1,0 +1,1573 @@
+// MASTERDATA.js
+
+// ================================================================
+// KONFIGURASI
+// ================================================================
+const API_URL = "https://script.google.com/macros/s/AKfycbxm3uYQw6x2k8Sz35uqAGHkna4Eu77e2OPnH3svg_p8j8nbVaIqXc9PYd3MU0Cy1R3T/exec"; 
+
+
+let manufacturerData = [];
+let productData = [];
+let sparepartData = [];
+let customerData = [];
+
+// ================================================================
+// MASTER COUNTRY
+// ================================================================
+const countries = [
+"Afghanistan",
+"Albania",
+"Algeria",
+"Andorra",
+"Angola",
+"Antigua and Barbuda",
+"Argentina",
+"Armenia",
+"Australia",
+"Austria",
+"Azerbaijan",
+"Bahamas",
+"Bahrain",
+"Bangladesh",
+"Barbados",
+"Belarus",
+"Belgium",
+"Belize",
+"Benin",
+"Bhutan",
+"Bolivia",
+"Bosnia and Herzegovina",
+"Botswana",
+"Brazil",
+"Brunei",
+"Bulgaria",
+"Burkina Faso",
+"Burundi",
+"Cambodia",
+"Cameroon",
+"Canada",
+"Cape Verde",
+"Central African Republic",
+"Chad",
+"Chile",
+"China",
+"Colombia",
+"Comoros",
+"Congo",
+"Costa Rica",
+"Croatia",
+"Cuba",
+"Cyprus",
+"Czech Republic",
+"Democratic Republic of the Congo",
+"Denmark",
+"Djibouti",
+"Dominica",
+"Dominican Republic",
+"Ecuador",
+"Egypt",
+"El Salvador",
+"Equatorial Guinea",
+"Eritrea",
+"Estonia",
+"Eswatini",
+"Ethiopia",
+"Fiji",
+"Finland",
+"France",
+"Gabon",
+"Gambia",
+"Georgia",
+"Germany",
+"Ghana",
+"Greece",
+"Grenada",
+"Guatemala",
+"Guinea",
+"Guinea-Bissau",
+"Guyana",
+"Haiti",
+"Honduras",
+"Hungary",
+"Iceland",
+"India",
+"Indonesia",
+"Iran",
+"Iraq",
+"Ireland",
+"Israel",
+"Italy",
+"Ivory Coast",
+"Jamaica",
+"Japan",
+"Jordan",
+"Kazakhstan",
+"Kenya",
+"Kiribati",
+"Kuwait",
+"Kyrgyzstan",
+"Laos",
+"Latvia",
+"Lebanon",
+"Lesotho",
+"Liberia",
+"Libya",
+"Liechtenstein",
+"Lithuania",
+"Luxembourg",
+"Madagascar",
+"Malawi",
+"Malaysia",
+"Maldives",
+"Mali",
+"Malta",
+"Marshall Islands",
+"Mauritania",
+"Mauritius",
+"Mexico",
+"Micronesia",
+"Moldova",
+"Monaco",
+"Mongolia",
+"Montenegro",
+"Morocco",
+"Mozambique",
+"Myanmar",
+"Namibia",
+"Nauru",
+"Nepal",
+"Netherlands",
+"New Zealand",
+"Nicaragua",
+"Niger",
+"Nigeria",
+"North Korea",
+"North Macedonia",
+"Norway",
+"Oman",
+"Pakistan",
+"Palau",
+"Palestine",
+"Panama",
+"Papua New Guinea",
+"Paraguay",
+"Peru",
+"Philippines",
+"Poland",
+"Portugal",
+"Qatar",
+"Romania",
+"Russia",
+"Rwanda",
+"Saint Kitts and Nevis",
+"Saint Lucia",
+"Saint Vincent and the Grenadines",
+"Samoa",
+"San Marino",
+"Sao Tome and Principe",
+"Saudi Arabia",
+"Senegal",
+"Serbia",
+"Seychelles",
+"Sierra Leone",
+"Singapore",
+"Slovakia",
+"Slovenia",
+"Solomon Islands",
+"Somalia",
+"South Africa",
+"South Korea",
+"South Sudan",
+"Spain",
+"Sri Lanka",
+"Sudan",
+"Suriname",
+"Sweden",
+"Switzerland",
+"Syria",
+"Taiwan",
+"Tajikistan",
+"Tanzania",
+"Thailand",
+"Timor-Leste",
+"Togo",
+"Tonga",
+"Trinidad and Tobago",
+"Tunisia",
+"Turkey",
+"Turkmenistan",
+"Tuvalu",
+"Uganda",
+"Ukraine",
+"United Arab Emirates",
+"United Kingdom",
+"United States",
+"Uruguay",
+"Uzbekistan",
+"Vanuatu",
+"Vatican City",
+"Venezuela",
+"Vietnam",
+"Yemen",
+"Zambia",
+"Zimbabwe"
+];
+
+countries.sort();
+
+
+
+
+
+
+
+// ================================================================
+// LOADING & MESSAGE
+// ================================================================
+function showLoading() {
+  document.getElementById('loadingOverlay').style.display = 'flex';
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').style.display = 'none';
+}
+function showMessage(text, type = 'success') {
+  const container = document.getElementById('msgContainer');
+  const cls = type === 'success' ? 'msg-success' : 'msg-error';
+  container.innerHTML = `<div class="${cls}">${text}</div>`;
+  setTimeout(() => { container.innerHTML = ''; }, 6000);
+}
+
+// ================================================================
+// TAB SYSTEM
+// ================================================================
+const tabHeaders = document.querySelectorAll('.tab-item');
+const panelIds = ['tabDashboard','tabManufacturer','tabProduct','tabSparepart','tabCustomer'];
+
+function switchTab(activeTabId) {
+  panelIds.forEach(id => {
+    const panel = document.getElementById(id);
+    if (panel) panel.classList.remove('active-panel');
+  });
+  tabHeaders.forEach(t => t.classList.remove('active'));
+  const targetPanel = document.getElementById(activeTabId);
+  if (targetPanel) targetPanel.classList.add('active-panel');
+  const header = document.querySelector(`.tab-item[data-tab="${activeTabId}"]`);
+  if (header) header.classList.add('active');
+}
+
+tabHeaders.forEach(tab => {
+  tab.addEventListener('click', function() {
+    switchTab(this.getAttribute('data-tab'));
+  });
+});
+
+// ================================================================
+// API CALL
+// ================================================================
+async function callAPI(params, body = null) {
+
+  console.trace("CALL API :", params.action);
+
+  const formData = new URLSearchParams();
+
+  Object.keys(params).forEach(key => formData.append(key, params[key]));
+
+  if (body) {
+    Object.keys(body).forEach(key => {
+      let value = body[key];
+      if (typeof value === 'object') value = JSON.stringify(value);
+      formData.append(key, value);
+    });
+  }
+
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    body: formData
+  });
+
+  const text = await response.text();
+
+  console.log("API Response :", text);
+
+  return JSON.parse(text);
+}
+
+// ================================================================
+// EXECUTE REQUEST (Loading + Error Handler)
+// ================================================================
+async function executeRequest(callback) {
+
+  showLoading();
+
+  try {
+
+    return await callback();
+
+  } catch (err) {
+
+    console.error(err);
+    showMessage(err.message || 'Terjadi kesalahan.', 'error');
+
+  } finally {
+
+    hideLoading();
+
+  }
+
+}
+
+
+
+function loadCountryDropdown() {
+
+    const select = document.getElementById("manufCountry");
+
+    if (!select) return;
+
+    select.innerHTML = '<option value="">Pilih Country</option>';
+
+    countries.forEach(country => {
+
+        select.innerHTML += `
+            <option value="${country}">
+                ${country}
+            </option>
+        `;
+
+    });
+
+}
+
+
+
+// ================================================================
+// DASHBOARD
+// ================================================================
+
+function refreshDashboard(){
+  document.getElementById("totalManufacturer").textContent = manufacturerData.length;
+  document.getElementById("totalProduct").textContent = productData.length;
+  document.getElementById("totalSparepart").textContent = sparepartData.length;
+  document.getElementById("totalCustomer").textContent = customerData.length;
+}
+
+// ================================================================
+// MANUFACTURER CRUD (dengan STATUS, CREATED_DATE, UPDATED_DATE)
+// ================================================================
+async function loadManufacturers() {
+
+    await executeRequest(async () => {
+
+        const result = await callAPI({
+            action: 'getManufacturers'
+        });
+
+        const tbody = document.getElementById('manufTableBody');
+
+        if (!result.success || !result.data || result.data.length === 0) {
+            
+
+
+            tbody.innerHTML =
+            `<tr>
+                <td colspan="9" class="text-center text-muted">
+                    Belum ada data
+                </td>
+            </tr>`;
+
+            return;
+        }
+
+        manufacturerData = result.data;
+
+        let html = '';
+
+        result.data.forEach(row => {
+
+            html += `
+            <tr>
+
+                <td>${row.MANUFACTURER_ID || ''}</td>
+                <td>${row.MANUFACTURER_NAME || ''}</td>
+                <td>${row.COUNTRY_TYPE || ''}</td>
+                <td>${row.COUNTRY || ''}</td>
+                <td><span class="badge-status-table">${row.STATUS || ''}</span></td>
+                <td>${row.CREATED_BY || ''}</td>
+                <td>${formatDate(row.CREATED_DATE)}</td>
+                <td>${formatDate(row.UPDATED_DATE)}</td>
+
+                <td>
+
+                    <button class="btn-success"
+                        onclick="editManufacturer('${row.MANUFACTURER_ID}')">
+                        <i class="fas fa-edit"></i>
+                    </button>
+
+                    <button class="btn-danger"
+                        onclick="deleteManufacturer('${row.MANUFACTURER_ID}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+
+                </td>
+
+            </tr>`;
+        });
+
+        tbody.innerHTML = html;
+
+        
+        populateManufacturerDropdown();
+        populateSparepartManufacturerDropdown();
+
+    });
+
+}
+
+async function saveManufacturer() {
+
+    const id = document.getElementById("manufId").value.trim();
+    const nama = document.getElementById("manufName").value.trim();
+    const countryType = document.getElementById("manufCountryType").value;
+    const country = document.getElementById("manufCountry").value;
+    const status = document.getElementById("manufStatus").value;
+    const createdBy = document.getElementById("manufCreatedBy").value;
+    const createdDate = document.getElementById("manufCreatedDate").value;
+    const updatedDate = document.getElementById("manufUpdatedDate").value;
+
+    if (!nama) {
+        showMessage("Nama Manufacturer wajib diisi","error");
+        return;
+    }
+
+    showLoading();
+
+    try{
+
+        const result = await callAPI(
+            {action:"saveManufacturer"},
+            {
+                id,
+                nama,
+                countryType,
+                country,
+                status,
+                createdBy,
+                createdDate,
+                updatedDate
+            }
+        );
+
+        if(result.success){
+
+            showMessage("Manufacturer berhasil disimpan");
+
+            resetManufacturerForm();
+
+            loadManufacturers();
+
+        }else{
+
+            showMessage(result.error,"error");
+
+        }
+
+    }catch(err){
+
+        showMessage(err.message,"error");
+
+    }
+
+    hideLoading();
+
+}
+
+
+async function deleteManufacturer(id) {
+  if (!confirm(`Hapus Manufacturer ${id}?`)) return;
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'deleteManufacturer' }, { id });
+    if (result.success !== false) {
+      showMessage('Manufacturer dihapus!', 'success');
+      loadManufacturers();
+      resetManufacturerForm();
+    } else {
+      showMessage(result.error || 'Gagal hapus', 'error');
+    }
+  } catch (err) {
+    showMessage('Kesalahan: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+function formatDateTime(value) {
+
+    if (!value) return "";
+
+    const d = new Date(value);
+
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    const ss = String(d.getSeconds()).padStart(2, "0");
+
+    return `${yyyy}-${mm}-${dd} ${hh}:${mi}:${ss}`;
+}
+
+
+// =======================================================
+// EDIT MANUFACTURER DARI TABEL
+// =======================================================
+function editManufacturer(id){
+
+    const item = manufacturerData.find(x => x.MANUFACTURER_ID === id);
+
+    if(!item){
+        showMessage("Data tidak ditemukan");
+        return;
+    }
+
+    document.getElementById("manufId").value = item.MANUFACTURER_ID;
+    document.getElementById("manufName").value = item.MANUFACTURER_NAME;
+    document.getElementById("manufCountryType").value = item.COUNTRY_TYPE;
+    document.getElementById("manufCountry").value = item.COUNTRY;
+    document.getElementById("manufStatus").value = item.STATUS;
+    document.getElementById("manufCreatedBy").value = item.CREATED_BY;
+    document.getElementById("manufCreatedDate").value = formatDateTime(item.CREATED_DATE);
+    document.getElementById("manufUpdatedDate").value = formatDateTime(item.UPDATED_DATE);
+}
+
+
+
+function deleteManufacturerFromForm() {
+  const id = document.getElementById('manufId').value.trim();
+  if (!id) {
+    showMessage('Isi ID terlebih dahulu untuk menghapus.', 'error');
+    return;
+  }
+  deleteManufacturer(id);
+}
+
+function resetManufacturerForm() {
+  document.getElementById('manufId').value = '';
+  document.getElementById('manufName').value = '';
+  document.getElementById('manufCountryType').value = 'Lokal';
+  document.getElementById('manufCountry').value = '';
+  document.getElementById('manufStatus').value = 'Aktif';
+  document.getElementById('manufCreatedBy').value = '';
+  document.getElementById('manufCreatedDate').value = '';
+  document.getElementById('manufUpdatedDate').value = '';
+}
+
+function populateManufacturerDropdown() {
+
+    const select = document.getElementById("prodManufacturer");
+
+    if (!select) return;
+
+    select.innerHTML = '<option value="">Pilih Manufacturer</option>';
+
+    manufacturerData.forEach(item => {
+
+        select.innerHTML += `
+            <option value="${item.MANUFACTURER_ID}">
+                ${item.MANUFACTURER_NAME}
+            </option>`;
+
+    });
+
+}
+
+function populateSparepartManufacturerDropdown() {
+
+    const select = document.getElementById("spartManufacturer");
+
+    if (!select) return;
+
+    select.innerHTML = `<option value="">Pilih Manufacturer</option>`;
+
+    manufacturerData.forEach(item => {
+
+        select.innerHTML += `
+            <option value="${item.MANUFACTURER_ID}">
+                ${item.MANUFACTURER_NAME}
+            </option>`;
+
+    });
+
+}
+
+
+
+// ================================================================
+// PRODUCT CRUD (STATUS, CREATED_BY, CREATED_DATE, UPDATED_DATE)
+// ================================================================
+async function loadProducts() {
+
+    await executeRequest(async () => {
+
+        const result = await callAPI({
+            action: "getProducts"
+        });
+
+        const tbody = document.getElementById("prodTableBody");
+
+        if (!result.success || !result.data || result.data.length === 0) {
+
+            tbody.innerHTML =
+            `<tr>
+                <td colspan="9" class="text-center text-muted">
+                    Belum ada data
+                </td>
+            </tr>`;
+
+            return;
+        }
+
+        // simpan data untuk tombol Edit
+        productData = result.data;
+
+        let html = "";
+
+        result.data.forEach(row => {
+
+            html += `
+            <tr>
+
+                <td>${row.PRODUCT_ID || ""}</td>
+                <td>${row.MANUFACTURER_ID || ""}</td>
+                <td>${row.PRODUCT_NAME || ""}</td>
+                <td>${row.MODEL || ""}</td>
+
+                <td>
+                    <span class="badge-status-table">
+                        ${row.STATUS || ""}
+                    </span>
+                </td>
+
+                <td>${row.CREATED_BY || ""}</td>
+                <td>${formatDate(row.CREATED_DATE)}</td>
+                <td>${formatDate(row.UPDATED_DATE)}</td>
+
+                <td>
+
+                    <button class="btn-success"
+                        onclick="editProduct('${row.PRODUCT_ID}')">
+                        <i class="fas fa-edit"></i>
+                    </button>
+
+                    <button class="btn-danger"
+                        onclick="deleteProduct('${row.PRODUCT_ID}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+
+                </td>
+
+            </tr>`;
+
+        });
+
+        tbody.innerHTML = html;
+
+        populateProductDropdown();
+        populateSparepartProductDropdown();
+
+    });
+
+}
+
+async function saveProduct() {
+
+    const id = document.getElementById("prodId").value.trim();
+    const manufacturer = document.getElementById("prodManufacturer").value;
+    const nama = document.getElementById("prodName").value.trim();
+    const model = document.getElementById("prodModel").value.trim();
+    const status = document.getElementById("prodStatus").value;
+
+    const createdBy = document.getElementById("prodCreatedBy").value.trim();
+    const createdDate = document.getElementById("prodCreatedDate").value;
+    const updatedDate = document.getElementById("prodUpdatedDate").value;
+
+    if (!nama) {
+        showMessage("Product Name wajib diisi!", "error");
+        return;
+    }
+
+    showLoading();
+
+    try {
+
+        const result = await callAPI(
+            { action: "saveProduct" },
+            {
+                id,
+                manufacturer,
+                nama,
+                model,
+                status,
+                createdBy,
+                createdDate,
+                updatedDate
+            }
+        );
+
+        if (result.success) {
+
+            showMessage("Product berhasil disimpan!", "success");
+
+            resetProductForm();
+
+            await loadProducts();
+
+        } else {
+
+            showMessage(result.error, "error");
+
+        }
+
+    } catch (err) {
+
+        showMessage(err.message, "error");
+
+    }
+
+    hideLoading();
+
+}
+
+async function deleteProduct(id) {
+  if (!confirm(`Hapus Product ${id}?`)) return;
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'deleteProduct' }, { id });
+    if (result.success !== false) {
+      showMessage('Product dihapus!', 'success');
+      loadProducts();
+      resetProductForm();
+    } else {
+      showMessage(result.error || 'Gagal hapus', 'error');
+    }
+  } catch (err) {
+    showMessage('Kesalahan: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+function editProduct(id) {
+
+    const item = productData.find(x => x.PRODUCT_ID === id);
+
+    if (!item) {
+        showMessage("Product tidak ditemukan.", "error");
+        return;
+    }
+
+    document.getElementById("prodId").value = item.PRODUCT_ID || "";
+    document.getElementById("prodManufacturer").value = item.MANUFACTURER_ID || "";
+    document.getElementById("prodName").value = item.PRODUCT_NAME || "";
+    document.getElementById("prodModel").value = item.MODEL || "";
+    document.getElementById("prodStatus").value = item.STATUS || "";
+
+    document.getElementById("prodCreatedBy").value = item.CREATED_BY || "";
+    document.getElementById("prodCreatedDate").value = formatDate(item.CREATED_DATE);
+    document.getElementById("prodUpdatedDate").value = formatDate(item.UPDATED_DATE);
+
+    showMessage("Data Product siap diedit.", "success");
+}
+
+
+function deleteProductFromForm() {
+  const id = document.getElementById('prodId').value.trim();
+  if (!id) {
+    showMessage('Isi PRODUCT ID terlebih dahulu untuk menghapus.', 'error');
+    return;
+  }
+  deleteProduct(id);
+}
+
+function resetProductForm() {
+  document.getElementById('prodId').value = '';
+  document.getElementById('prodManufacturer').value = '';
+  document.getElementById('prodName').value = '';
+  document.getElementById('prodModel').value = '';
+  document.getElementById('prodStatus').value = 'Aktif';
+  document.getElementById('prodCreatedBy').value = '';
+  document.getElementById('prodCreatedDate').value = '';
+  document.getElementById('prodUpdatedDate').value = '';
+}
+
+function populateProductDropdown() {
+
+    const select = document.getElementById("spartProduct");
+
+    select.innerHTML =
+        '<option value="">Pilih Product</option>';
+
+    productData.forEach(product => {
+
+        select.innerHTML += `
+            <option value="${product.PRODUCT_ID}">
+                ${product.PRODUCT_NAME}
+            </option>
+        `;
+
+    });
+
+}
+
+function populateSparepartProductDropdown() {
+
+  console.log(productData);
+
+    const select = document.getElementById("spartProduct");
+
+    if (!select) return;
+
+    select.innerHTML = `<option value="">Pilih Product</option>`;
+
+    productData.forEach(item => {
+
+        select.innerHTML += `
+            <option value="${item.PRODUCT_ID}">
+                ${item.PRODUCT_NAME}
+            </option>`;
+
+    });
+
+}
+
+// ================================================================
+// SPAREPART CRUD (UNIT, MIN_STOCK, MAX_STOCK, STATUS, CREATED_BY, CREATED_DATE, UPDATED_DATE)
+// ================================================================
+async function loadSpareparts() {
+
+  showLoading();
+
+  try {
+
+    const result = await callAPI({ 
+      action: 'getSpareparts' 
+    });
+
+
+    console.log("GET SPAREPART RESULT :", result);
+
+
+    const tbody = document.getElementById('spartTableBody');
+
+
+    if (!result.success || !result.data || result.data.length === 0) {
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="14" class="text-center text-muted">
+            Belum ada data
+          </td>
+        </tr>`;
+
+      sparepartData = [];
+
+      return;
+    }
+
+
+    // ==========================================
+    // SIMPAN DATA UNTUK EDIT
+    // ==========================================
+    sparepartData = result.data;
+
+
+    console.log(
+      "SPAREPART DATA UNTUK EDIT :",
+      sparepartData
+    );
+
+
+    let html = '';
+
+
+    result.data.forEach(row => {
+
+
+      html += `
+      <tr>
+
+        <td>${row.PART_ID || ''}</td>
+
+        <td>${row.MANUFACTURER_ID || ''}</td>
+
+        <td>${row.PRODUCT_ID || ''}</td>
+
+        <td>${row.PART_NO || ''}</td>
+
+        <td>${row.PART_NAME || ''}</td>
+
+        <td>${row.DESCRIPTION || ''}</td>
+
+        <td>${row.UNIT || ''}</td>
+
+        <td>${row.MIN_STOCK || ''}</td>
+
+        <td>${row.MAX_STOCK || ''}</td>
+
+
+        <td>
+          <span class="badge-status-table">
+            ${row.STATUS || ''}
+          </span>
+        </td>
+
+
+        <td>${row.CREATED_BY || ''}</td>
+
+        <td>${formatDate(row.CREATED_DATE)}</td>
+
+        <td>${formatDate(row.UPDATED_DATE)}</td>
+
+
+        <td>
+
+
+          <button 
+            class="btn-success"
+            onclick="editSparepart('${String(row.PART_ID)}')">
+
+            <i class="fas fa-edit"></i>
+
+          </button>
+
+
+          <button 
+            class="btn-danger"
+            onclick="deleteSparepart('${String(row.PART_ID)}')">
+
+            <i class="fas fa-trash"></i>
+
+          </button>
+
+
+        </td>
+
+
+      </tr>`;
+
+    });
+
+
+    tbody.innerHTML = html;
+
+
+  } catch (err) {
+
+
+    console.error(err);
+
+    showMessage(
+      'Gagal memuat Sparepart: ' + err.message,
+      'error'
+    );
+
+
+  } finally {
+
+    hideLoading();
+
+  }
+
+}
+
+async function deleteSparepart(id) {
+  if (!confirm(`Hapus Sparepart ${id}?`)) return;
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'deleteSparepart' }, { id });
+    if (result.success !== false) {
+      showMessage('Sparepart dihapus!', 'success');
+      loadSpareparts();
+      resetSparepartForm();
+    } else {
+      showMessage(result.error || 'Gagal hapus', 'error');
+    }
+  } catch (err) {
+    showMessage('Kesalahan: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+function editSparepart(id) {
+
+
+    console.log("EDIT ID :", id);
+    console.log("SPAREPART DATA :", sparepartData);
+
+
+    const row = sparepartData.find(
+      x => String(x.PART_ID) === String(id)
+    );
+
+
+    if (!row) {
+
+        showMessage(
+            "Data Sparepart tidak ditemukan",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    document.getElementById("spartId").value = row.PART_ID || "";
+
+    document.getElementById("spartManufacturer").value =
+        row.MANUFACTURER_ID || "";
+
+    document.getElementById("spartProduct").value =
+        row.PRODUCT_ID || "";
+
+
+    document.getElementById("spartPartNo").value =
+        row.PART_NO || "";
+
+    document.getElementById("spartPartName").value =
+        row.PART_NAME || "";
+
+    document.getElementById("spartDescription").value =
+        row.DESCRIPTION || "";
+
+
+    document.getElementById("spartUnit").value =
+        row.UNIT || "";
+
+    document.getElementById("spartMinStock").value =
+        row.MIN_STOCK || "";
+
+    document.getElementById("spartMaxStock").value =
+        row.MAX_STOCK || "";
+
+
+    document.getElementById("spartStatus").value =
+        row.STATUS || "Aktif";
+
+
+    document.getElementById("spartCreatedBy").value =
+        row.CREATED_BY || "";
+
+
+    document.getElementById("spartCreatedDate").value =
+        formatDate(row.CREATED_DATE || "");
+
+
+    document.getElementById("spartUpdatedDate").value =
+        formatDate(row.UPDATED_DATE || "");
+
+
+
+    showMessage(
+        "Data Sparepart siap diedit",
+        "success"
+    );
+
+}
+
+function deleteSparepartFromForm() {
+  const id = document.getElementById('spartId').value.trim();
+  if (!id) {
+    showMessage('Isi PART_ID terlebih dahulu untuk menghapus.', 'error');
+    return;
+  }
+  deleteSparepart(id);
+}
+
+function resetSparepartForm() {
+  document.getElementById('spartId').value = '';
+  document.getElementById('spartManufacturer').value = '';
+  document.getElementById('spartProduct').value = '';
+  document.getElementById('spartPartNo').value = '';
+  document.getElementById('spartPartName').value = '';
+  document.getElementById('spartDescription').value = '';
+  document.getElementById('spartUnit').value = '';
+  document.getElementById('spartMinStock').value = '';
+  document.getElementById('spartMaxStock').value = '';
+  document.getElementById('spartStatus').value = 'Aktif';
+  document.getElementById('spartCreatedBy').value = '';
+  document.getElementById('spartCreatedDate').value = '';
+  document.getElementById('spartUpdatedDate').value = '';
+}
+
+// ================================================================
+// CUSTOMER CRUD (CUSTOMER_ID, CUSTOMER_NAME, ADDRESS, PHONE, EMAIL, PIC, CITY, PROVINCE, STATUS, CREATED_DATE, UPDATED_DATE)
+// ================================================================
+async function loadCustomers() {
+
+    await executeRequest(async()=>{
+
+        const result = await callAPI({
+            action:"getCustomers"
+        });
+
+
+        const tbody = document.getElementById("custTableBody");
+
+
+        if(
+            !result.success ||
+            !result.data ||
+            result.data.length===0
+        ){
+
+            customerData=[];
+
+            tbody.innerHTML=`
+            <tr>
+                <td colspan="13" class="text-center text-muted">
+                    Belum ada data
+                </td>
+            </tr>`;
+
+            refreshDashboard();
+
+            return;
+
+        }
+
+
+        // SIMPAN DATA UNTUK EDIT
+        customerData = result.data;
+
+
+        let html = "";
+
+
+        result.data.forEach(row=>{
+
+
+            html += `
+
+            <tr>
+
+                <td>${row.CUSTOMER_ID || ""}</td>
+
+                <td>${row.CUSTOMER_NAME || ""}</td>
+
+                <td>${row.ADDRESS || ""}</td>
+
+                <td>${row.CITY || ""}</td>
+
+                <td>${row.PROVINCE || ""}</td>
+
+                <td>${row.PHONE || ""}</td>
+
+                <td>${row.EMAIL || ""}</td>
+
+                <td>${row.PIC || ""}</td>
+
+
+                <td>
+                    <span class="badge-status-table">
+                        ${row.STATUS || ""}
+                    </span>
+                </td>
+
+
+                <td>
+                    ${row.CREATED_BY || ""}
+                </td>
+
+
+                <td>
+                    ${formatDate(row.CREATED_DATE)}
+                </td>
+
+
+                <td>
+                    ${formatDate(row.UPDATED_DATE)}
+                </td>
+
+
+                <td>
+
+                    <button
+                    class="btn-success"
+                    onclick="editCustomer('${row.CUSTOMER_ID}')">
+
+                    <i class="fas fa-edit"></i>
+
+                    </button>
+
+
+                    <button
+                    class="btn-danger"
+                    onclick="deleteCustomer('${row.CUSTOMER_ID}')">
+
+                    <i class="fas fa-trash"></i>
+
+                    </button>
+
+                </td>
+
+
+            </tr>
+
+            `;
+
+        });
+
+
+        tbody.innerHTML = html;
+
+
+        refreshDashboard();
+
+
+    });
+
+}
+
+async function saveCustomer() {
+  const customerId = document.getElementById('custId').value.trim();
+  const customerName = document.getElementById('custName').value.trim();
+  const address = document.getElementById('custAddress').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  const email = document.getElementById('custEmail').value.trim();
+  const pic = document.getElementById('custPIC').value.trim();
+  const city = document.getElementById('custCity').value.trim();
+  const province = document.getElementById('custProvince').value.trim();
+  const status = document.getElementById('custStatus').value;
+  const createdBy = document.getElementById('custCreatedBy').value.trim();
+  const createdDate = document.getElementById('custCreatedDate').value;
+  const updatedDate = document.getElementById('custUpdatedDate').value;
+
+  if (!customerName) {
+    showMessage('CUSTOMER_ID dan CUSTOMER_NAME wajib diisi!', 'error');
+    return;
+  }
+  showLoading();
+  try {
+    const result = await callAPI(
+      { action: 'saveCustomer' },
+      { customerId, customerName, address, phone, email, pic, city, province, status, createdBy, createdDate, updatedDate }
+    );
+    if (result.success !== false) {
+      showMessage('Customer berhasil disimpan!', 'success');
+      resetCustomerForm();
+      loadCustomers();
+    } else {
+      showMessage(result.error || 'Gagal menyimpan', 'error');
+    }
+  } catch (err) {
+    showMessage('Kesalahan: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+async function deleteCustomer(id) {
+  if (!confirm(`Hapus Customer ${id}?`)) return;
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'deleteCustomer' }, { id });
+    if (result.success !== false) {
+      showMessage('Customer dihapus!', 'success');
+      loadCustomers();
+      resetCustomerForm();
+    } else {
+      showMessage(result.error || 'Gagal hapus', 'error');
+    }
+  } catch (err) {
+    showMessage('Kesalahan: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+function editCustomer(id){
+
+
+    const item =
+    customerData.find(
+        x=>String(x.CUSTOMER_ID)===String(id)
+    );
+
+
+    if(!item){
+
+        showMessage(
+        "Customer tidak ditemukan",
+        "error");
+
+        return;
+
+    }
+
+
+
+    document.getElementById("custId").value =
+    item.CUSTOMER_ID || "";
+
+
+    document.getElementById("custName").value =
+    item.CUSTOMER_NAME || "";
+
+
+    document.getElementById("custAddress").value =
+    item.ADDRESS || "";
+
+
+    document.getElementById("custPhone").value =
+    item.PHONE || "";
+
+
+    document.getElementById("custEmail").value =
+    item.EMAIL || "";
+
+
+    document.getElementById("custPIC").value =
+    item.PIC || "";
+
+
+    document.getElementById("custCity").value =
+    item.CITY || "";
+
+
+    document.getElementById("custProvince").value =
+    item.PROVINCE || "";
+
+
+    document.getElementById("custStatus").value =
+    item.STATUS || "Aktif";
+
+
+    document.getElementById("custCreatedDate").value =
+    formatDate(item.CREATED_DATE);
+
+
+    document.getElementById("custUpdatedDate").value =
+    formatDate(item.UPDATED_DATE);
+
+
+
+    showMessage(
+    "Data Customer siap diedit",
+    "success");
+
+}
+
+function editCustomerFromForm() {
+  const id = document.getElementById('custId').value.trim();
+  if (!id) {
+    showMessage('Isi CUSTOMER_ID terlebih dahulu untuk mengedit.', 'error');
+    return;
+  }
+  const rows = document.querySelectorAll('#custTableBody tr');
+  for (let row of rows) {
+    const cells = row.querySelectorAll('td');
+    if (cells.length && cells[0].textContent === id) {
+      document.getElementById('custName').value = cells[1].textContent;
+      document.getElementById('custAddress').value = cells[2].textContent;
+      document.getElementById('custPhone').value = cells[3].textContent;
+      document.getElementById('custEmail').value = cells[4].textContent;
+      document.getElementById('custPIC').value = cells[5].textContent;
+      document.getElementById('custCity').value = cells[6].textContent;
+      document.getElementById('custProvince').value = cells[7].textContent;
+      document.getElementById('custStatus').value = cells[8].textContent.trim();
+      document.getElementById('custCreatedDate').value = cells[9].textContent || '';
+      document.getElementById('custUpdatedDate').value = cells[10].textContent || '';
+      showMessage('Data siap diedit. Klik Simpan untuk menyimpan perubahan.', 'success');
+      return;
+    }
+  }
+  showMessage('ID tidak ditemukan di tabel.', 'error');
+}
+
+function deleteCustomerFromForm() {
+  const id = document.getElementById('custId').value.trim();
+  if (!id) {
+    showMessage('Isi CUSTOMER_ID terlebih dahulu untuk menghapus.', 'error');
+    return;
+  }
+  deleteCustomer(id);
+}
+
+function resetCustomerForm() {
+  document.getElementById('custId').value = '';
+  document.getElementById('custName').value = '';
+  document.getElementById('custAddress').value = '';
+  document.getElementById('custPhone').value = '';
+  document.getElementById('custEmail').value = '';
+  document.getElementById('custPIC').value = '';
+  document.getElementById('custCity').value = '';
+  document.getElementById('custProvince').value = '';
+  document.getElementById('custStatus').value = 'Aktif';
+  document.getElementById('custCreatedDate').value = '';
+  document.getElementById('custUpdatedDate').value = '';
+}
+
+function filterCustomer(){
+
+let keyword =
+document.getElementById("custSearch").value
+.toLowerCase();
+
+
+let rows =
+document.querySelectorAll("#custTableBody tr");
+
+
+rows.forEach(row=>{
+
+let text=row.innerText.toLowerCase();
+
+row.style.display =
+text.includes(keyword)
+?""
+:"none";
+
+});
+
+}
+
+function formatDate(value) {
+
+  if (!value) return "";
+
+  const d = new Date(value);
+
+  if (isNaN(d)) return value;
+
+  const yyyy = d.getFullYear();
+  const MM = String(d.getMonth()+1).padStart(2,"0");
+  const dd = String(d.getDate()).padStart(2,"0");
+
+  const hh = String(d.getHours()).padStart(2,"0");
+  const mm = String(d.getMinutes()).padStart(2,"0");
+  const ss = String(d.getSeconds()).padStart(2,"0");
+
+  return `${yyyy}-${MM}-${dd} ${hh}:${mm}:${ss}`;
+}
+
+function upperCaseInput(el) {
+    el.value = el.value.toUpperCase();
+}
+
+async function saveSparepart() {
+
+    const id = document.getElementById("spartId").value.trim();
+
+    const manufacturer = document.getElementById("spartManufacturer").value;
+    const product = document.getElementById("spartProduct").value;
+
+    const partNo = document.getElementById("spartPartNo").value.trim().toUpperCase();
+    const partName = document.getElementById("spartPartName").value.trim().toUpperCase();
+    const description = document.getElementById("spartDescription").value.trim().toUpperCase();
+
+    const unit = document.getElementById("spartUnit").value.trim().toUpperCase();
+
+    const minStock = document.getElementById("spartMinStock").value;
+    const maxStock = document.getElementById("spartMaxStock").value;
+
+    const status = document.getElementById("spartStatus").value;
+    const createdBy = document.getElementById("spartCreatedBy").value.trim().toUpperCase();
+
+    if (!manufacturer || !product || !partName) {
+
+        showMessage(
+            "Manufacturer, Product, dan Part Name wajib diisi!",
+            "error"
+        );
+
+        return;
+
+    }
+
+    await executeRequest(async () => {
+
+        const result = await callAPI(
+            { action: "saveSparepart" },
+            {
+                id,
+                manufacturer,
+                product,
+                partNo,
+                partName,
+                description,
+                unit,
+                minStock,
+                maxStock,
+                status,
+                createdBy
+            }
+        );
+
+        if (result.success) {
+
+            showMessage(
+                result.message || "Sparepart berhasil disimpan",
+                "success"
+            );
+
+            resetSparepartForm();
+            loadSpareparts();
+
+        } else {
+
+            showMessage(
+                result.error || "Gagal menyimpan",
+                "error"
+            );
+
+        }
+
+    });
+
+}
+
+
+// ================================================================
+// INISIALISASI
+// ================================================================
+window.onload = function () {
+
+    console.log("WINDOW ONLOAD DIJALANKAN");
+
+    refreshDashboard();
+    loadCountryDropdown();
+
+    loadManufacturers();
+    loadProducts();
+    loadSpareparts();
+    loadCustomers();
+
+};
+
+// EXPOSE
+window.saveManufacturer = saveManufacturer;
+window.loadManufacturers = loadManufacturers;
+window.deleteManufacturer = deleteManufacturer;
+window.editManufacturer = editManufacturer;
+
+window.resetManufacturerForm = resetManufacturerForm;
+
+window.saveProduct = saveProduct;
+window.loadProducts = loadProducts;
+window.deleteProduct = deleteProduct;
+window.editProduct = editProduct;
+
+window.resetProductForm = resetProductForm;
+
+window.saveSparepart = saveSparepart;
+window.loadSpareparts = loadSpareparts;
+window.deleteSparepart = deleteSparepart;
+window.editSparepart = editSparepart;
+
+window.resetSparepartForm = resetSparepartForm;
+
+window.saveCustomer = saveCustomer;
+window.loadCustomers = loadCustomers;
+window.deleteCustomer = deleteCustomer;
+window.editCustomer = editCustomer;
+
+window.refreshDashboard = refreshDashboard;
+window.switchTab = switchTab;

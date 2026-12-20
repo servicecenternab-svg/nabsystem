@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NAB ERP · Production Management</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <style>
+        /* ─── RESET & BASE ─── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        body {
+            background: #0f172a;
+            color: #e2e8f0;
+            display: flex;
+            min-height: 100vh;
+            font-size: 14px;
+        }
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+        button {
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: inherit;
+            color: inherit;
+        }
+
+        /* ─── SCROLLBAR ─── */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* ─── SIDEBAR (Diperbesar 2.5x = 180px) ─── */
+        .sidebar {
+            width: 180px;
+            background: #0b1629;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 8px 24px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            flex-shrink: 0;
+            z-index: 100;
+            border-right: 1px solid #1e293b;
+        }
+        .sidebar .logo {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: #38bdf8;
+            margin-bottom: 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.2;
+        }
+        .sidebar .logo small {
+            font-size: 10px;
+            font-weight: 400;
+            color: #64748b;
+            letter-spacing: 1px;
+        }
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            width: 100%;
+            padding: 0 6px;
+        }
+        .sidebar nav button {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 0;
+            border-radius: 14px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 500;
+            transition: all 0.2s;
+            width: 100%;
+            gap: 4px;
+            position: relative;
+        }
+        .sidebar nav button .icon {
+            font-size: 24px;
+            line-height: 1;
+        }
+        .sidebar nav button:hover {
+            background: rgba(56, 189, 248, 0.06);
+            color: #e2e8f0;
+        }
+        .sidebar nav button.active {
+            background: rgba(56, 189, 248, 0.12);
+            color: #38bdf8;
+            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.15);
+        }
+        .sidebar nav button .badge {
+            position: absolute;
+            top: 4px;
+            right: 6px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 20px;
+            min-width: 16px;
+            text-align: center;
+        }
+        .sidebar .bottom {
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .sidebar .bottom .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 600;
+            color: #38bdf8;
+            border: 3px solid #1e293b;
+        }
+
+        /* ─── MAIN CONTENT ─── */
+        .main {
+            flex: 1;
+            padding: 16px 24px 32px;
+            overflow-y: auto;
+            max-height: 100vh;
+            background: #0f172a;
+        }
+        .main .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .main .topbar h1 {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            color: #f1f5f9;
+        }
+        .main .topbar h1 span {
+            color: #64748b;
+            font-weight: 400;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        .main .topbar .actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .main .topbar .actions .date-badge {
+            background: #1e293b;
+            padding: 4px 14px;
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #94a3b8;
+            border: 1px solid #2d3a4f;
+        }
+
+        /* ─── TABS ─── */
+        .tab-content {
+            display: none;
+            animation: fadeUp 0.3s ease;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ─── CARDS ─── */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: #1a2538;
+            border-radius: 12px;
+            padding: 14px 16px;
+            border: 1px solid #253249;
+            transition: all 0.2s;
+        }
+        .kpi-card:hover {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.08);
+        }
+        .kpi-card .label {
+            font-size: 10px;
+            font-weight: 500;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .kpi-card .value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-top: 1px;
+        }
+        .kpi-card .sub {
+            font-size: 10px;
+            color: #64748b;
+            margin-top: 1px;
+        }
+        .kpi-card .icon-bg {
+            float: right;
+            font-size: 24px;
+            opacity: 0.12;
+            margin-top: -4px;
+        }
+
+        /* ─── SECTION CARDS ─── */
+        .section-card {
+            background: #1a2538;
+            border-radius: 12px;
+            border: 1px solid #253249;
+            padding: 16px 18px;
+            margin-bottom: 16px;
+        }
+        .section-card .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ─── CHARTS ─── */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .chart-box {
+            background: #1a2538;
+            border-radius: 12px;
+            padding: 14px 16px;
+            border: 1px solid #253249;
+        }
+        .chart-box h3 {
+            font-size: 12px;
+            font-weight: 600;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+        .chart-box .chart-wrap {
+            height: 170px;
+            position: relative;
+        }
+        .chart-box .chart-wrap canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* ─── TABLES ─── */
+        .table-wrap {
+            background: #1a2538;
+            border-radius: 12px;
+            border: 1px solid #253249;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+        .table-wrap .table-header {
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #253249;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .table-wrap .table-header h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+        .table-wrap .table-header .filters {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .table-wrap .table-header .filters input,
+        .table-wrap .table-header .filters select {
+            padding: 4px 10px;
+            border-radius: 8px;
+            border: 1px solid #2d3a4f;
+            font-size: 11px;
+            background: #0f172a;
+            color: #e2e8f0;
+            outline: none;
+            transition: 0.2s;
+        }
+        .table-wrap .table-header .filters input:focus,
+        .table-wrap .table-header .filters select:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.08);
+        }
+        .table-wrap .table-header .filters input::placeholder {
+            color: #475569;
+        }
+        .table-scroll {
+            overflow-x: auto;
+            padding: 0 2px 2px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        table th {
+            background: #0f172a;
+            padding: 8px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #94a3b8;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-bottom: 2px solid #253249;
+            white-space: nowrap;
+        }
+        table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #1e293b;
+            color: #e2e8f0;
+            vertical-align: middle;
+        }
+        table tr:hover td {
+            background: rgba(56, 189, 248, 0.02);
+        }
+        table .status-badge {
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-size: 9px;
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .status-badge.new {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+        }
+        .status-badge.approved {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+        .status-badge.waiting {
+            background: rgba(234, 179, 8, 0.2);
+            color: #fbbf24;
+        }
+        .status-badge.production {
+            background: rgba(139, 92, 246, 0.2);
+            color: #a78bfa;
+        }
+        .status-badge.qc {
+            background: rgba(56, 189, 248, 0.2);
+            color: #38bdf8;
+        }
+        .status-badge.finished {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+        .status-badge.delivered {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+        }
+        .status-badge.overdue {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+        .status-badge.rework {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+        .status-badge.rejected {
+            background: rgba(100, 116, 139, 0.2);
+            color: #94a3b8;
+        }
+        .status-badge.ready {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+        .status-badge.notready {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+        .status-badge.pass {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+        .status-badge.fail {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+        .status-badge.progress {
+            background: rgba(56, 189, 248, 0.2);
+            color: #38bdf8;
+        }
+        .status-badge.done {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+        .status-badge.pending {
+            background: rgba(234, 179, 8, 0.2);
+            color: #fbbf24;
+        }
+
+        .btn {
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            border: 1px solid transparent;
+        }
+        .btn-primary {
+            background: #2563eb;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+        .btn-success {
+            background: #16a34a;
+            color: #fff;
+        }
+        .btn-success:hover {
+            background: #15803d;
+        }
+        .btn-danger {
+            background: #dc2626;
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+        .btn-warning {
+            background: #d97706;
+            color: #fff;
+        }
+        .btn-warning:hover {
+            background: #b45309;
+        }
+        .btn-outline {
+            background: transparent;
+            color: #94a3b8;
+            border-color: #2d3a4f;
+        }
+        .btn-outline:hover {
+            background: #1e293b;
+            color: #e2e8f0;
+        }
+        .btn-sm {
+            padding: 3px 8px;
+            font-size: 9px;
+            border-radius: 6px;
+        }
+        .btn-xs {
+            padding: 2px 6px;
+            font-size: 8px;
+            border-radius: 4px;
+        }
+        .btn-ghost {
+            color: #64748b;
+            padding: 3px 6px;
+            border-radius: 6px;
+        }
+        .btn-ghost:hover {
+            background: #1e293b;
+            color: #e2e8f0;
+        }
+
+        /* ─── PROGRESS BAR ─── */
+        .progress-track {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 80px;
+        }
+        .progress-track .bar {
+            flex: 1;
+            height: 4px;
+            background: #1e293b;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-track .bar .fill {
+            height: 100%;
+            border-radius: 10px;
+            background: #38bdf8;
+            transition: width 0.6s ease;
+        }
+        .progress-track .pct {
+            font-size: 10px;
+            font-weight: 600;
+            color: #94a3b8;
+            min-width: 28px;
+            text-align: right;
+        }
+
+        /* ─── TIMELINE HORIZONTAL ─── */
+        .timeline-horiz {
+            display: flex;
+            gap: 2px;
+            padding: 6px 0;
+            flex-wrap: wrap;
+        }
+        .timeline-horiz .seg {
+            flex: 1;
+            min-width: 40px;
+            height: 20px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 7px;
+            font-weight: 600;
+            color: #fff;
+            position: relative;
+            transition: all 0.3s;
+        }
+        .timeline-horiz .seg.done {
+            background: #16a34a;
+        }
+        .timeline-horiz .seg.active {
+            background: #38bdf8;
+            animation: pulse 1.5s infinite;
+        }
+        .timeline-horiz .seg.pending {
+            background: #1e293b;
+            color: #64748b;
+        }
+        .timeline-horiz .seg .label {
+            position: absolute;
+            bottom: -14px;
+            font-size: 6px;
+            font-weight: 500;
+            color: #64748b;
+            white-space: nowrap;
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* ─── MODAL ─── */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 16px;
+        }
+        .modal-overlay.open {
+            display: flex;
+        }
+        .modal {
+            background: #1a2538;
+            border-radius: 16px;
+            max-width: 640px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px 28px;
+            border: 1px solid #2d3a4f;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+            animation: modalIn 0.25s ease;
+        }
+        @keyframes modalIn {
+            from {
+                transform: scale(0.96) translateY(16px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+        .modal .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .modal .modal-header h2 {
+            font-size: 17px;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+        .modal .modal-header .close {
+            font-size: 24px;
+            color: #64748b;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0 4px;
+        }
+        .modal .modal-header .close:hover {
+            color: #e2e8f0;
+        }
+        .modal .form-group {
+            margin-bottom: 12px;
+        }
+        .modal .form-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            color: #94a3b8;
+            margin-bottom: 3px;
+        }
+        .modal .form-group input,
+        .modal .form-group select,
+        .modal .form-group textarea {
+            width: 100%;
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1px solid #2d3a4f;
+            font-size: 12px;
+            background: #0f172a;
+            color: #e2e8f0;
+            transition: 0.2s;
+            outline: none;
+        }
+        .modal .form-group input:focus,
+        .modal .form-group select:focus,
+        .modal .form-group textarea:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.08);
+        }
+        .modal .form-group textarea {
+            resize: vertical;
+            min-height: 50px;
+        }
+        .modal .form-group input::placeholder {
+            color: #475569;
+        }
+        .modal .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .modal .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #253249;
+        }
+
+        /* ─── ANALYTICS PANEL ─── */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .analytics-card {
+            background: #1a2538;
+            border-radius: 10px;
+            padding: 12px 14px;
+            border: 1px solid #253249;
+            text-align: center;
+        }
+        .analytics-card .label {
+            font-size: 9px;
+            font-weight: 500;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .analytics-card .value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-top: 1px;
+        }
+        .analytics-card .sub {
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        .schedule-card {
+            background: #1a2538;
+            border-radius: 10px;
+            padding: 12px 14px;
+            border: 1px solid #253249;
+        }
+        .schedule-card .s-title {
+            font-size: 10px;
+            font-weight: 500;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .schedule-card .s-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-top: 1px;
+        }
+        .schedule-card .s-sub {
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 100px;
+                /* Tetap lebih besar dari 72px tapi tidak selebar desktop */
+                padding: 16px 6px 20px;
+            }
+            .sidebar .logo {
+                font-size: 20px;
+                margin-bottom: 20px;
+            }
+            .sidebar .logo small {
+                font-size: 8px;
+            }
+            .sidebar nav button {
+                font-size: 9px;
+                padding: 10px 0;
+            }
+            .sidebar nav button .icon {
+                font-size: 20px;
+            }
+            .sidebar .bottom .avatar {
+                width: 36px;
+                height: 36px;
+                font-size: 14px;
+            }
+            .main {
+                padding: 12px 14px;
+            }
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+            .modal .form-row {
+                grid-template-columns: 1fr;
+            }
+            .analytics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 600px) {
+            .sidebar {
+                width: 72px;
+                padding: 12px 4px 16px;
+            }
+            .sidebar .logo {
+                font-size: 16px;
+            }
+            .sidebar .logo small {
+                font-size: 6px;
+            }
+            .sidebar nav button {
+                font-size: 7px;
+                padding: 8px 0;
+            }
+            .sidebar nav button .icon {
+                font-size: 16px;
+            }
+            .sidebar .bottom .avatar {
+                width: 30px;
+                height: 30px;
+                font-size: 12px;
+                border-width: 2px;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+            .kpi-card .value {
+                font-size: 18px;
+            }
+            .main .topbar h1 {
+                font-size: 16px;
+            }
+            .main .topbar h1 span {
+                display: block;
+                margin-left: 0;
+                font-size: 11px;
+            }
+            .table-wrap .table-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .table-wrap .table-header .filters {
+                flex-direction: column;
+            }
+            .modal {
+                padding: 14px 16px;
+            }
+            .analytics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .schedule-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* ─── MISC ─── */
+        .text-muted {
+            color: #64748b;
+            font-size: 11px;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .mt-16 {
+            margin-top: 16px;
+        }
+        .gap-8 {
+            gap: 8px;
+        }
+        .flex {
+            display: flex;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .flex-wrap {
+            flex-wrap: wrap;
+        }
+        .empty-state {
+            padding: 24px 16px;
+            text-align: center;
+            color: #64748b;
+        }
+        .empty-state .icon {
+            font-size: 32px;
+            margin-bottom: 6px;
+        }
+        .tag {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 20px;
+            font-size: 8px;
+            font-weight: 600;
+            background: #1e293b;
+            color: #94a3b8;
+        }
+        .tag.primary {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+        }
+        .tag.success {
+            background: rgba(34, 197, 94, 0.15);
+            color: #4ade80;
+        }
+        .tag.warning {
+            background: rgba(234, 179, 8, 0.15);
+            color: #fbbf24;
+        }
+        .tag.danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+        }
+
+        .priority-high {
+            color: #f87171;
+            font-weight: 600;
+        }
+        .priority-medium {
+            color: #fbbf24;
+            font-weight: 600;
+        }
+        .priority-low {
+            color: #4ade80;
+            font-weight: 600;
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 12px;
+            border: 1px solid #2d3a4f;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            z-index: 9999;
+            max-width: 360px;
+            animation: fadeUp 0.3s ease;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+        .dot.green {
+            background: #4ade80;
+        }
+        .dot.yellow {
+            background: #fbbf24;
+        }
+        .dot.red {
+            background: #f87171;
+        }
+        .dot.blue {
+            background: #38bdf8;
+        }
+        .dot.gray {
+            background: #64748b;
+        }
+
+        .sn-input {
+            background: #0f172a;
+            border: 1px solid #2d3a4f;
+            border-radius: 6px;
+            padding: 3px 8px;
+            color: #e2e8f0;
+            font-size: 11px;
+            width: 100px;
+            outline: none;
+            transition: 0.2s;
+        }
+        .sn-input:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.08);
+        }
+        .sn-input.small {
+            width: 70px;
+        }
+        .sn-input.large {
+            width: 140px;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+        .status-dot.pass {
+            background: #4ade80;
+        }
+        .status-dot.fail {
+            background: #f87171;
+        }
+        .status-dot.pending {
+            background: #fbbf24;
+        }
+        .status-dot.done {
+            background: #4ade80;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ─── SIDEBAR ─── -->
+    <aside class="sidebar">
+        <div class="logo">NAB<small>ERP</small></div>
+        <nav id="tabNav">
+            <button class="active" data-tab="dashboard"><span class="icon">📊</span> Dashboard</button>
+            <button data-tab="requests"><span class="icon">📋</span> Request</button>
+            <button data-tab="approval"><span class="icon">✅</span> Approval</button>
+            <button data-tab="material"><span class="icon">📦</span> Material</button>
+            <button data-tab="process"><span class="icon">⚙️</span> Process</button>
+            <button data-tab="assembly"><span class="icon">🔩</span> Assembly</button>
+            <button data-tab="programming"><span class="icon">💻</span> Programming</button>
+            <button data-tab="qc"><span class="icon">🔬</span> QC</button>
+            <button data-tab="calibration"><span class="icon">📐</span> Calibration</button>
+            <button data-tab="finished"><span class="icon">🏁</span> Finished</button>
+            <button data-tab="history"><span class="icon">📜</span> History</button>
+        </nav>
+        <div class="bottom">
+            <div class="avatar">👤</div>
+        </div>
+    </aside>
+
+    <!-- ─── MAIN ─── -->
+    <div class="main" id="app">
+
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <h1 id="pageTitle">Dashboard <span>Production Overview</span></h1>
+            <div class="actions">
+                <span class="date-badge" id="todayDate"></span>
+                <button class="btn btn-primary btn-sm" onclick="refreshData()">🔄 Refresh</button>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 1: DASHBOARD -->
+        <!-- ============================================================ -->
+        <div class="tab-content active" id="tab-dashboard">
+
+            <div class="kpi-grid" id="kpiGrid">
+                <div class="kpi-card"><div class="label">📌 Total Request</div><div class="value" id="kpiTotalReq">0</div></div>
+                <div class="kpi-card"><div class="label">⏳ Menunggu Approval</div><div class="value" id="kpiWaitingApproval">0</div></div>
+                <div class="kpi-card"><div class="label">📦 Menunggu Material</div><div class="value" id="kpiWaitingMaterial">0</div></div>
+                <div class="kpi-card"><div class="label">⚙️ Sedang Produksi</div><div class="value" id="kpiProduction">0</div></div>
+                <div class="kpi-card"><div class="label">🔬 QC Process</div><div class="value" id="kpiQc">0</div></div>
+                <div class="kpi-card"><div class="label">🏁 Finished</div><div class="value" id="kpiFinished">0</div></div>
+                <div class="kpi-card"><div class="label">⚠️ Overdue</div><div class="value" id="kpiOverdue">0</div></div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">📈 Production Analytics</div>
+                <div class="analytics-grid">
+                    <div class="analytics-card"><div class="label">⏱ Std Time / Unit</div><div class="value" id="anaStdTime">—</div></div>
+                    <div class="analytics-card"><div class="label">📦 Qty Order</div><div class="value" id="anaQty">0</div></div>
+                    <div class="analytics-card"><div class="label">⏳ Total Estimasi</div><div class="value" id="anaTotalEst">—</div></div>
+                    <div class="analytics-card"><div class="label">🎯 Target Finish</div><div class="value" id="anaTarget">—</div></div>
+                    <div class="analytics-card"><div class="label">📊 Actual Progress</div><div class="value" id="anaProgress">0%</div></div>
+                    <div class="analytics-card"><div class="label">⏱ Remaining</div><div class="value" id="anaRemain">—</div></div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">📅 Production Schedule</div>
+                <div class="schedule-grid">
+                    <div class="schedule-card"><div class="s-title">Hari ini</div><div class="s-value" id="scheduleToday">0</div><div class="s-sub">order</div></div>
+                    <div class="schedule-card"><div class="s-title">Minggu ini</div><div class="s-value" id="scheduleWeek">0</div><div class="s-sub">order</div></div>
+                    <div class="schedule-card"><div class="s-title">Bulan ini</div><div class="s-value" id="scheduleMonth">0</div><div class="s-sub">order</div></div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-box"><h3>📊 Production by Status</h3><div class="chart-wrap"><canvas id="chartStatus"></canvas></div></div>
+                <div class="chart-box"><h3>📈 Progress Summary</h3><div class="chart-wrap"><canvas id="chartProgress"></canvas></div></div>
+            </div>
+            <div class="charts-row">
+                <div class="chart-box"><h3>🏷️ Production by Product</h3><div class="chart-wrap"><canvas id="chartProduct"></canvas></div></div>
+                <div class="chart-box"><h3>⏰ Production Delay</h3><div class="chart-wrap"><canvas id="chartDelay"></canvas></div></div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: REQUEST PRODUCTION -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-requests">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="text" id="reqFilter" placeholder="🔍 Cari request..." style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;width:180px;">
+                    <select id="reqStatusFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;">
+                        <option value="">Semua Status</option>
+                        <option value="Baru">Baru</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="openRequestModal()">➕ Request Baru</button>
+            </div>
+            <div class="table-wrap">
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Request No</th><th>Tanggal</th><th>PJT</th><th>Customer</th><th>Product</th><th>Model</th><th>Qty</th><th>Priority</th><th>Required Date</th><th>Status</th><th>Estimasi</th><th>Aksi</th></tr></thead>
+                        <tbody id="requestTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 3: APPROVAL PRODUCTION -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-approval">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+                <input type="text" id="appFilter" placeholder="🔍 Cari..." style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;width:180px;">
+                <select id="appStatusFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;">
+                    <option value="">Semua Status</option>
+                    <option value="Waiting Material">Waiting Material</option>
+                    <option value="Material Ready">Material Ready</option>
+                    <option value="Production">Production</option>
+                </select>
+            </div>
+            <div class="table-wrap">
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Order No</th><th>Request No</th><th>Tanggal Approval</th><th>Manager</th><th>Target Finish</th><th>Status</th><th>Catatan</th><th>Aksi</th></tr></thead>
+                        <tbody id="approvalTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 4: MATERIAL VERIFICATION -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-material">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <select id="matOrderFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;min-width:160px;">
+                        <option value="">Pilih Production Order</option>
+                    </select>
+                    <button class="btn btn-primary btn-sm" onclick="analyzeBOM()">🔍 Analisis BOM</button>
+                    <button class="btn btn-success btn-sm" onclick="requestWarehouse()">📦 Request Warehouse</button>
+                </div>
+                <span id="matStatusLabel" style="font-size:11px;color:#94a3b8;"></span>
+            </div>
+            <div class="table-wrap">
+                <div class="table-header"><h3>📋 Material Verification</h3></div>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Item</th><th>Need</th><th>Stock</th><th>Reserved</th><th>Available</th><th>Status</th></tr></thead>
+                        <tbody id="materialTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="materialSummary" style="padding:10px 14px;background:#0f172a;border-radius:10px;border:1px solid #253249;font-size:12px;color:#e2e8f0;"></div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 5: PRODUCTION PROCESS (Overview) -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-process">
+            <div class="section-card">
+                <div class="section-title">⏱ Standard Time / Unit</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;font-size:12px;" id="stdTimeDisplay">
+                    <!-- diisi oleh JS -->
+                </div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+                <select id="procOrderFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;min-width:160px;">
+                    <option value="">Pilih Production Order</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="loadProcessOverview()">🔄 Load</button>
+            </div>
+
+            <div id="processTimeline" style="margin-bottom:14px;"></div>
+
+            <div class="table-wrap">
+                <div class="table-header"><h3>📋 Detail Proses</h3></div>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Step</th><th>Start</th><th>Finish</th><th>PIC</th><th>Duration</th><th>Status</th></tr></thead>
+                        <tbody id="processTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 6: ASSEMBLY (SN Input) -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-assembly">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
+                <select id="asmOrderFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;min-width:160px;">
+                    <option value="">Pilih Production Order</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="loadAssembly()">🔄 Load Units</button>
+                <button class="btn btn-success btn-sm" onclick="generateInternalSN()">🏷️ Generate Internal SN</button>
+                <button class="btn btn-warning btn-sm" onclick="markAllAssembled()">✅ Mark All Assembled</button>
+            </div>
+            <div class="table-wrap">
+                <div class="table-header"><h3>🔩 Assembly — Input Serial Number</h3></div>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>#</th><th>Factory SN</th><th>Internal SN (NABxxxxx)</th><th>Customer SN</th><th>Status</th><th>Aksi</th></tr></thead>
+                        <tbody id="assemblyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div style="font-size:11px;color:#64748b;padding:4px 0;">
+                <span class="tag primary">Info</span> Factory SN dari pabrikan, Internal SN dibuat otomatis (NABxxxxx), Customer SN dari request PT.
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 7: PROGRAMMING (SN Input) -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-programming">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
+                <select id="prgOrderFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;min-width:160px;">
+                    <option value="">Pilih Production Order</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="loadProgramming()">🔄 Load Units</button>
+                <button class="btn btn-success btn-sm" onclick="markAllProgrammed()">✅ Mark All Programmed</button>
+            </div>
+            <div class="table-wrap">
+                <div class="table-header"><h3>💻 Programming — Input Serial Number</h3></div>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>#</th><th>Internal SN</th><th>Programming Status</th><th>Aksi</th></tr></thead>
+                        <tbody id="programmingTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 8: QC HARDWARE & SOFTWARE (SN Input) -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-qc">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
+                <select id="qcSnOrderFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;min-width:160px;">
+                    <option value="">Pilih Production Order</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="loadQCSN()">🔄 Load Units</button>
+                <button class="btn btn-success btn-sm" onclick="markAllQCPass()">✅ Mark All QC Pass</button>
+            </div>
+            <div class="table-wrap">
+                <div class="table-header"><h3>🔬 QC Hardware & Software — Serial Number</h3></div>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>#</th><th>Internal SN</th><th>QC Hardware</th><th>QC Software</th><th>Status</th><th>Aksi</th></tr></thead>
+                        <tbody id="qcSnTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 9: CALIBRATION (SN Input from QC) -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-calibration">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
+                <select id="calOrderFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;min-width:160px;">
+                    <option value="">Pilih Production Order</option>
+                </select>
+                <button class="btn btn-primary btn-sm" onclick="loadCalibration()">🔄 Load Units</button>
+                <button class="btn btn-success btn-sm" onclick="markAllCalibrated()">✅ Mark All Calibrated</button>
+                <span style="font-size:10px;color:#64748b;margin-left:8px;">📌 Data dari divisi QC via QC.html</span>
+            </div>
+            <div class="table-wrap">
+                <div class="table-header"><h3>📐 Calibration — Serial Number (from QC Division)</h3></div>
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>#</th><th>Internal SN</th><th>Calibration Status</th><th>Calibration Date</th><th>Source</th></tr></thead>
+                        <tbody id="calibrationTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 10: FINISHED GOODS -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-finished">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+                <select id="fgOrderFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;min-width:160px;">
+                    <option value="">Pilih Production Order</option>
+                </select>
+                <button class="btn btn-success btn-sm" onclick="generateFG()">🏁 Generate Hasil Produksi</button>
+                <button class="btn btn-primary btn-sm" onclick="generateSerahTerima()">📄 Generate Serah Terima</button>
+            </div>
+            <div class="table-wrap">
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Tanggal Finish</th><th>Qty Finish</th><th>Qty Reject</th><th>Qty Repair</th><th>PIC</th><th>Warehouse Receive</th><th>Status</th></tr></thead>
+                        <tbody id="fgTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 11: HISTORY -->
+        <!-- ============================================================ -->
+        <div class="tab-content" id="tab-history">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+                <input type="text" id="historyFilter" placeholder="🔍 Cari aktivitas..." style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;width:180px;">
+                <select id="historyOrderFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;min-width:130px;">
+                    <option value="">Semua Order</option>
+                </select>
+                <select id="historyStatusFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;min-width:110px;">
+                    <option value="">Semua Status</option>
+                    <option value="Request">Request</option>
+                    <option value="Approval">Approval</option>
+                    <option value="Material">Material</option>
+                    <option value="Assembly">Assembly</option>
+                    <option value="Programming">Programming</option>
+                    <option value="QC">QC</option>
+                    <option value="Calibration">Calibration</option>
+                    <option value="Finished">Finished</option>
+                </select>
+                <input type="date" id="historyDateFilter" style="padding:5px 12px;border-radius:8px;border:1px solid #2d3a4f;font-size:11px;background:#0f172a;color:#e2e8f0;">
+            </div>
+            <div class="table-wrap">
+                <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Timestamp</th><th>Order</th><th>Activity</th><th>Details</th><th>PIC</th></tr></thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ─── MODAL ─── -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modalContent">
+            <div class="modal-header">
+                <h2 id="modalTitle">Modal</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- ─── JS EKSTERNAL ─── -->
+    <script src="production.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>NAB Dashboard V2</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: Poppins;
+      background: #0F172A;
+      color: #E5E7EB;
+      padding: 20px;
+    }
+
+    .kpi {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: #111827;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    select, input {
+      padding: 10px;
+      margin: 5px;
+      background: #020617;
+      color: white;
+      border: 1px solid #1F2937;
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      margin-top: 15px;
+      border-collapse: collapse;
+      background: #111827;
+    }
+
+    th, td {
+      padding: 10px;
+      border: 1px solid #1F2937;
+    }
+
+    button {
+      background: #3B82F6;
+      border: none;
+      padding: 5px 10px;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>NAB Dashboard V2</h1>
+
+<div class="kpi">
+  <div class="card">
+    <p>Total</p>
+    <h2 id="total">0</h2>
+  </div>
+  <div class="card">
+    <p>Proses</p>
+    <h2 id="proses">0</h2>
+  </div>
+  <div class="card">
+    <p>Selesai</p>
+    <h2 id="selesai">0</h2>
+  </div>
+</div>
+
+<canvas id="chart"></canvas>
+
+<br>
+
+<select id="filterStatus" onchange="applyFilter()">
+  <option value="">Semua Status</option>
+  <option>Dalam Perbaikan</option>
+  <option>Tunggu Sparepart</option>
+  <option>Selesai</option>
+</select>
+
+<input type="date" id="filterTanggal" onchange="applyFilter()">
+
+<button onclick="loadData()">🔄 Refresh</button>
+
+<table>
+<thead>
+<tr>
+<th>No Service</th>
+<th>Customer</th>
+<th>Status</th>
+<th>Update</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+
+<script>
+
+const URL = "https://script.google.com/macros/s/AKfycbyuckayE3pZei8ewmEsu6ngUY77TP5JcLqeX3cLYvLXvPeBS--xGVUVsGQdAPrMxVW_/exec";
+
+let allData = [];
+
+function loadData() {
+  const script = document.createElement("script");
+  script.src = URL + "?callback=handleData";
+  document.body.appendChild(script);
+}
+
+function handleData(data) {
+  console.log("DATA MASUK:", data); // debug
+
+  allData = data;
+  render(data);
+  hitungKPI(data);
+  drawChart(data);
+}
+
+function render(data) {
+  let html = "";
+  data.forEach(d => {
+
+    let tgl = new Date(d["Tanggal"]).toLocaleDateString("id-ID");
+
+    html += `
+      <tr>
+        <td>${d["No Service"]}</td>
+        <td>${d["Customer"]}</td>
+        <td>${d["Status"]}</td>
+        <td>${tgl}</td>
+        <td>
+          <select onchange="update('${d["No Service"]}', this.value)">
+            <option>${d["Status"]}</option>
+            <option>Dalam Perbaikan</option>
+            <option>Tunggu Sparepart</option>
+            <option>Selesai</option>
+          </select>
+        </td>
+      </tr>
+    `;
+  });
+  document.getElementById("tableBody").innerHTML = html;
+}
+
+function hitungKPI(data) {
+  document.getElementById("total").innerText = data.length;
+  document.getElementById("proses").innerText =
+    data.filter(d => d["Status"] === "Dalam Perbaikan").length;
+  document.getElementById("selesai").innerText =
+    data.filter(d => d["Status"] === "Selesai").length;
+}
+
+function drawChart(data) {
+  const statusCount = {
+    "Dalam Perbaikan": 0,
+    "Tunggu Sparepart": 0,
+    "Selesai": 0
+  };
+
+  data.forEach(d => {
+    if (statusCount[d["Status"]] !== undefined) {
+      statusCount[d["Status"]]++;
+    }
+  });
+
+  new Chart(document.getElementById("chart"), {
+    type: "bar",
+    data: {
+      labels: Object.keys(statusCount),
+      datasets: [{
+        data: Object.values(statusCount)
+      }]
+    }
+  });
+}
+
+function applyFilter() {
+  let status = document.getElementById("filterStatus").value;
+  let tanggal = document.getElementById("filterTanggal").value;
+
+  let filtered = allData.filter(d => {
+    let ok = true;
+
+    // filter status
+    if (status && d["Status"] !== status) ok = false;
+
+    // filter tanggal (FIX)
+    if (tanggal) {
+      let tglData = new Date(d["Tanggal"]).toISOString().split("T")[0];
+      if (tglData !== tanggal) ok = false;
+    }
+
+    return ok;
+  });
+
+  render(filtered);
+}
+
+function update(noService, status) {
+
+  fetch(URL + "?noService=" + noService + "&status=" + status)
+  .then(res => res.text())
+  .then(() => {
+    alert("Status updated");
+    loadData();
+  });
+
+}
+
+loadData();
+
+
+fetch(URL)
+.then(res => res.text())
+.then(res => {
+  console.log("HASIL:", res);
+})
+.catch(err => {
+  console.error("ERROR:", err);
+});
+
+
+</script>
+
+</body>
+</html>

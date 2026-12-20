@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KPI Report — NAB QC Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --primary: #1E40AF;
+      --primary-light: #3B82F6;
+      --success: #16A34A;
+      --success-light: #22C55E;
+      --warn: #F59E0B;
+      --danger: #DC2626;
+      --gray-50: #F8FAFC;
+      --gray-100: #F1F5F9;
+      --gray-200: #E2E8F0;
+      --gray-600: #475569;
+      --gray-700: #334155;
+      --gray-800: #1E293B;
+      --gray-900: #0F172A;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #E5E7EB;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      line-height: 1.45;
+    }
+
+    .report-page {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+
+    /* ============ HEADER ============ */
+    .report-header {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      color: #ffffff;
+      padding: 30px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .brand-logo { display: flex; align-items: center; gap: 16px; }
+    .brand-logo img {
+      width: 60px; height: 60px; object-fit: contain;
+      background: #fff; border-radius: 12px; padding: 6px;
+    }
+    .brand-name { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.3px; }
+    .brand-tag { font-size: 0.75rem; opacity: 0.7; margin-top: 2px; letter-spacing: 0.5px; }
+    .report-title-block { text-align: right; }
+    .report-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+    .report-period { font-size: 0.85rem; opacity: 0.85; margin-top: 6px; }
+
+    /* ============ META BAR ============ */
+    .meta-bar {
+      background: #F1F5F9;
+      padding: 14px 40px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #E2E8F0;
+      font-size: 0.8rem;
+    }
+    .meta-item { color: var(--gray-600); }
+    .meta-item strong { color: var(--gray-800); font-weight: 700; }
+
+    /* ============ CONTENT ============ */
+    .content { padding: 30px 40px; }
+
+    .section { margin-bottom: 28px; }
+    .section-title {
+      font-size: 1rem; font-weight: 700; color: var(--gray-800);
+      padding-bottom: 8px; border-bottom: 2px solid var(--primary);
+      margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+    }
+    .section-title i { color: var(--primary); }
+
+    /* ============ SUMMARY CARDS ============ */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .summary-card {
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--gray-50);
+    }
+    .summary-card .label {
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--gray-600); font-weight: 600; margin-bottom: 6px;
+    }
+    .summary-card .value {
+      font-size: 1.5rem; font-weight: 700; color: var(--gray-900); line-height: 1;
+    }
+    .summary-card .sub {
+      font-size: 0.7rem; color: var(--gray-600); margin-top: 6px;
+    }
+    .summary-card.good { border-left: 4px solid var(--success); }
+    .summary-card.warn { border-left: 4px solid var(--warn); }
+    .summary-card.danger { border-left: 4px solid var(--danger); }
+    .summary-card.info { border-left: 4px solid var(--primary); }
+
+    /* ============ TABLE ============ */
+    table.data-table {
+      width: 100%; border-collapse: collapse; font-size: 0.8rem;
+    }
+    table.data-table thead th {
+      background: var(--primary); color: #ffffff;
+      padding: 10px 8px; text-align: left;
+      font-weight: 600; font-size: 0.7rem;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    table.data-table thead th.center { text-align: center; }
+    table.data-table tbody td {
+      padding: 10px 8px; border-bottom: 1px solid var(--gray-200); vertical-align: middle;
+    }
+    table.data-table tbody tr:nth-child(even) { background: var(--gray-50); }
+    table.data-table tbody tr:hover { background: #EFF6FF; }
+
+    .grade-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%;
+      font-weight: 700; color: #fff; font-size: 0.9rem;
+    }
+    .grade-A { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .grade-B { background: linear-gradient(135deg, #3B82F6, #2563EB); }
+    .grade-C { background: linear-gradient(135deg, #F59E0B, #D97706); }
+    .grade-D { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+    .score-badge {
+      display: inline-block; padding: 4px 12px; border-radius: 20px;
+      font-weight: 700; font-size: 0.85rem;
+    }
+    .score-A { background: #DCFCE7; color: #166534; }
+    .score-B { background: #DBEAFE; color: #1E40AF; }
+    .score-C { background: #FEF3C7; color: #92400E; }
+    .score-D { background: #FEE2E2; color: #991B1B; }
+
+    .medal-1 { color: #F59E0B; }
+    .medal-2 { color: #94A3B8; }
+    .medal-3 { color: #B45309; }
+
+    /* ============ TECH CARD ============ */
+    .tech-profile {
+      display: flex; align-items: center; gap: 20px;
+      padding: 20px; background: var(--gray-50);
+      border-radius: 16px; border: 1px solid var(--gray-200);
+      margin-bottom: 20px;
+    }
+    .tech-avatar-lg {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: 2rem; flex-shrink: 0;
+    }
+    .tech-info { flex: 1; }
+    .tech-name-lg { font-size: 1.5rem; font-weight: 700; color: var(--gray-900); }
+    .tech-meta { font-size: 0.8rem; color: var(--gray-600); margin-top: 4px; }
+    .tech-score-lg { text-align: center; }
+    .tech-score-value { font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--primary); }
+    .tech-score-label {
+      font-size: 0.7rem; color: var(--gray-600);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;
+    }
+
+    /* ============ KPI GRID ============ */
+    .kpi-grid-report {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 12px; margin-bottom: 20px;
+    }
+    .kpi-item {
+      border: 1px solid var(--gray-200); border-radius: 10px;
+      padding: 12px 14px; background: #fff;
+    }
+    .kpi-item-header {
+      display: flex; justify-content: space-between;
+      align-items: baseline; margin-bottom: 8px;
+    }
+    .kpi-item-label {
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.3px; color: var(--gray-600);
+    }
+    .kpi-item-value { font-size: 1.1rem; font-weight: 700; color: var(--gray-900); }
+    .kpi-item-score { font-size: 0.75rem; font-weight: 700; }
+    .kpi-item-score.good { color: var(--success); }
+    .kpi-item-score.warn { color: var(--warn); }
+    .kpi-item-score.bad  { color: var(--danger); }
+
+    .kpi-bar { height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden; }
+    .kpi-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+    .kpi-bar-fill.good { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .kpi-bar-fill.warn { background: linear-gradient(90deg, #F59E0B, #FCD34D); }
+    .kpi-bar-fill.bad  { background: linear-gradient(90deg, #ef4444, #FCA5A5); }
+
+    /* ============ REKOMENDASI ============ */
+    .recommendation-box {
+      background: linear-gradient(135deg, #FFFBEB, #FEF3C7);
+      border-left: 4px solid var(--warn);
+      border-radius: 12px; padding: 16px 20px; margin-top: 16px;
+    }
+    .recommendation-box.good {
+      background: linear-gradient(135deg, #F0FDF4, #DCFCE7);
+      border-left-color: var(--success);
+    }
+    .recommendation-box.danger {
+      background: linear-gradient(135deg, #FEF2F2, #FEE2E2);
+      border-left-color: var(--danger);
+    }
+    .recommendation-title {
+      font-weight: 700; color: var(--gray-800);
+      margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+    }
+    .recommendation-title i { color: var(--warn); }
+    .recommendation-box.good .recommendation-title i { color: var(--success); }
+    .recommendation-box.danger .recommendation-title i { color: var(--danger); }
+    .recommendation-text { font-size: 0.85rem; color: var(--gray-700); line-height: 1.6; }
+    .recommendation-list { list-style: none; padding: 0; margin: 8px 0 0 0; }
+    .recommendation-list li {
+      padding-left: 20px; position: relative;
+      margin-bottom: 4px; font-size: 0.82rem; color: var(--gray-700);
+    }
+    .recommendation-list li::before {
+      content: '→'; position: absolute; left: 0;
+      color: var(--primary); font-weight: 700;
+    }
+
+    /* ============ FOOTER ============ */
+    .report-footer {
+      background: var(--gray-50); padding: 20px 40px;
+      border-top: 1px solid var(--gray-200);
+      font-size: 0.75rem; color: var(--gray-600);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+
+    /* ============ ACTION BAR ============ */
+    .action-bar {
+      position: fixed; bottom: 24px; right: 24px;
+      display: flex; gap: 12px; z-index: 100;
+    }
+    .action-btn {
+      border: none; padding: 12px 20px; border-radius: 40px;
+      font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      transition: transform 0.2s, box-shadow 0.2s; font-family: inherit;
+    }
+    .action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+    .action-btn-print { background: var(--danger); color: #fff; }
+    .action-btn-close { background: var(--gray-800); color: #fff; }
+
+    /* ============ LOADING ============ */
+    #loadingOverlay {
+      position: fixed; inset: 0; background: rgba(255,255,255,0.95);
+      z-index: 9999; display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 14px;
+      font-family: 'Inter', sans-serif; color: var(--primary); font-weight: 600;
+    }
+    #loadingOverlay .spinner {
+      width: 44px; height: 44px; border: 4px solid #E5E7EB;
+      border-top-color: var(--primary); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: #FEE2E2; color: #991B1B;
+      padding: 20px 30px; border-radius: 14px;
+      margin: 30px 40px; font-size: 0.9rem;
+      border-left: 4px solid var(--danger);
+    }
+
+    /* ============ PRINT ============ */
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      html, body {
+        width: 210mm; min-height: 297mm;
+        margin: 0 !important; padding: 0 !important;
+        background: #fff !important;
+      }
+      body { display: block; }
+      .report-page {
+        width: 100% !important; min-height: auto !important;
+        border-radius: 0 !important; box-shadow: none !important;
+      }
+      .action-bar { display: none !important; }
+      #loadingOverlay { display: none !important; }
+      .report-header, .meta-bar, .summary-card, .kpi-item, .recommendation-box {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      table.data-table thead th {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .grade-badge, .score-badge {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <div>Memuat data KPI QC...</div>
+</div>
+
+<div class="report-page" id="reportPage">
+  <!-- Content di-inject oleh JS -->
+</div>
+
+<div class="action-bar">
+  <button class="action-btn action-btn-print" onclick="printReport()">
+    <i class="fas fa-print"></i> Print / PDF
+  </button>
+  <button class="action-btn action-btn-close" onclick="window.close()">
+    <i class="fas fa-times"></i> Tutup
+  </button>
+</div>
+
+<script>
+// ================================================================
+// KONFIGURASI SUPABASE
+// ================================================================
+const SUPABASE_URL = "https://vwhqesnfmbkstivudyne.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ================================================================
+// STATE
+// ================================================================
+let reportData = null;
+
+// ================================================================
+// URL PARAMS
+// ================================================================
+function getURLParams() {
+  const p = new URLSearchParams(window.location.search);
+  return {
+    mode:     p.get('mode')     || 'team',
+    operator: p.get('operator') || '',
+    start:    p.get('start')    || '',
+    end:      p.get('end')      || ''
+  };
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function parseDateSafe(dateStr) {
+  if (!dateStr) return null;
+  const str = String(dateStr).trim();
+  if (!str) return null;
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const d = new Date(parseInt(isoMatch[1]), parseInt(isoMatch[2]) - 1, parseInt(isoMatch[3]));
+    if (!isNaN(d.getTime())) return d;
+  }
+  const d = new Date(str);
+  if (!isNaN(d.getTime())) return d;
+  return null;
+}
+
+function hoursBetween(a, b) {
+  if (!a || !b) return 0;
+  const ta = new Date(a).getTime();
+  const tb = new Date(b).getTime();
+  if (isNaN(ta) || isNaN(tb)) return 0;
+  return (tb - ta) / 36e5;
+}
+
+function formatDateID(v) {
+  if (!v) return '-';
+  const d = parseDateSafe(v);
+  if (!d) return String(v);
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+// ================================================================
+// SCORING (Threshold-based, sesuai QC.js v5.0)
+// ================================================================
+function scorePersen(pct) {
+  if (pct >= 95) return 100;
+  if (pct >= 90) return 95;
+  if (pct >= 80) return 85;
+  if (pct >= 70) return 75;
+  if (pct >= 50) return 60;
+  return 30;
+}
+
+function gradeFromScore(score) {
+  if (score >= 90) return { grade: 'A', label: 'Excellent', color: '#22c55e' };
+  if (score >= 80) return { grade: 'B', label: 'Good', color: '#60A5FA' };
+  if (score >= 70) return { grade: 'C', label: 'Fair', color: '#F59E0B' };
+  return { grade: 'D', label: 'Needs Improvement', color: '#ef4444' };
+}
+
+// ================================================================
+// KPI WEIGHTS — Operator QC (total 100%)
+// ================================================================
+const KPI_WEIGHTS = {
+  slaJobdesk:     35,
+  firCompleteness: 25,
+  closingRate:     30,
+  backlogAging:    10
+};
+
+// ================================================================
+// HITUNG METRIK QC PER OPERATOR
+// ================================================================
+function computeQCMetrics(data) {
+  const { requests = [], firs = [] } = data;
+
+  const now = new Date();
+
+  // 1. SLA JOBDESK — % QC selesai ≤ 24 jam sejak qc_start_at
+  const withDur  = requests.filter(r => r.qc_start_at && r.qc_end_at);
+  const slaJobOk = withDur.filter(r => hoursBetween(r.qc_start_at, r.qc_end_at) <= 24);
+  const slaJobdesk = withDur.length === 0 ? 100 : Math.round(slaJobOk.length / withDur.length * 100);
+
+  // 2. FIR COMPLETENESS — % FIR submitted yang lengkap
+  const submittedFirs = firs.filter(f => f.status === 'SUBMITTED');
+  const completeFirs  = submittedFirs.filter(f => f.conclusion && f.prepared_by && f.submitted_at);
+  const firCompleteness = submittedFirs.length === 0 ? 100
+    : Math.round(completeFirs.length / submittedFirs.length * 100);
+
+  // 3. CLOSING RATE — % FIR yang sudah dipropagasi (latest_fir_id di qc_requests)
+  const submittedIds = submittedFirs.map(f => f.fir_id);
+  const closedIds    = new Set(
+    requests
+      .filter(r => r.latest_fir_id && submittedIds.includes(r.latest_fir_id))
+      .map(r => r.latest_fir_id)
+  );
+  const closingRate = submittedFirs.length === 0 ? 100
+    : Math.round(closedIds.size / submittedFirs.length * 100);
+
+  // 4. BACKLOG AGING — % pending umur < 3 hari
+  const pending        = requests.filter(r => r.status === 'pending');
+  const healthyPending = pending.filter(r => hoursBetween(r.request_date, now) <= 72);
+  const backlogAging   = pending.length === 0 ? 100
+    : Math.round(healthyPending.length / pending.length * 100);
+
+  // Statistik tambahan
+  const passCount = submittedFirs.filter(f => f.is_all_pass === true).length;
+  const failCount = submittedFirs.filter(f => f.is_all_pass === false).length;
+  const activeCount = requests.filter(r => r.status === 'scheduled' || r.status === 'in_progress').length;
+
+  return {
+    slaJobdesk,
+    firCompleteness,
+    closingRate,
+    backlogAging,
+    slaJobOkCount: slaJobOk.length,
+    slaJobTotal: withDur.length,
+    firCompleteCount: completeFirs.length,
+    firTotalCount: submittedFirs.length,
+    closingClosedCount: closedIds.size,
+    closingTotal: submittedFirs.length,
+    backlogHealthyCount: healthyPending.length,
+    backlogTotal: pending.length,
+    totalQC: submittedFirs.length,
+    passCount,
+    failCount,
+    activeCount,
+    pendingCount: pending.length,
+    totalRequests: requests.length
+  };
+}
+
+// ================================================================
+// SKOR & WEIGHTED SCORE
+// ================================================================
+function scoreQCMetrics(m) {
+  return {
+    slaJobdesk:      scorePersen(m.slaJobdesk),
+    firCompleteness: scorePersen(m.firCompleteness),
+    closingRate:     scorePersen(m.closingRate),
+    backlogAging:    scorePersen(m.backlogAging)
+  };
+}
+
+function computeWeightedScore(scores) {
+  let total = 0;
+  let totalWeight = 0;
+  Object.entries(KPI_WEIGHTS).forEach(([key, weight]) => {
+    if (scores[key] !== undefined) {
+      total += scores[key] * weight;
+      totalWeight += weight;
+    }
+  });
+  return totalWeight > 0 ? total / totalWeight : 0;
+}
+
+// ================================================================
+// REKOMENDASI OTOMATIS
+// ================================================================
+function generateRecommendation(m, s) {
+  const issues = [];
+  const strengths = [];
+
+  if (s.slaJobdesk < 70 && m.slaJobTotal > 0) {
+    issues.push({
+      k: 'SLA Jobdesk',
+      msg: `Hanya ${m.slaJobdesk}% QC selesai ≤ 24 jam. Target ≥ 90%. Selesaikan FIR tepat waktu.`
+    });
+  } else if (s.slaJobdesk >= 90) {
+    strengths.push('SLA Jobdesk tercapai — eksekusi QC cepat');
+  }
+
+  if (s.firCompleteness < 100 && m.firTotalCount > 0) {
+    issues.push({
+      k: 'FIR Completeness',
+      msg: `${m.firCompleteCount}/${m.firTotalCount} FIR lengkap. Pastikan conclusion, prepared_by, dan timestamp terisi.`
+    });
+  } else if (m.firTotalCount > 0) {
+    strengths.push('Dokumentasi FIR lengkap 100%');
+  }
+
+  if (s.closingRate < 100 && m.closingTotal > 0) {
+    issues.push({
+      k: 'Closing Rate',
+      msg: `${m.closingClosedCount}/${m.closingTotal} FIR sudah dipropagasi. Kirim hasil ke Service / Finish Good.`
+    });
+  } else if (m.closingTotal > 0) {
+    strengths.push('Closing Rate 100% — semua hasil FIR terkirim');
+  }
+
+  if (s.backlogAging < 70 && m.backlogTotal > 0) {
+    issues.push({
+      k: 'Backlog Aging',
+      msg: `${m.backlogTotal - m.backlogHealthyCount} request pending > 3 hari. Segera jadwalkan.`
+    });
+  } else if (m.backlogTotal === 0) {
+    strengths.push('Tidak ada backlog — antrian sehat');
+  } else if (s.backlogAging >= 90) {
+    strengths.push('Antrian request sehat (< 3 hari)');
+  }
+
+  return { issues, strengths };
+}
+
+// ================================================================
+// FETCH & BUILD DATA
+// ================================================================
+async function buildReportData(params) {
+  const { start, end, mode, operator } = params;
+
+  // Ambil qc_requests pada periode
+  const { data: requests, error: errReq } = await sb
+    .from('qc_requests')
+    .select('*')
+    .gte('request_date', start)
+    .lte('request_date', end + 'T23:59:59');
+
+  if (errReq) throw errReq;
+
+  if (!requests || requests.length === 0) {
+    throw new Error('Tidak ada data request QC pada periode ini.');
+  }
+
+  // Ambil production_fir yang berhubungan
+  const reqIds  = requests.map(r => r.id).filter(Boolean);
+  const firIds  = requests.map(r => r.latest_fir_id).filter(Boolean);
+  const snIds   = requests.map(r => r.sn_id).filter(Boolean);
+
+  let firs = [];
+
+  if (firIds.length > 0) {
+    const { data, error } = await sb
+      .from('production_fir')
+      .select('fir_id, fir_number, sn_id, sn_produksi, product_name, model, prepared_by, submitted_at, test_date, conclusion, status, is_all_pass, qc_request_id, req_id')
+      .in('fir_id', firIds);
+    if (!error && data) firs = data;
+  }
+
+  // Tambah FIR yang belum ada di daftar (fallback)
+  if (reqIds.length > 0) {
+    try {
+      const { data, error } = await sb
+        .from('production_fir')
+        .select('fir_id, fir_number, sn_id, sn_produksi, product_name, model, prepared_by, submitted_at, test_date, conclusion, status, is_all_pass, qc_request_id, req_id')
+        .in('qc_request_id', reqIds)
+        .eq('status', 'SUBMITTED');
+      if (!error && data) {
+        data.forEach(f => { if (!firs.find(x => x.fir_id === f.fir_id)) firs.push(f); });
+      }
+    } catch (e) { console.warn('[KPI-QC] Fallback qc_request_id:', e.message); }
+  }
+
+  if (snIds.length > 0) {
+    try {
+      const { data, error } = await sb
+        .from('production_fir')
+        .select('fir_id, fir_number, sn_id, sn_produksi, product_name, model, prepared_by, submitted_at, test_date, conclusion, status, is_all_pass, qc_request_id, req_id')
+        .in('sn_id', snIds)
+        .eq('status', 'SUBMITTED');
+      if (!error && data) {
+        data.forEach(f => { if (!firs.find(x => x.fir_id === f.fir_id)) firs.push(f); });
+      }
+    } catch (e) { console.warn('[KPI-QC] Fallback sn_id:', e.message); }
+  }
+
+  // Group per operator QC (dari FIR.prepared_by)
+  const grouped = {};
+
+  // Kumpulkan operator unik dari FIR
+  const operatorSet = new Set();
+  firs.forEach(f => {
+    const op = (f.prepared_by || '').trim();
+    if (op) operatorSet.add(op);
+  });
+
+  // Jika tidak ada FIR, buat satu grup "QC Operator" dari semua request
+  if (operatorSet.size === 0) {
+    operatorSet.add('QC Operator');
+  }
+
+  operatorSet.forEach(op => {
+    grouped[op] = { requests: [], firs: [] };
+  });
+
+  // Assign FIR ke operator
+  firs.forEach(f => {
+    const op = (f.prepared_by || '').trim();
+    const target = op || 'QC Operator';
+    if (!grouped[target]) grouped[target] = { requests: [], firs: [] };
+    grouped[target].firs.push(f);
+  });
+
+  // Assign requests ke operator berdasarkan FIR terkait
+  requests.forEach(r => {
+    let assignedOp = null;
+
+    const fir = firs.find(f => f.qc_request_id === r.id)
+             || firs.find(f => r.latest_fir_id && f.fir_id === r.latest_fir_id)
+             || firs.find(f => r.sn_id && f.sn_id === r.sn_id);
+
+    if (fir) {
+      assignedOp = (fir.prepared_by || '').trim() || 'QC Operator';
+    } else {
+      assignedOp = operatorSet.size === 1 ? [...operatorSet][0] : 'QC Operator';
+    }
+
+    if (!grouped[assignedOp]) grouped[assignedOp] = { requests: [], firs: [] };
+    grouped[assignedOp].requests.push(r);
+  });
+
+  // Hitung KPI per operator
+  const kpiList = Object.entries(grouped).map(([nama, data]) => {
+    const metrics = computeQCMetrics(data);
+    const scores = scoreQCMetrics(metrics);
+    const totalScore = computeWeightedScore(scores);
+    return {
+      operator: nama,
+      metrics,
+      scores,
+      totalScore,
+      grade: gradeFromScore(totalScore)
+    };
+  });
+
+  kpiList.sort((a, b) => b.totalScore - a.totalScore);
+
+  return {
+    mode,
+    operator,
+    period: { start, end },
+    kpiList,
+    totalRequests: requests.length,
+    totalFirs: firs.length
+  };
+}
+
+// ================================================================
+// RENDER — TEAM MODE
+// [V2] Card "Pass Rate" diganti "Avg SLA Jobdesk Tim"
+// ================================================================
+function renderTeamReport(data) {
+  const { kpiList, period, totalRequests, totalFirs } = data;
+
+  const totalOperator = kpiList.length;
+  const avgScore = kpiList.reduce((a, k) => a + k.totalScore, 0) / totalOperator;
+  const totalQC = kpiList.reduce((a, k) => a + k.metrics.totalQC, 0);
+  const totalPending = kpiList.reduce((a, k) => a + k.metrics.pendingCount, 0);
+  const totalActive = kpiList.reduce((a, k) => a + k.metrics.activeCount, 0);
+
+  // === Avg SLA Jobdesk Tim — weighted by total QC yang punya durasi ===
+  const totalSlaOk  = kpiList.reduce((a, k) => a + (k.metrics.slaJobOkCount || 0), 0);
+  const totalSlaDen = kpiList.reduce((a, k) => a + (k.metrics.slaJobTotal   || 0), 0);
+  const avgSlaJobdesk = totalSlaDen > 0
+    ? Math.round(totalSlaOk / totalSlaDen * 100)
+    : 100;
+
+  // Threshold class untuk card
+  const slaCls   = avgSlaJobdesk >= 90 ? 'good' : avgSlaJobdesk >= 70 ? 'warn' : 'danger';
+  const slaColor = avgSlaJobdesk >= 90 ? '#16A34A' : avgSlaJobdesk >= 70 ? '#D97706' : '#DC2626';
+
+  const best = kpiList[0];
+
+  let leaderboardRows = '';
+  kpiList.forEach((k, idx) => {
+    const rank = idx + 1;
+    const medalIcon = rank === 1 ? '<i class="fas fa-trophy medal-1"></i>'
+                    : rank === 2 ? '<i class="fas fa-medal medal-2"></i>'
+                    : rank === 3 ? '<i class="fas fa-award medal-3"></i>'
+                    : `#${rank}`;
+
+    const m = k.metrics;
+    const g = k.grade;
+
+    leaderboardRows += `
+      <tr>
+        <td style="text-align:center;font-weight:700;">${medalIcon}</td>
+        <td><strong>${escapeHtml(k.operator)}</strong></td>
+        <td style="text-align:center;">
+          <span class="grade-badge grade-${g.grade}">${g.grade}</span>
+        </td>
+        <td style="text-align:center;">${m.totalQC}</td>
+        <td style="text-align:center;">${m.slaJobdesk}%</td>
+        <td style="text-align:center;">${m.firCompleteness}%</td>
+        <td style="text-align:center;">${m.closingRate}%</td>
+        <td style="text-align:center;">${m.backlogAging}%</td>
+        <td style="text-align:center;">${m.pendingCount}</td>
+        <td style="text-align:center;">
+          <span class="score-badge score-${g.grade}">${k.totalScore.toFixed(1)}</span>
+        </td>
+      </tr>
+    `;
+  });
+
+  document.getElementById('reportPage').innerHTML = `
+    <div class="report-header">
+      <div class="brand-logo">
+        <img src="logo-nab.png" alt="NAB Logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-name">NAB QC Center</div>
+          <div class="brand-tag">quality control · verification · gatekeeper</div>
+        </div>
+      </div>
+      <div class="report-title-block">
+        <div class="report-title">LAPORAN KPI QC</div>
+        <div class="report-period">
+          Periode: ${formatDateID(period.start)} — ${formatDateID(period.end)}
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item"><strong>Mode:</strong> Ringkasan Tim QC</div>
+      <div class="meta-item"><strong>Total Operator:</strong> ${totalOperator}</div>
+      <div class="meta-item"><strong>Total Request:</strong> ${totalRequests}</div>
+      <div class="meta-item"><strong>Total FIR:</strong> ${totalFirs}</div>
+      <div class="meta-item"><strong>Dicetak:</strong> ${new Date().toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+
+    <div class="content">
+      <!-- RINGKASAN -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-pie"></i> Ringkasan Tim QC
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card info">
+            <div class="label">Total QC Selesai</div>
+            <div class="value">${totalQC}</div>
+            <div class="sub">FIR submitted</div>
+          </div>
+          <div class="summary-card ${slaCls}">
+            <div class="label">Avg SLA Jobdesk Tim</div>
+            <div class="value" style="color:${slaColor};">${avgSlaJobdesk}%</div>
+            <div class="sub">${totalSlaOk}/${totalSlaDen} QC ≤ 24 jam</div>
+          </div>
+          <div class="summary-card warn">
+            <div class="label">Pending Backlog</div>
+            <div class="value" style="color:#D97706;">${totalPending}</div>
+            <div class="sub">Aktif: ${totalActive}</div>
+          </div>
+          <div class="summary-card info">
+            <div class="label">Rata-rata Skor</div>
+            <div class="value" style="color:#1E40AF;">${avgScore.toFixed(1)}</div>
+            <div class="sub">Dari 100 poin</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP PERFORMER / CATATAN -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-trophy"></i> ${totalOperator > 1 ? 'Top Performer' : 'Catatan Operator'}
+        </div>
+        ${totalOperator > 1 ? `
+          <div class="recommendation-box good">
+            <div class="recommendation-title">
+              <i class="fas fa-crown"></i> ${escapeHtml(best.operator)} — Grade ${best.grade.grade} (${best.grade.label})
+            </div>
+            <div class="recommendation-text">
+              Operator QC dengan skor tertinggi pada periode ini: <strong>${best.totalScore.toFixed(1)}/100</strong>.
+              Menyelesaikan <strong>${best.metrics.totalQC} QC</strong> dengan SLA Jobdesk
+              <strong>${best.metrics.slaJobdesk}%</strong>.
+            </div>
+          </div>
+        ` : `
+          <div class="recommendation-box good">
+            <div class="recommendation-title">
+              <i class="fas fa-user-check"></i> ${escapeHtml(best.operator)} — Grade ${best.grade.grade} (${best.grade.label})
+            </div>
+            <div class="recommendation-text">
+              QC dijalankan oleh <strong>1 operator</strong> pada periode ini.
+              Skor: <strong>${best.totalScore.toFixed(1)}/100</strong> ·
+              SLA Jobdesk <strong>${best.metrics.slaJobdesk}%</strong> ·
+              FIR Completeness <strong>${best.metrics.firCompleteness}%</strong>.
+            </div>
+          </div>
+        `}
+      </div>
+
+      <!-- LEADERBOARD -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-ranking-star"></i> ${totalOperator > 1 ? 'Peringkat Operator QC' : 'Score Card Operator QC'}
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="center">Rank</th>
+              <th>Operator</th>
+              <th class="center">Grade</th>
+              <th class="center">QC</th>
+              <th class="center">SLA Job</th>
+              <th class="center">FIR</th>
+              <th class="center">Closing</th>
+              <th class="center">Backlog</th>
+              <th class="center">Pending</th>
+              <th class="center">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${leaderboardRows}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- KETERANGAN BOBOT -->
+      <div style="font-size:0.7rem;color:#64748B;padding:12px;background:#F8FAFC;border-radius:8px;margin-top:12px;">
+        <i class="fas fa-info-circle"></i>
+        <strong>Bobot skor operator QC:</strong>
+        SLA Jobdesk 35% · FIR Completeness 25% · Closing Rate 30% · Backlog Aging 10%.
+        <br>
+        <strong>Catatan:</strong> Pass Rate, Rework Rate, Repeat Failure adalah <em>KPI hulu</em> (Produksi/Service) — tidak dihitung sebagai skor QC.
+      </div>
+    </div>
+
+    <div class="report-footer">
+      <div>Dicetak otomatis oleh NAB QC Center KPI System</div>
+      <div>Dokumen ini bersifat internal</div>
+    </div>
+  `;
+}
+
+// ================================================================
+// RENDER — SINGLE MODE
+// ================================================================
+function renderSingleReport(data) {
+  const { kpiList, operator, period, totalRequests, totalFirs } = data;
+
+  const k = kpiList.find(x => x.operator === operator);
+  if (!k) {
+    throw new Error(`Data operator "${operator}" tidak ditemukan pada periode ini.`);
+  }
+
+  const m = k.metrics;
+  const s = k.scores;
+  const g = k.grade;
+  const rec = generateRecommendation(m, s);
+
+  const kpiItems = [
+    {
+      key: 'slaJobdesk',
+      label: '⏱️ SLA Jobdesk',
+      value: `${m.slaJobdesk}%`,
+      sub: `${m.slaJobOkCount}/${m.slaJobTotal} QC ≤ 24 jam`,
+      target: 'Target ≥ 90% · Bobot 35%'
+    },
+    {
+      key: 'firCompleteness',
+      label: '📋 FIR Completeness',
+      value: `${m.firCompleteness}%`,
+      sub: `${m.firCompleteCount}/${m.firTotalCount} FIR lengkap`,
+      target: 'Target 100% · Bobot 25%'
+    },
+    {
+      key: 'closingRate',
+      label: '✉️ Closing Rate',
+      value: `${m.closingRate}%`,
+      sub: `${m.closingClosedCount}/${m.closingTotal} FIR dipropagasi`,
+      target: 'Target 100% · Bobot 30%'
+    },
+    {
+      key: 'backlogAging',
+      label: '🕐 Backlog Aging',
+      value: `${m.backlogAging}%`,
+      sub: `${m.backlogHealthyCount}/${m.backlogTotal} pending < 3 hari`,
+      target: 'Target ≥ 90% · Bobot 10%'
+    }
+  ];
+
+  let kpiHtml = '';
+  kpiItems.forEach(item => {
+    const score = s[item.key];
+    const cls = score >= 85 ? 'good' : score >= 70 ? 'warn' : 'bad';
+    kpiHtml += `
+      <div class="kpi-item">
+        <div class="kpi-item-header">
+          <div>
+            <div class="kpi-item-label">${item.label}</div>
+            <div class="kpi-item-value">${item.value}</div>
+            <div style="font-size:0.65rem;color:#94A3B8;margin-top:4px;">${item.sub}</div>
+            <div style="font-size:0.6rem;color:#64748B;margin-top:2px;font-style:italic;">${item.target}</div>
+          </div>
+          <div class="kpi-item-score ${cls}">${score}/100</div>
+        </div>
+        <div class="kpi-bar">
+          <div class="kpi-bar-fill ${cls}" style="width:${score}%;"></div>
+        </div>
+      </div>
+    `;
+  });
+
+  // Rekomendasi
+  let rekomendasiHtml = '';
+  if (rec.issues.length === 0 && rec.strengths.length > 0) {
+    rekomendasiHtml = `
+      <div class="recommendation-box good">
+        <div class="recommendation-title"><i class="fas fa-star"></i> Performa Excellent</div>
+        <div class="recommendation-text">
+          Semua KPI QC berada di zona baik. Pertahankan konsistensi.
+          <ul class="recommendation-list">
+            ${rec.strengths.map(x => `<li>${escapeHtml(x)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+  } else if (rec.issues.length > 0) {
+    rekomendasiHtml = `
+      <div class="recommendation-box ${rec.issues.length >= 3 ? 'danger' : ''}">
+        <div class="recommendation-title"><i class="fas fa-lightbulb"></i> Area yang Perlu Ditingkatkan</div>
+        <div class="recommendation-text">
+          Fokus perbaikan pada KPI berikut:
+          <ul class="recommendation-list">
+            ${rec.issues.map(i => `<li><strong>${escapeHtml(i.k)}:</strong> ${escapeHtml(i.msg)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+
+    if (rec.strengths.length > 0) {
+      rekomendasiHtml += `
+        <div class="recommendation-box good" style="margin-top:12px;">
+          <div class="recommendation-title"><i class="fas fa-check-circle"></i> Kekuatan yang Perlu Dipertahankan</div>
+          <div class="recommendation-text">
+            <ul class="recommendation-list">
+              ${rec.strengths.map(x => `<li>${escapeHtml(x)}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+  } else {
+    rekomendasiHtml = `
+      <div class="recommendation-box">
+        <div class="recommendation-title"><i class="fas fa-info-circle"></i> Data Belum Cukup</div>
+        <div class="recommendation-text">
+          Belum ada cukup data QC pada periode ini untuk analisis lebih lanjut.
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById('reportPage').innerHTML = `
+    <div class="report-header">
+      <div class="brand-logo">
+        <img src="logo-nab.png" alt="NAB Logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-name">NAB QC Center</div>
+          <div class="brand-tag">quality control · verification · gatekeeper</div>
+        </div>
+      </div>
+      <div class="report-title-block">
+        <div class="report-title">RAPOR KPI OPERATOR QC</div>
+        <div class="report-period">
+          Periode: ${formatDateID(period.start)} — ${formatDateID(period.end)}
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item"><strong>Operator:</strong> ${escapeHtml(operator)}</div>
+      <div class="meta-item"><strong>Total QC:</strong> ${m.totalQC}</div>
+      <div class="meta-item"><strong>Total Request:</strong> ${totalRequests}</div>
+      <div class="meta-item"><strong>Grade:</strong> ${g.grade} (${g.label})</div>
+      <div class="meta-item"><strong>Dicetak:</strong> ${new Date().toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+
+    <div class="content">
+      <!-- PROFILE -->
+      <div class="tech-profile">
+        <div class="tech-avatar-lg">${escapeHtml(operator.charAt(0).toUpperCase())}</div>
+        <div class="tech-info">
+          <div class="tech-name-lg">${escapeHtml(operator)}</div>
+          <div class="tech-meta">
+            ${m.totalQC} QC selesai · ${m.totalRequests} request · Grade ${g.grade} (${g.label})
+          </div>
+        </div>
+        <div class="tech-score-lg">
+          <div class="tech-score-value" style="color:${g.color};">${k.totalScore.toFixed(1)}</div>
+          <div class="tech-score-label">Total Score</div>
+        </div>
+      </div>
+
+      <!-- RINGKASAN OPERASIONAL -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-pie"></i> Ringkasan Operasional
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card info">
+            <div class="label">Total QC Selesai</div>
+            <div class="value">${m.totalQC}</div>
+            <div class="sub">Pass ${m.passCount} · Fail ${m.failCount}</div>
+          </div>
+          <div class="summary-card good">
+            <div class="label">Pass Count</div>
+            <div class="value" style="color:#16A34A;">${m.passCount}</div>
+            <div class="sub">Unit laik pakai</div>
+          </div>
+          <div class="summary-card warn">
+            <div class="label">Pending Backlog</div>
+            <div class="value" style="color:#D97706;">${m.pendingCount}</div>
+            <div class="sub">Aktif: ${m.activeCount}</div>
+          </div>
+          <div class="summary-card ${m.failCount > 0 ? 'danger' : 'info'}">
+            <div class="label">Fail Count</div>
+            <div class="value" style="color:${m.failCount > 0 ? '#DC2626' : '#1E40AF'};">${m.failCount}</div>
+            <div class="sub">Dikembalikan ke hulu</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI DETAIL -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-bar"></i> Detail KPI Operator QC
+        </div>
+        <div class="kpi-grid-report">
+          ${kpiHtml}
+        </div>
+      </div>
+
+      <!-- REKOMENDASI -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-clipboard-check"></i> Analisis & Rekomendasi
+        </div>
+        ${rekomendasiHtml}
+      </div>
+
+      <!-- KETERANGAN BOBOT -->
+      <div style="font-size:0.7rem;color:#64748B;padding:12px;background:#F8FAFC;border-radius:8px;margin-top:12px;">
+        <i class="fas fa-info-circle"></i>
+        <strong>Bobot skor:</strong> SLA Jobdesk 35% · FIR Completeness 25% · Closing Rate 30% · Backlog Aging 10%.
+        <br>
+        <strong>Catatan:</strong> Pass Rate, Rework Rate, Repeat Failure adalah <em>KPI hulu</em> (Produksi/Service) — tidak dihitung sebagai skor QC.
+      </div>
+    </div>
+
+    <div class="report-footer">
+      <div>Dicetak otomatis oleh NAB QC Center KPI System</div>
+      <div>Dokumen ini bersifat internal</div>
+    </div>
+  `;
+}
+
+// ================================================================
+// PRINT
+// ================================================================
+function printReport() {
+  const params = getURLParams();
+  const title = params.mode === 'single'
+    ? `Rapor_KPI_QC_${params.operator}_${params.start}_${params.end}`
+    : `Rapor_KPI_Tim_QC_${params.start}_${params.end}`;
+  document.title = title.replace(/[^a-zA-Z0-9_-]/g, '_');
+  setTimeout(() => window.print(), 100);
+}
+
+// ================================================================
+// INIT
+// ================================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  const params = getURLParams();
+
+  if (!params.start || !params.end) {
+    document.getElementById('reportPage').innerHTML = `
+      <div class="error-box">
+        <i class="fas fa-exclamation-triangle"></i>
+        Parameter periode tidak ditemukan. Buka halaman ini dari tombol <strong>Cetak Rapor</strong> di Dashboard QC.
+      </div>`;
+    document.getElementById('loadingOverlay').style.display = 'none';
+    return;
+  }
+
+  try {
+    const data = await buildReportData(params);
+    reportData = data;
+
+    if (params.mode === 'single') {
+      renderSingleReport(data);
+      document.title = `Rapor KPI QC — ${params.operator}`;
+    } else {
+      renderTeamReport(data);
+      document.title = `Rapor KPI Tim QC — ${params.start} s/d ${params.end}`;
+    }
+
+    document.getElementById('loadingOverlay').style.display = 'none';
+  } catch (err) {
+    console.error('[KPIReportQC] Error:', err);
+    document.getElementById('reportPage').innerHTML = `
+      <div class="error-box">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>Error:</strong> ${escapeHtml(err.message)}
+      </div>`;
+    document.getElementById('loadingOverlay').style.display = 'none';
+  }
+});
+</script>
+
+</body>
+</html>

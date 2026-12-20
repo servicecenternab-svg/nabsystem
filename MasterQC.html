@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MasterForm · NAB-ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Inter',sans-serif; background:linear-gradient(145deg,#0B1120,#0F172A); color:#E9EDF2; padding:1.5rem; min-height:100vh; }
+    input[type="month"]::-webkit-calendar-picker-indicator { filter:invert(1) brightness(2); cursor:pointer; }
+    .dashboard-container { max-width:1400px; margin:0 auto; }
+    .header-section { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; margin-bottom:1.5rem; border-bottom:1px solid rgba(59,130,246,0.25); padding-bottom:1rem; }
+    .brand h1 { font-size:1.9rem; font-weight:700; background:linear-gradient(135deg,#FFFFFF,#94A3B8); -webkit-background-clip:text; background-clip:text; color:transparent; display:inline-flex; align-items:center; gap:12px; }
+    .custom-logo { height:45px; width:auto; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.2)); transition:transform .2s; }
+    .custom-logo:hover { transform:scale(1.05); }
+    .sub-tagline { font-size:1rem; font-weight:600; color:#3B82F6; margin-top:2px; }
+    .title-wrapper { display:flex; flex-direction:column; }
+    .brand-main { display:flex; align-items:center; gap:12px; }
+    .badge-status { background:rgba(6,182,212,0.12); padding:6px 16px; border-radius:40px; font-size:.8rem; border:1px solid rgba(6,182,212,0.3); color:#A5F3FC; }
+    
+    .main-layout { display:grid; grid-template-columns:260px 1fr; gap:1.5rem; align-items:start; }
+    @media (max-width:992px) { .main-layout { grid-template-columns:1fr; } }
+
+    .sidebar-card { background:rgba(17,24,39,0.85); backdrop-filter:blur(2px); border-radius:24px; border:1px solid rgba(51,65,85,0.5); box-shadow:0 25px 40px -12px rgba(0,0,0,0.5); overflow:hidden; padding:1rem; }
+    .sidebar-menu { display:flex; flex-direction:column; gap:.5rem; list-style:none; }
+    .sidebar-item { padding:.85rem 1.2rem; font-weight:600; font-size:.9rem; color:#94A3B8; cursor:pointer; border-radius:12px; transition:all .2s; display:flex; align-items:center; gap:10px; background:transparent; }
+    .sidebar-item i { font-size:1rem; color:#64748B; }
+    .sidebar-item:hover { color:#E2E8F0; background:rgba(59,130,246,0.1); }
+    .sidebar-item.active { color:#3B82F6; background:rgba(59,130,246,0.15); border-left:4px solid #3B82F6; }
+    .sidebar-item.active i { color:#3B82F6; }
+
+    .card-elegant { background:rgba(17,24,39,0.85); backdrop-filter:blur(2px); border-radius:32px; border:1px solid rgba(51,65,85,0.5); box-shadow:0 25px 40px -12px rgba(0,0,0,0.5); overflow:hidden; }
+    .form-header { background:rgba(15,23,42,0.7); padding:1.2rem 2rem; border-bottom:1px solid rgba(59,130,246,0.3); display:flex; align-items:center; gap:12px; }
+    .form-header i { font-size:1.7rem; color:#3B82F6; }
+    .form-header h3 { font-weight:600; font-size:1.35rem; }
+
+    .tab-panel { display:none; animation:fadeIn .25s ease; }
+    .tab-panel.active-panel { display:block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+    .form-body { padding:2rem 2rem 1.8rem; }
+    .grid-pro { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.5rem; }
+    .input-group { display:flex; flex-direction:column; gap:6px; }
+    .input-group label { font-size:.75rem; font-weight:600; text-transform:uppercase; color:#9CA3AF; display:flex; align-items:center; gap:6px; }
+    .input-group label i { font-size:.7rem; color:#3B82F6; }
+    input, textarea, select { width:100%; padding:12px 14px; background:#020617CC; border:1px solid #1E293B; color:#F1F5F9; border-radius:16px; font-family:'Inter',monospace; font-size:.9rem; transition:all .2s; outline:none; }
+    textarea { resize:vertical; min-height:80px; }
+    input:focus, select:focus, textarea:focus { border-color:#3B82F6; box-shadow:0 0 0 3px rgba(59,130,246,0.2); background:#0F172A; }
+    .full-width { grid-column:1/-1; }
+    .btn-secondary { background:rgba(37,99,235,0.2); border:1px solid #3B82F6; padding:10px 16px; border-radius:40px; font-weight:600; font-size:.85rem; color:#93C5FD; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;gap:8px; transition:.2s; }
+    .btn-secondary:hover { background:rgba(37,99,235,0.4); color:white; }
+    .btn-danger { background:#dc2626; color:white; border:none; padding:8px 12px; border-radius:6px; cursor:pointer; font-weight:600; }
+    .btn-danger:hover { background:#b91c1c; }
+    .service-table-container { background:#0F172A; border-radius:20px; padding:0; margin-top:1rem; overflow-x:auto; overflow-y:auto; max-height:420px; }
+    .service-table { width:100%; border-collapse:collapse; font-size:.8rem; }
+    .service-table thead th { position:sticky; top:0; z-index:10; background:#1E3A8A; color:#93C5FD; text-align:left; padding:12px 8px; font-weight:600; border-bottom:2px solid #1E293B; }
+    .service-table td { padding:10px 8px; border-bottom:1px solid #1E293B; }
+    .service-table tr:hover { background:rgba(59,130,246,0.1); cursor:pointer; }
+    .badge-status-table { display:inline-flex; align-items:center; gap:6px; padding:4px 14px; border-radius:100px; font-size:12px; font-weight:600; background:#1E293B; color:#E9EDF2; }
+    .badge-status-table.pass { background:#065f46; color:#6ee7b7; }
+    .divider-light { height:1px; background:radial-gradient(circle,#334155,transparent); margin:1rem 0 1.2rem; }
+    .section-title { font-size:1.1rem; font-weight:600; color:#E9EDF2; margin:1.2rem 0 .8rem 0; display:flex; align-items:center; gap:10px; }
+    .section-title i { color:#3B82F6; }
+    #msgContainer { margin-top:1.5rem; }
+    .msg-success { background:rgba(34,197,94,0.12); border-left:4px solid #22c55e; padding:14px 20px; border-radius:20px; color:#6ee7b7; }
+    .msg-error { background:rgba(239,68,68,0.12); border-left:4px solid #EF4444; padding:14px 20px; border-radius:20px; color:#fca5a5; }
+    #loadingOverlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); display:none; align-items:center; justify-content:center; z-index:9999; color:white; font-size:1.2rem; backdrop-filter:blur(4px); }
+    #loadingOverlay i { font-size:2.5rem; color:#3B82F6; margin-right:14px; }
+    .text-center { text-align:center; }
+    .text-muted { color:#6b7280; }
+    @media (max-width:768px) { body { padding:1rem; } .form-body { padding:1.2rem; } .grid-pro { grid-template-columns:1fr; } .service-table th, .service-table td { font-size:.7rem; padding:6px 4px; } .header-section { flex-direction:column; align-items:stretch; gap:1rem; } .badge-status { align-self:flex-start; } }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <header class="header-section">
+    <div class="brand">
+      <div class="brand-main">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" />
+        <div class="title-wrapper">
+          <h1>NAB-ERP</h1>
+          <div class="sub-tagline">MasterForm</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:15px;align-items:center;flex-wrap:wrap;">
+      <div id="welcomeUser" class="badge-status"><i class="fas fa-user"></i> Selamat datang</div>
+      <div class="badge-status"><i class="fas fa-shield-alt"></i> QC Portal</div>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- Sidebar Menu Kiri -->
+    <div class="sidebar-card">
+      <ul class="sidebar-menu" id="tabHeaders">
+        <li class="sidebar-item active" data-tab="tabCreateForm"><i class="fas fa-plus-circle"></i> CREATE FORM</li>
+        <li class="sidebar-item" data-tab="tabListForm"><i class="fas fa-list"></i> LIST FORM</li>
+        <li class="sidebar-item" data-tab="tabPerformance"><i class="fas fa-chart-line"></i> Performance Test</li>
+      </ul>
+    </div>
+
+    <!-- Konten Kanan -->
+    <div class="card-elegant">
+      <div class="form-header">
+        <i class="fas fa-check-double"></i>
+        <h3 id="headerTitle">NAB-ERP · Create Form</h3>
+      </div>
+
+      <div class="form-body">
+
+        <!-- ===== TAB 1: CREATE FORM ===== -->
+        <div id="tabCreateForm" class="tab-panel active-panel">
+          <h3 class="section-title"><i class="fas fa-database"></i> Create Form</h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="fas fa-folder"></i> Category</label>
+              <select id="firCategory" onchange="onCategoryChange()">
+                <option value="">-- Pilih Category --</option>
+                <option value="INTERNAL QUALITY CONTROL TEST">INTERNAL QUALITY CONTROL TEST</option>
+                <option value="INTERNAL QC TEST CERTIFICATE & INTERNAL CALIBRATION VERIFICATION REPORT">INTERNAL QC TEST CERTIFICATE & INTERNAL CALIBRATION VERIFICATION REPORT</option>
+                <option value="FORM Prosedur Tetap">FORM Prosedur Tetap</option>
+                <option value="Form Instruksi Kerja">Form Instruksi Kerja</option>
+                <option value="Form Visual Control">Form Visual Control</option>
+              </select>
+            </div>
+            <div class="input-group"><label><i class="far fa-file-alt"></i> Form ID</label><input type="text" id="firId" placeholder="Otomatis / Manual" /></div>
+            <div class="input-group"><label><i class="far fa-file-alt"></i> Form Name</label><input type="text" id="firName" placeholder="Nama Form" /></div>
+            <div class="input-group"><label><i class="fas fa-cogs"></i> Product</label><input type="text" id="firProduct" placeholder="ECG, Syringe Pump, dll" /></div>
+            <div class="input-group"><label><i class="fas fa-tag"></i> Model</label><input type="text" id="firModel" placeholder="E65, S300" /></div>
+            <div class="input-group"><label><i class="fas fa-code-branch"></i> Revision</label><input type="number" id="firRevision" value="1"/></div>
+            <div class="input-group"><label><i class="fas fa-toggle-on"></i> Status</label><select id="firStatus"><option value="ACTIVE">ACTIVE</option><option value="NON ACTIVE">NON ACTIVE</option></select></div>          
+            <div class="input-group"><label><i class="fas fa-user-check"></i> Created By</label><input type="text" id="firCreatedBy" placeholder="Nama" /></div>
+            <div class="input-group"><label><i class="far fa-calendar-alt"></i> Created Date</label><input type="date" id="firCreatedDate" /></div>
+            <div class="input-group full-width"><label><i class="fas fa-comment"></i> Notes</label><textarea id="firNotes" placeholder="Catatan Form"></textarea></div>
+            
+            <div class="input-group" style="grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" onclick="saveMasterFIR()"><i class="fas fa-save"></i> Simpan Form</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== TAB 2: LIST FORM ===== -->
+        <div id="tabListForm" class="tab-panel">
+          <h3 class="section-title"><i class="fas fa-list"></i> Daftar Form</h3>
+          
+          <div class="input-group" style="margin-bottom: 1.5rem; max-width: 450px;">
+            <label><i class="fas fa-filter"></i> Filter Berdasarkan Category</label>
+            <select id="filterCategory" onchange="filterListForm()">
+              <option value="">-- Semua Category --</option>
+              <option value="INTERNAL QUALITY CONTROL TEST">INTERNAL QUALITY CONTROL TEST</option>
+              <option value="INTERNAL QC TEST CERTIFICATE & INTERNAL CALIBRATION VERIFICATION REPORT">INTERNAL QC TEST CERTIFICATE & INTERNAL CALIBRATION VERIFICATION REPORT</option>
+              <option value="FORM Prosedur Tetap">FORM Prosedur Tetap</option>
+              <option value="Form Instruksi Kerja">Form Instruksi Kerja</option>
+              <option value="Form Visual Control">Form Visual Control</option>
+            </select>
+          </div>
+
+          <div id="masterFIRContainer" class="service-table-container">
+            <table class="service-table"><thead><tr><th>FORM ID</th><th>Category</th><th>Nama Form</th><th>Product</th><th>Model</th><th>Revision</th><th>Status</th><th>Created By</th><th>Tanggal</th></tr></thead>
+            <tbody id="masterFIRTableBody"><tr><td colspan="9" class="text-center text-muted">Belum ada data Form</td></tr></tbody></table>
+          </div>
+        </div>
+
+        <!-- ===== TAB 3: PERFORMANCE ===== -->
+        <div id="tabPerformance" class="tab-panel">
+          <h3 class="section-title"><i class="fas fa-chart-line"></i> Performance Test</h3>
+          <div class="grid-pro">
+            <div class="input-group"><label><i class="fas fa-tag"></i> FORM ID</label><input type="text" id="perfFIRNo" placeholder="Pilih Form dari List Form" readonly /></div>
+          </div>
+          <div id="perfTemplateInfo" style="color:#94A3B8; margin-top:10px;"></div>
+
+          <div id="performanceTemplateBuilder">
+            <h4 class="section-title"><i class="fas fa-table"></i> Performance Template Builder</h4>
+            <div class="grid-pro" style="margin-bottom:25px;">
+              <div class="input-group">
+                <label>Test Group</label>
+                <input type="text" id="testGroupName" placeholder="Contoh : Kinerja Unit">
+              </div>
+              <div class="input-group">
+                <label>Jumlah Kolom</label>
+                <select id="jumlahKolom">
+                  <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                  <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+                  <option value="8">8</option><option value="9">9</option><option value="10">10</option>
+                  <option value="11">11</option><option value="12">12</option><option value="13">13</option>
+                  <option value="14">14</option><option value="15">15</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>&nbsp;</label>
+                <button type="button" class="btn-secondary" onclick="buildHeaderForm()">Buat Header</button>
+              </div>
+            </div>
+            <div id="headerBuilderArea"></div>
+            <div id="templatePreview" style="margin-top:20px;"></div>
+            <div id="templateMessage" style="margin-top:10px;"></div>
+          </div>
+
+          <div style="margin-top:1.5rem;">
+            <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:12px;"><i class="fas fa-list-ul" style="color:#3B82F6;margin-right:8px;"></i> Daftar Sub-Uji Kinerja</h4>
+            <div class="form-row">
+               <div class="input-group" style="margin-bottom: 12px;">  
+                 <label>Test Group</label>   
+                 <select id="perfTestGroup" onchange="changePerformanceGroup()">
+                   <option value="">-- Pilih Test Group --</option>
+                 </select>
+               </div>
+            </div>
+            <div class="service-table-container" style="max-height:300px;">
+              <table class="service-table" id="perfParameterTable">
+                <thead id="perfTableHead"></thead>
+                <tbody id="perfTableBody">
+                  <tr><td class="text-center text-muted">Belum ada Template Performance</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="margin-top:20px; display:flex;gap:12px;flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" onclick="addPerformanceRow()"><i class="fas fa-plus"></i> Tambah Parameter</button>
+            <button type="button" class="btn-secondary" onclick="savePerformanceTemplate()"><i class="fas fa-save"></i> Simpan Parameter</button>
+          </div>
+          <div class="divider-light"></div>
+        </div>
+
+        <div id="msgContainer"></div>
+      </div><!-- /form-body -->
+    </div><!-- /card-elegant -->
+  </div><!-- /main-layout -->
+</div><!-- /dashboard-container -->
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Memuat Data...</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbwwFAaHOaWiN4OVCYJARvlbZ4pZwpfPr_YE5zdUw_dM8wL25VVcKVBHfxZhorJ6LC6Gyw/exec"; 
+
+function showLoading() { document.getElementById('loadingOverlay').style.display = 'flex'; }
+function hideLoading() { document.getElementById('loadingOverlay').style.display = 'none'; }
+
+const tabHeaders = document.querySelectorAll('.sidebar-item');
+const panels = {
+  tabCreateForm: document.getElementById('tabCreateForm'),
+  tabListForm: document.getElementById('tabListForm'),
+  tabPerformance: document.getElementById('tabPerformance')
+};
+
+const titleMap = {
+  tabCreateForm: "NAB-ERP · Create Form",
+  tabListForm: "NAB-ERP · List Form",
+  tabPerformance: "NAB-ERP · Performance Test"
+};
+
+function switchTab(activeTabId) {
+  Object.values(panels).forEach(p => { if(p) p.classList.remove('active-panel'); });
+  tabHeaders.forEach(t => t.classList.remove('active'));
+  
+  if (panels[activeTabId]) panels[activeTabId].classList.add('active-panel');
+  const headerItem = document.querySelector(`.sidebar-item[data-tab="${activeTabId}"]`);
+  if (headerItem) headerItem.classList.add('active');
+  
+  const headerTitle = document.getElementById('headerTitle');
+  if (headerTitle && titleMap[activeTabId]) {
+    headerTitle.innerText = titleMap[activeTabId];
+  }
+}
+
+tabHeaders.forEach(tab => {
+  tab.addEventListener('click', function() {
+    switchTab(this.getAttribute('data-tab'));
+  });
+});
+
+function formatTanggal(dateString) {
+  if (!dateString) return '';
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return dateString;
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function showMessage(text, type = 'success') {
+  const container = document.getElementById('msgContainer');
+  const cls = type === 'success' ? 'msg-success' : 'msg-error';
+  container.innerHTML = `<div class="${cls}">${text}</div>`;
+  setTimeout(() => { container.innerHTML = ''; }, 6000);
+}
+
+async function callAPI(params, body = null) {
+  if (body) {
+    const formData = new URLSearchParams();
+    formData.append("action", params.action);
+    
+    Object.keys(body).forEach(key => {
+      let value = body[key];
+      if (typeof value === "object") {
+        value = JSON.stringify(value);
+      }
+      formData.append(key, value);
+    });
+
+    try {
+      const response = await fetch(API_URL, { method: "POST", body: formData });
+      const textResult = await response.text();
+      return JSON.parse(textResult);
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  } else {
+    const queryParams = { ...params };
+    const queryString = new URLSearchParams(queryParams).toString();
+    const url = `${API_URL}?${queryString}`;
+
+    try {
+      const response = await fetch(url, { method: "GET", redirect: "follow" });
+      const textResult = await response.text();
+      try {
+        return JSON.parse(textResult);
+      } catch (e) {
+        return { success: false, error: "Format respons server tidak valid." };
+      }
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  }
+}
+
+async function onCategoryChange() {
+  const category = document.getElementById('firCategory').value;
+  if (!category) {
+    document.getElementById('firId').value = '';
+    return;
+  }
+  
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'generateFormID', category: category });
+    if (result.success) {
+      document.getElementById('firId').value = result.newId;
+    } else {
+      showMessage(result.error, 'error');
+    }
+  } catch (err) {
+    showMessage('Gagal membuat ID otomatis', 'error');
+  }
+  hideLoading();
+}
+
+async function saveMasterFIR() {
+  const data = {
+    action:'saveMasterFIR',
+    firNo: document.getElementById('firId').value.trim(),
+    category: document.getElementById('firCategory').value.trim(),
+    firName: document.getElementById('firName').value.trim(),
+    product: document.getElementById('firProduct').value.trim(),
+    model: document.getElementById('firModel').value.trim(),
+    revision: document.getElementById('firRevision').value,
+    status: document.getElementById('firStatus').value,
+    createdBy: document.getElementById('firCreatedBy').value.trim(),
+    createdDate: document.getElementById('firCreatedDate').value,
+    notes: document.getElementById('firNotes').value.trim()
+  };
+
+  if (!data.category) { showMessage('Category wajib dipilih!', 'error'); return; }
+  if (!data.firNo) { showMessage('Form ID wajib diisi!', 'error'); return; }
+  if (!data.product || !data.model) { showMessage('Product dan Model wajib diisi!', 'error'); return; }
+  
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'saveMasterFIR' }, data);
+    if (result.success !== false) {
+      showMessage('Data Form berhasil disimpan!', 'success');
+      loadMasterFIR();
+      document.getElementById('firCategory').value = '';
+      ['firId','firName','firProduct','firModel','firCreatedBy','firCreatedDate','firNotes'].forEach(id => document.getElementById(id).value = '');
+    } else {
+      showMessage(result.error || 'Gagal menyimpan Form', 'error');
+    }
+  } catch (err) {
+    showMessage('Terjadi kesalahan: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+let masterFormList = [];
+
+async function loadMasterFIR() {
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'getMasterFIR' });
+    console.log("DEBUG - Response dari Server:", result);
+    if (!result.success || !result.data) {
+      masterFormList = [];
+    } else {
+      masterFormList = result.data;
+    }
+    filterListForm(); 
+  } catch (err) {
+    showMessage('Gagal memuat Form: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+function filterListForm() {
+  const selectedCat = document.getElementById('filterCategory').value.trim();
+  const tbody = document.getElementById('masterFIRTableBody');
+  
+  let filteredData = masterFormList;
+  if (selectedCat !== "") {
+    filteredData = masterFormList.filter(item => {
+      const itemCat = String(item.CATEGORY || "").trim();
+      return itemCat === selectedCat;
+    });
+  }
+
+  if (filteredData.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">Belum ada data Form</td></tr>`;
+    return;
+  }
+
+  let html = '';
+  filteredData.forEach(row => {
+    const firId = row.FIR_ID || '';
+    const category = row.CATEGORY || '';
+    const firName = row.FIR_NAME || '';
+    const product = row.PRODUCT || '';
+    const model = row.MODEL || '';
+    const revision = row.REVISION || '';
+    const status = row.STATUS || '';
+    const createdBy = row.CREATED_BY || '';
+    const createdDate = row.CREATED_DATE || '';
+
+    html += `<tr onclick="selectFIR('${firId}')" style="cursor:pointer">    
+      <td>${firId}</td>
+      <td>${category}</td>
+      <td>${firName}</td>
+      <td>${product}</td>
+      <td>${model}</td>
+      <td>${revision}</td>
+      <td><span class="badge-status-table pass">${status}</span></td>
+      <td>${createdBy}</td>
+      <td>${formatTanggal(createdDate)}</td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+let currentProduct = "";
+let currentModel = "";
+let performanceHeaders = [];
+
+async function selectFIR(firId){
+  showLoading();
+  try {
+    document.getElementById("perfFIRNo").value = firId;
+
+    const fir = await callAPI({ action:"getFIRByNo", firNo:firId });
+
+    if(fir.success){
+      const data = fir.data;
+      document.getElementById('firCategory').value = data.CATEGORY || "";
+      document.getElementById("firId").value = data.FIR_ID || "";
+      document.getElementById("firName").value = data.FIR_NAME || "";
+      document.getElementById("firProduct").value = data.PRODUCT || "";
+      document.getElementById("firModel").value = data.MODEL || "";
+      document.getElementById("firRevision").value = data.REVISION || "1";
+      document.getElementById("firStatus").value = data.STATUS || "ACTIVE";
+      document.getElementById("firCreatedBy").value = data.CREATED_BY || "";
+      document.getElementById("firCreatedDate").value = data.CREATED_DATE ? data.CREATED_DATE.substring(0,10) : "";
+      document.getElementById("firNotes").value = data.NOTES || "";
+
+      currentProduct = data.PRODUCT;
+      currentModel = data.MODEL;
+
+      await loadPerformanceTestGroups(firId);
+      showMessage("Form terpilih : " + firId, "success");
+      switchTab("tabPerformance");
+    } else {
+      showMessage(fir.error, "error");
+    }
+  } catch(err){
+    showMessage(err.message, "error");
+  }
+  hideLoading();
+}
+
+function buildHeaderForm() {
+    const total = parseInt(document.getElementById("jumlahKolom").value);
+    const area = document.getElementById("headerBuilderArea");
+    let html = `<table class="service-table"><thead><tr><th style="width:70px">No</th><th>Nama Header</th></tr></thead><tbody>`;
+    for (let i = 1; i <= total; i++) {
+        html += `<tr><td>${i}</td><td><input type="text" id="header${i}" placeholder="Header ${i}"></td></tr>`;
+    }
+    html += `</tbody></table><div style="margin-top:20px;display:flex;gap:10px;"><button type="button" class="btn-secondary" onclick="savePerformanceHeader()"><i class="fas fa-save"></i> Simpan Header</button></div>`;
+    area.innerHTML = html;
+}
+
+function createTemplateTable() {
+    const total = parseInt(document.getElementById("jumlahKolom").value);
+    const testGroup = document.getElementById("testGroupName").value.trim();
+    if(testGroup==""){ showMessage("Isi Test Group terlebih dahulu","error"); return; }
+    
+    let html=`<h3 style="margin-top:20px;">${testGroup}</h3><table class="service-table"><thead><tr><th>NO</th>`;
+    for(let i=1;i<=total;i++){
+        const header = document.getElementById("header"+i).value.trim();
+        html+=`<th>${header}</th>`;
+    }
+    html+=`<th>Aksi</th></tr></thead><tbody id="builderBody"></tbody></table><br><button class="btn-secondary" onclick="addBuilderRow()">Tambah Baris</button>`;
+    document.getElementById("templatePreview").innerHTML=html;
+    addBuilderRow();
+}
+
+function addBuilderRow(){
+    const tbody = document.getElementById("builderBody");
+    const total = parseInt(document.getElementById("jumlahKolom").value);
+    const rowNo = tbody.rows.length + 1;
+    const tr = document.createElement("tr");
+    let html=`<td>${rowNo}</td>`;
+    for(let i=1;i<=total;i++){ html+=`<td><input type="text" style="width:100%;"></td>`; }
+    html+=`<td><button class="btn-danger" onclick="this.closest('tr').remove();renumberBuilder();">Hapus</button></td>`;
+    tr.innerHTML=html;
+    tbody.appendChild(tr);
+}
+
+function renumberBuilder(){
+    document.querySelectorAll("#builderBody tr").forEach((row,index)=>{ row.cells[0].innerHTML=index+1; });
+}
+
+async function savePerformanceHeader() {
+    const firId = document.getElementById("perfFIRNo").value.trim();
+    const testGroup = document.getElementById("testGroupName").value.trim();
+    if (!firId) { showMessage("Silakan pilih Form terlebih dahulu dari List Form.", "error"); return; }
+    if (!currentProduct || !currentModel) { showMessage("Product atau Model belum terbaca.", "error"); return; }
+    if (!testGroup) { showMessage("Test Group wajib diisi.", "error"); return; }
+
+    const total = parseInt(document.getElementById("jumlahKolom").value);
+    const headers = [];
+    for (let i = 1; i <= total; i++) {
+        const value = document.getElementById("header" + i).value.trim();
+        if (value === "") { showMessage("Header ke-" + i + " masih kosong.", "error"); return; }
+        headers.push(value);
+    }
+
+    showLoading();
+    try {
+        const result = await callAPI({ action: "savePerformanceHeader" }, {
+            firId: firId, product: currentProduct, model: currentModel, testGroup: testGroup, headers: headers
+        });
+        if (result.success) {
+            showMessage("Header berhasil disimpan.", "success");
+            createTemplateTable();
+            
+            await loadPerformanceTestGroups(firId);
+            document.getElementById("perfTestGroup").value = testGroup;
+            
+            await loadPerformanceHeader(firId, testGroup);
+            await loadPerformanceParameter(firId, testGroup);
+            
+        } else {
+            showMessage(result.error || "Gagal menyimpan header.", "error");
+        }
+    } catch (err) {
+        showMessage(err.message, "error");
+    } finally {
+        hideLoading();
+    }
+}
+
+async function loadPerformanceHeader(firId, testGroup) {
+    try {
+        const result = await callAPI({ action: "getPerformanceHeader", firId: firId, testGroup: testGroup });
+        if (!result.success) {
+            performanceHeaders = [];
+            document.getElementById("perfTableHead").innerHTML = "";
+            return;
+        }
+        performanceHeaders = result.headers;
+        renderPerformanceHeader();
+    } catch (err) { console.log(err); }
+}
+
+async function loadPerformanceTestGroups(firId) {
+    try {
+        const result = await callAPI({ action: "getPerformanceTestGroups", firId: firId });
+        const combo = document.getElementById("perfTestGroup");
+        combo.innerHTML = `<option value="">-- Pilih Test Group --</option>`;
+        if (!result.success) return;
+        result.data.forEach(group => {
+            combo.innerHTML += `<option value="${group}">${group}</option>`;
+        });
+    } catch(err){ console.log(err); }
+}
+
+async function loadPerformanceParameter(firId, testGroup) {
+    try {
+        const result = await callAPI({ action: "getPerformanceParameter", firId: firId, testGroup: testGroup });
+        if (!result.success) return;
+        const tbody = document.getElementById("perfTableHead").innerHTML ? document.getElementById("perfTableBody") : null;
+        if(!tbody) return;
+        tbody.innerHTML = "";
+        result.data.forEach(row => { addPerformanceParameterRow(row); });
+    } catch (err) { console.log(err); }
+}
+
+function addPerformanceParameterRow(data = {}) {
+    const tbody = document.getElementById("perfTableBody");
+    const tr = document.createElement("tr");
+    let html = `<td>${data.ROW_NO || (tbody.rows.length + 1)}</td>`;
+    performanceHeaders.forEach((header, index) => {
+        const value = data["COL" + (index + 1)] || "";
+        html += `<td><input type="text" value="${value}" style="width:100%;"></td>`;
+    });
+    html += `<td><button type="button" class="btn-danger" onclick="this.closest('tr').remove();renumberPerformanceRows();">Hapus</button></td>`;
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+}
+
+function addPerformanceRow() {
+    if (performanceHeaders.length === 0) { showMessage("Header Performance belum tersedia.", "error"); return; }
+    addPerformanceParameterRow();
+}
+
+function renumberPerformanceRows() {
+    document.querySelectorAll("#perfTableBody tr").forEach((row, index) => { row.cells[0].innerHTML = index + 1; });
+}
+
+function renderPerformanceHeader() {
+    const thead = document.getElementById("perfTableHead");
+    let html = `<tr><th style="width:60px">NO</th>`;
+    performanceHeaders.forEach(header => { html += `<th>${header}</th>`; });
+    html += `<th style="width:100px">Aksi</th></tr>`;
+    thead.innerHTML = html;
+}
+
+async function savePerformanceTemplate() {
+    const firId = document.getElementById("perfFIRNo").value.trim();
+    const testGroup = document.getElementById("perfTestGroup").value;
+    if (!firId || !testGroup) { showMessage("Pilih Form dan Test Group terlebih dahulu.", "error"); return; }
+    
+    const tbody = document.getElementById("perfTableBody");
+    const rows = tbody.querySelectorAll("tr");
+    if (rows.length === 0) { showMessage("Belum ada parameter.", "error"); return; }
+
+    const items = [];
+    rows.forEach((tr, index) => {
+        const row = { ROW_NO: index + 1 };
+        const inputs = tr.querySelectorAll("input");
+        inputs.forEach((input, i) => { row["COL" + (i + 1)] = input.value.trim(); });
+        items.push(row);
+    });
+
+    showLoading();
+    try {
+        const result = await callAPI({ action: "savePerformanceTemplate" }, {
+            firId: firId, product: currentProduct, model: currentModel, testGroup: testGroup, items: items
+        });
+        if (result.success) {
+            showMessage("Parameter berhasil disimpan.", "success");
+        } else {
+            showMessage(result.error, "error");
+        }
+    } catch (err) {
+        showMessage(err.message, "error");
+    } finally {
+        hideLoading();
+    }
+}
+
+async function changePerformanceGroup() {
+    const firId = document.getElementById("perfFIRNo").value.trim();
+    const testGroup = document.getElementById("perfTestGroup").value;
+    if (!firId || !testGroup) return;
+    await loadPerformanceHeader(firId, testGroup);
+    await loadPerformanceParameter(firId, testGroup);
+}
+
+window.onload = function(){ loadMasterFIR(); };
+</script>
+</body>
+</html>

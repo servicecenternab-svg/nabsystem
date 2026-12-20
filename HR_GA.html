@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR & GA Center · NAB ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: linear-gradient(145deg, #0B1120, #0F172A); color: #E9EDF2; padding: 1.5rem; min-height: 100vh; }
+    .dashboard-container { max-width: 1550px; margin: 0 auto; }
+    .header-section { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 1rem; gap: 1rem; }
+    .brand h1 { font-size: 1.8rem; font-weight: 700; background: linear-gradient(135deg, #FFFFFF, #94A3B8); -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-flex; align-items: center; gap: 12px; }
+    .custom-logo { height: 40px; width: auto; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); }
+    .badge-status { background: rgba(6, 182, 212, 0.12); padding: 6px 16px; border-radius: 40px; font-size: .8rem; border: 1px solid rgba(6, 182, 212, 0.3); color: #A5F3FC; display: inline-flex; align-items: center; gap: 8px; }
+
+    .user-profile-widget { display: flex; align-items: center; gap: 10px; background: rgba(30, 41, 59, 0.85); padding: 6px 18px 6px 8px; border-radius: 40px; border: 1px solid rgba(59, 130, 246, 0.4); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .user-profile-widget .avatar-circle { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #3B82F6, #06B6D4); display: flex; align-items: center; justify-content: center; font-weight: 700; color: #FFF; font-size: 0.9rem; }
+    .user-profile-widget .user-info { display: flex; flex-direction: column; text-align: left; }
+    .user-profile-widget .user-name { font-size: 0.85rem; font-weight: 700; color: #F8FAFC; line-height: 1.2; }
+    .user-profile-widget .user-role { font-size: 0.68rem; color: #A5F3FC; text-transform: uppercase; font-weight: 600; letter-spacing: 0.3px; line-height: 1.2; margin-top: 2px; }
+
+    .main-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.5rem; align-items: start; }
+    .sidebar-tabs { background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(2px); border-radius: 24px; border: 1px solid rgba(51, 65, 85, 0.5); padding: 1rem; display: flex; flex-direction: column; gap: 0.35rem; box-shadow: 0 15px 30px -10px rgba(0,0,0,0.5); }
+    .sidebar-group-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #64748B; letter-spacing: 1.2px; padding: 0.7rem 1rem 0.35rem 1rem; margin-top: 0.5rem; }
+    .sidebar-group-label:first-child { margin-top: 0; }
+
+    .tab-item { padding: 0.75rem 1rem; font-weight: 600; font-size: .85rem; color: #94A3B8; cursor: pointer; border-radius: 12px; transition: all .2s; display: flex; align-items: center; gap: 12px; background: transparent; border: none; width: 100%; text-align: left; }
+    .tab-item i { font-size: 1rem; color: #64748B; width: 20px; text-align: center; }
+    .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
+    .tab-item.active { color: #FFFFFF; background: linear-gradient(135deg, #2563EB, #1D4ED8); box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+    .tab-item.active i { color: #FFFFFF; }
+
+    .tab-item.btn-exit { background: rgba(220, 38, 38, 0.12); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.35); margin-top: 0.5rem; }
+    .tab-item.btn-exit i { color: #EF4444; }
+    .tab-item.btn-exit:hover { background: rgba(220, 38, 38, 0.28); color: #FFFFFF; border-color: #EF4444; transform: translateX(2px); }
+    .tab-item.btn-exit:hover i { color: #FFFFFF; }
+
+    .card-elegant { background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(2px); border-radius: 24px; border: 1px solid rgba(51, 65, 85, 0.5); box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5); overflow: hidden; }
+    .form-header { background: rgba(15, 23, 42, 0.7); padding: 1rem 1.5rem; border-bottom: 1px solid rgba(59, 130, 246, 0.3); display: flex; align-items: center; gap: 12px; }
+    .form-header i { font-size: 1.5rem; color: #3B82F6; }
+    .form-header h3 { font-weight: 600; font-size: 1.2rem; }
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+    .form-body { padding: 1.5rem; }
+    .grid-pro { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .input-group { display: flex; flex-direction: column; gap: 5px; }
+    .input-group label { font-size: .7rem; font-weight: 600; text-transform: uppercase; color: #9CA3AF; display: flex; align-items: center; gap: 6px; }
+    .input-group label i { font-size: .7rem; color: #3B82F6; }
+    input, textarea, select { width: 100%; padding: 10px 12px; background: #020617CC; border: 1px solid #1E293B; color: #F1F5F9; border-radius: 12px; font-family: 'Inter', sans-serif; font-size: .85rem; transition: all .2s; outline: none; }
+    input:disabled, textarea:disabled, select:disabled { background: #090D16; border-color: #0F172A; color: #475569; cursor: not-allowed; }
+    input[readonly] { background: #090D16; border-color: #0F172A; color: #93C5FD; cursor: default; }
+    textarea { resize: vertical; min-height: 50px; }
+    input:focus, select:focus, textarea:focus { border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); background: #0F172A; }
+    .full-width { grid-column: 1 / -1; }
+
+    .btn-primary { background: linear-gradient(135deg, #2563EB, #1D4ED8); border: none; padding: 10px 20px; border-radius: 30px; font-weight: 600; font-size: .85rem; color: white; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: .2s; }
+    .btn-primary:hover { box-shadow: 0 4px 12px rgba(37,99,235,0.4); transform: translateY(-1px); }
+    .btn-success { background: #059669; border: none; padding: 8px 16px; border-radius: 30px; font-weight: 600; font-size: .85rem; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: .2s; }
+    .btn-success:hover { background: #047857; }
+    .btn-warning { background: #D97706; border: none; padding: 8px 16px; border-radius: 30px; font-weight: 600; font-size: .85rem; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+    .btn-warning:hover { background: #B45309; }
+    .btn-danger { background: #dc2626; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.75rem; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-secondary { background: rgba(37,99,235,0.2); border: 1px solid #3B82F6; padding: 8px 16px; border-radius: 30px; font-weight: 600; font-size: .85rem; color: #93C5FD; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: .2s; }
+    .btn-secondary:hover { background: rgba(37,99,235,0.4); color: white; }
+    .btn-sm { padding: 4px 10px; font-size: 0.7rem; border-radius: 20px; }
+    .btn-secondary.active { background: linear-gradient(135deg, #2563EB, #1D4ED8); border-color: #60A5FA; color: white; }
+    .btn-purple { background: linear-gradient(135deg, #7C3AED, #6D28D9); border: none; padding: 8px 16px; border-radius: 30px; font-weight: 600; font-size: .85rem; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: .2s; }
+    .btn-purple:hover { background: #5B21B6; }
+    .btn-info { background: linear-gradient(135deg, #0891B2, #0E7490); border: none; padding: 8px 16px; border-radius: 30px; font-weight: 600; font-size: .85rem; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: .2s; }
+    .btn-info:hover { background: #155E75; }
+
+    .service-table-container { background: #0F172A; border-radius: 16px; border: 1px solid #1E293B; margin-top: 0.5rem; overflow-x: auto; overflow-y: auto; max-height: 520px; }
+    .service-table { width: 100%; border-collapse: collapse; font-size: .75rem; white-space: nowrap; }
+    .service-table thead th { position: sticky; top: 0; z-index: 10; background: #1E3A8A; color: #93C5FD; text-align: left; padding: 10px 8px; font-weight: 600; border-bottom: 2px solid #1E293B; }
+    .service-table td { padding: 8px; border-bottom: 1px solid #1E293B; }
+    .service-table tbody tr:hover { background: rgba(59,130,246,0.15); }
+    .text-center { text-align: center; }
+    .text-muted { color: #6b7280; }
+
+    .dashboard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: rgba(15, 23, 42, 0.7); border-radius: 18px; padding: 1.2rem; border: 1px solid rgba(59,130,246,0.3); }
+    .stat-icon { font-size: 1.5rem; color: #3B82F6; margin-bottom: .4rem; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: white; }
+    .stat-label { font-size: .7rem; text-transform: uppercase; color: #9CA3AF; letter-spacing: 1px; }
+
+    #loadingOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 9999; color: white; font-size: 1.2rem; backdrop-filter: blur(4px); }
+    #loadingOverlay i { font-size: 2.5rem; color: #3B82F6; margin-right: 14px; }
+    .divider-light { height: 1px; background: radial-gradient(circle,#334155,transparent); margin: 1rem 0; }
+    .action-buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .msg-success { background: rgba(16,185,129,0.2); border: 1px solid #10B981; color: #6EE7B7; padding: 10px; border-radius: 8px; margin-top: 10px; }
+    .msg-error { background: rgba(239,68,68,0.2); border: 1px solid #EF4444; color: #FCA5A5; padding: 10px; border-radius: 8px; margin-top: 10px; }
+
+    .info-box { background: rgba(15,23,42,0.7); border: 1px solid rgba(59,130,246,0.3); padding: 0.8rem 1rem; border-radius: 12px; margin-bottom: 1rem; }
+    .info-box .row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; font-size: 0.85rem; }
+
+    .subtab-bar { display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; }
+    .subtab-bar .btn-secondary { padding: 8px 20px; }
+
+    .badge-notif { background:#EF4444; color:white; padding:1px 8px; border-radius:10px; font-size:0.7rem; margin-left:6px; }
+
+    .form-box-blue { background: rgba(15,23,42,0.7); border: 1px solid rgba(59,130,246,0.3); padding: 1.2rem; border-radius: 14px; margin-bottom: 1.5rem; }
+    .form-box-blue h4 { font-size: 0.9rem; color: #93C5FD; margin-bottom: 1rem; }
+    .form-box-green { background: rgba(6,78,59,0.15); border: 1px solid rgba(16,185,129,0.35); padding: 1.2rem; border-radius: 14px; margin-bottom: 1.5rem; }
+    .form-box-green h4 { font-size: 0.9rem; color: #6EE7B7; margin-bottom: 1rem; }
+    .form-box-purple { background: rgba(124,58,237,0.1); border: 1px solid rgba(139,92,246,0.4); padding: 1.2rem; border-radius: 14px; margin-bottom: 1.5rem; }
+    .form-box-purple h4 { font-size: 0.9rem; color: #C4B5FD; margin-bottom: 1rem; }
+    .panel-heading { font-size:1.1rem; font-weight:600; color:#E9EDF2; margin-bottom:1rem; }
+    .panel-heading i { color: #3B82F6; }
+
+    /* Banner siklus / range absensi */
+    .cycle-banner {
+      background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(217,119,6,0.05));
+      border: 1px solid rgba(245,158,11,0.4);
+      border-left: 4px solid #F59E0B;
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 1rem;
+      font-size: 0.78rem;
+      color: #FCD34D;
+      line-height: 1.5;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .cycle-banner i { color: #F59E0B; font-size: 1.1rem; margin-top: 2px; }
+    .cycle-banner strong { color: #FCD34D; }
+    .cycle-banner .cycle-range {
+      display: inline-block;
+      background: rgba(2,6,23,0.6);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: 'Courier New', monospace;
+      color: #6EE7B7;
+      font-weight: 700;
+      margin: 0 4px;
+    }
+
+    /* Range picker hint */
+    .range-picker-hint {
+      font-size: 0.72rem;
+      color: #94A3B8;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+    .range-picker-hint b { color: #FCD34D; }
+    .range-picker-hint .range-badge {
+      display: inline-block;
+      background: rgba(2,6,23,0.6);
+      border: 1px solid #334155;
+      padding: 1px 8px;
+      border-radius: 6px;
+      font-family: 'Courier New', monospace;
+      color: #6EE7B7;
+      font-weight: 700;
+      margin: 0 2px;
+    }
+
+    #readOnlyBanner { background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(217,119,6,0.08)); border: 1px solid rgba(245,158,11,0.45); border-radius: 14px; padding: 12px 20px; margin-bottom: 1rem; color: #FCD34D; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 14px; }
+    #readOnlyBanner strong { color: #FCD34D; }
+    #readOnlyBanner i { font-size: 1.2rem; color: #F59E0B; }
+    body.readonly-mode .card-elegant input:not([readonly]):not([disabled]),
+    body.readonly-mode .card-elegant select:not([disabled]),
+    body.readonly-mode .card-elegant textarea:not([readonly]):not([disabled]) { cursor: not-allowed !important; border-color: rgba(245,158,11,0.35) !important; background: rgba(120,53,15,0.06) !important; }
+    body.readonly-mode .card-elegant button { cursor: not-allowed !important; opacity: 0.55; }
+
+    #readOnlyToastBox { position: fixed; top: 24px; right: 24px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+    .readonly-toast { background: rgba(30,41,59,0.95); border: 1px solid #F59E0B; border-left: 4px solid #F59E0B; color: #FCD34D; padding: 14px 20px; border-radius: 12px; display: flex; align-items: center; gap: 12px; font-size: 0.88rem; font-weight: 600; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); min-width: 300px; max-width: 440px; animation: slideInReadOnly 0.35s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: auto; }
+    @keyframes slideInReadOnly { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideOutReadOnly { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100%); } }
+
+    .email-badge-ok { background: rgba(16,185,129,0.2); color:#6EE7B7; border:1px solid #10B981; padding:1px 8px; border-radius:10px; font-size:0.65rem; font-weight:600; }
+    .email-badge-fail { background: rgba(239,68,68,0.2); color:#FCA5A5; border:1px solid #EF4444; padding:1px 8px; border-radius:10px; font-size:0.65rem; font-weight:600; }
+    .email-badge-pending { background: rgba(245,158,11,0.2); color:#FCD34D; border:1px solid #F59E0B; padding:1px 8px; border-radius:10px; font-size:0.65rem; font-weight:600; }
+
+    .subpanel-title { font-size: 0.85rem; font-weight: 700; color: #93C5FD; margin: 0 0 0.8rem 0; display: flex; align-items: center; gap: 8px; }
+    .subpanel-title i { color: #3B82F6; }
+
+    .att-mode-toggle { display:flex; gap:8px; margin-bottom:1.2rem; flex-wrap:wrap; }
+    .att-mode-toggle .btn-secondary { padding: 8px 20px; }
+    .att-mode-panel { display:none; }
+    .att-mode-panel.active { display:block; }
+
+    .xls-preview-wrap { margin-top:1rem; background:#020617; border:1px solid #1E293B; border-radius:12px; padding:0.9rem; }
+    .xls-preview-summary { display:flex; gap:16px; flex-wrap:wrap; font-size:0.78rem; margin-bottom:0.8rem; padding-bottom:0.8rem; border-bottom:1px dashed #1E293B; }
+    .xls-preview-summary .pill { padding:3px 10px; border-radius:20px; font-weight:600; font-size:0.72rem; }
+    .pill-ok { background:rgba(16,185,129,0.15); color:#6EE7B7; border:1px solid #10B981; }
+    .pill-warn { background:rgba(245,158,11,0.15); color:#FCD34D; border:1px solid #F59E0B; }
+    .pill-err { background:rgba(239,68,68,0.15); color:#FCA5A5; border:1px solid #EF4444; }
+    .pill-info { background:rgba(59,130,246,0.15); color:#93C5FD; border:1px solid #3B82F6; }
+    .xls-preview-table-wrap { max-height:340px; overflow:auto; border-radius:8px; border:1px solid #1E293B; }
+    .xls-preview-table { width:100%; border-collapse:collapse; font-size:0.72rem; }
+    .xls-preview-table th { position:sticky; top:0; background:#1E3A8A; color:#93C5FD; padding:7px 8px; text-align:left; font-weight:600; }
+    .xls-preview-table td { padding:6px 8px; border-bottom:1px solid #1E293B; }
+    .xls-preview-table tr.row-warn { background: rgba(245,158,11,0.08); }
+    .xls-preview-table tr.row-err  { background: rgba(239,68,68,0.08); }
+    .xls-preview-table tr.row-ok   { background: transparent; }
+
+    .checkbox-card {
+      display:flex; align-items:center; gap:10px;
+      padding: 10px 12px;
+      background: #020617CC;
+      border: 1px solid #1E293B;
+      border-radius: 12px;
+      cursor: pointer;
+      margin: 0;
+      text-transform: none;
+      letter-spacing: normal;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #E9EDF2;
+      transition: all .2s;
+    }
+    .checkbox-card:hover { border-color: #3B82F6; background: #0F172A; }
+    .checkbox-card input[type="checkbox"] { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: #3B82F6; }
+    .checkbox-card.checked { border-color: #10B981; background: rgba(16,185,129,0.08); color: #6EE7B7; }
+
+    .config-panel {
+      background: linear-gradient(135deg, rgba(245,158,11,0.08), rgba(217,119,6,0.04));
+      border: 1px solid rgba(245,158,11,0.35);
+      padding: 1rem 1.2rem;
+      border-radius: 14px;
+      margin-bottom: 1rem;
+    }
+    .config-panel .row { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+    .config-panel .input-group { min-width: 130px; }
+    .config-panel label { color: #FCD34D; }
+
+    .badge-s { background: rgba(16,185,129,0.15); color:#6EE7B7; border:1px solid #10B981; padding:1px 6px; border-radius:8px; font-size:0.65rem; font-weight:600; }
+    .badge-n { background: rgba(148,163,184,0.15); color:#CBD5E1; border:1px solid #64748B; padding:1px 6px; border-radius:8px; font-size:0.65rem; font-weight:600; }
+    .badge-zero { color:#475569; }
+
+    @media print {
+      body { background: #FFFFFF !important; padding: 0 !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body > *:not(#slipGajiModal) { display: none !important; }
+      #gaPRDetailModal, #gaJasaDelivModal, #loadingOverlay, #readOnlyBanner, #readOnlyToastBox,
+      #salaryChangeModal, #payslipLogModal, #familyModal { display: none !important; }
+      #slipGajiModal { display: block !important; position: static !important; background: #FFFFFF !important; padding: 0 !important; overflow: visible !important; height: auto !important; width: auto !important; }
+      #slipGajiModal > div { background: #FFFFFF !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; border-radius: 0 !important; }
+      #slipGajiModal > div > div:first-child,
+      #slipGajiModal > div > div:last-child { display: none !important; }
+      #slipGajiContent { background: #FFFFFF !important; color: #111 !important; padding: 0 !important; border-radius: 0 !important; font-size: 11pt !important; }
+      @page { margin: 1.2cm; size: A4 portrait; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <header class="header-section">
+    <div class="brand">
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" style="height: 45px; width: auto;" />
+          <span style="font-size: 1.5rem; font-weight: 800; color: #3B82F6; letter-spacing: 1.5px; text-transform: uppercase; line-height: 1;">NAB ERP SYSTEM</span>
+        </div>
+        <div class="title-wrapper">
+          <h1 style="font-size: 2.0rem; margin: 0; line-height: 1.2;">HR &amp; General Affairs Center</h1>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:15px;align-items:center;flex-wrap:wrap;">
+      <div class="user-profile-widget">
+        <div class="avatar-circle" id="userAvatar">-</div>
+        <div class="user-info">
+          <span class="user-name" id="userNameDisplay">MEMUAT...</span>
+          <span class="user-role" id="userRoleDisplay">-</span>
+        </div>
+      </div>
+      <div class="badge-status"><i class="fas fa-database"></i> Cloud Database</div>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <div class="sidebar-tabs" id="tabHeaders">
+      <div class="sidebar-group-label"><i class="fas fa-users"></i> Human Resources</div>
+      <button type="button" class="tab-item active" data-tab="tabHrDashboard"><i class="fas fa-chart-line"></i> Dashboard HR</button>
+      <button type="button" class="tab-item" data-tab="tabHrEmployees"><i class="fas fa-id-card"></i> Master Karyawan</button>
+      <button type="button" class="tab-item" data-tab="tabHrAttendance"><i class="fas fa-calendar-check"></i> Absensi</button>
+      <button type="button" class="tab-item" data-tab="tabHrLeave"><i class="fas fa-plane-departure"></i> Cuti &amp; Izin</button>
+      <button type="button" class="tab-item" data-tab="tabHrBusinessTrip"><i class="fas fa-route"></i> Dinas Luar Kota</button>
+      <button type="button" class="tab-item" data-tab="tabHrCompensatory"><i class="fas fa-calendar-plus"></i> Ganti Hari Lembur <span class="badge-notif" id="badgeSidebarComp" style="display:none;">0</span></button>
+      <button type="button" class="tab-item" data-tab="tabHrOvertime"><i class="fas fa-clock"></i> Lembur</button>
+      <button type="button" class="tab-item" data-tab="tabHrPayroll"><i class="fas fa-money-check-alt"></i> Payroll</button>
+      <button type="button" class="tab-item" data-tab="tabHrSalary"><i class="fas fa-chart-line"></i> Riwayat Gaji</button>
+      <button type="button" class="tab-item" data-tab="tabHrPayslipLog"><i class="fas fa-envelope-open-text"></i> Log Email Slip</button>
+      <button type="button" class="tab-item" data-tab="tabHrDocuments"><i class="fas fa-file-contract"></i> Dokumen</button>
+
+      <div class="sidebar-group-label"><i class="fas fa-building"></i> General Affairs</div>
+      <button type="button" class="tab-item" data-tab="tabGaAssets"><i class="fas fa-boxes"></i> Master Aset</button>
+      <button type="button" class="tab-item" data-tab="tabGaMaintenance"><i class="fas fa-tools"></i> Maintenance</button>
+      <button type="button" class="tab-item" data-tab="tabGaPurchase"><i class="fas fa-file-invoice"></i> Permintaan Pembelian <span class="badge-notif" id="badgeSidebarGaPR" style="display:none;">0</span></button>
+      <button type="button" class="tab-item" data-tab="tabGaGudang"><i class="fas fa-warehouse"></i> Gudang GA <span class="badge-notif" id="badgeSidebarGaGudang" style="display:none;">0</span></button>
+      <button type="button" class="tab-item" data-tab="tabGaVisitor"><i class="fas fa-user-check"></i> Visitor Log</button>
+      <button type="button" class="tab-item" data-tab="tabGaUtility"><i class="fas fa-bolt"></i> Utility</button>
+
+      <div class="sidebar-group-label"><i class="fas fa-door-open"></i> Navigasi</div>
+      <button type="button" class="tab-item btn-exit" onclick="confirmExit()">
+        <i class="fas fa-sign-out-alt"></i> Keluar ke Menu Utama
+      </button>
+    </div>
+
+    <div class="card-elegant">
+      <div class="form-header">
+        <i class="fas fa-users-cog"></i>
+        <h3 id="panelTitle">HR &amp; GA Management</h3>
+      </div>
+
+      <div class="form-body">
+
+        <!-- ========== HR: DASHBOARD ========== -->
+        <div id="tabHrDashboard" class="tab-panel active-panel">
+          <div class="dashboard-cards">
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-users"></i></div><div class="stat-value" id="hrStatTotalEmp">0</div><div class="stat-label">Total Karyawan Aktif</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#10B981;"><i class="fas fa-user-check"></i></div><div class="stat-value" id="hrStatPresentToday">0</div><div class="stat-label">Hadir Hari Ini</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#F59E0B;"><i class="fas fa-plane-departure"></i></div><div class="stat-value" id="hrStatCutiAktif">0</div><div class="stat-label">Cuti Aktif</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#8B5CF6;"><i class="fas fa-clock"></i></div><div class="stat-value" id="hrStatOvertimeMonth">0</div><div class="stat-label">Lembur Bulan Ini (jam)</div></div>
+          </div>
+
+          <div class="grid-pro" style="margin-bottom: 1.5rem;">
+            <div class="stat-card"><div class="stat-icon" style="color:#10B981;"><i class="fas fa-money-bill-wave"></i></div><div class="stat-value" id="hrStatPayrollMonth" style="font-size:1.3rem;">Rp 0</div><div class="stat-label">Total Payroll Bulan Ini</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#EF4444;"><i class="fas fa-user-slash"></i></div><div class="stat-value" id="hrStatAlphaMonth">0</div><div class="stat-label">Alpha Bulan Ini</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#F59E0B;"><i class="fas fa-hourglass-half"></i></div><div class="stat-value" id="hrStatLateMonth">0</div><div class="stat-label">Keterlambatan Bulan Ini</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#8B5CF6;"><i class="fas fa-file-signature"></i></div><div class="stat-value" id="hrStatPendingApproval">0</div><div class="stat-label">Menunggu Approval</div></div>
+          </div>
+
+          <div class="divider-light"></div>
+          <button type="button" class="btn-secondary" onclick="loadAllHrData()"><i class="fas fa-sync"></i> Synchronize HR Data</button>
+        </div>
+
+        <!-- ========== HR: MASTER KARYAWAN ========== -->
+        <div id="tabHrEmployees" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-id-card"></i> Master Data Karyawan</h3>
+
+          <div class="info-box">
+            <div class="row">
+              <span><strong style="color:#FCD34D;" id="empStatActive">0</strong> <span style="color:#94A3B8;">AKTIF</span></span>
+              <span><strong style="color:#FCA5A5;" id="empStatInactive">0</strong> <span style="color:#94A3B8;">NON-AKTIF</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadEmployees()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-user-circle"></i> <span id="empFormTitle">Tambah Karyawan Baru</span></h4>
+            <input type="hidden" id="empEditId" />
+
+            <div style="font-size:0.72rem; font-weight:700; color:#93C5FD; text-transform:uppercase; letter-spacing:1px; margin:0.4rem 0 0.8rem 0;"><i class="fas fa-user"></i> Data Pribadi</div>
+            <div class="grid-pro">
+              <div class="input-group"><label>NIK <span style="color:#EF4444;">*</span></label><input type="text" id="empNik" placeholder="EMP001" oninput="upperCaseInput(this)" /></div>
+              <div class="input-group"><label>Nama Lengkap <span style="color:#EF4444;">*</span></label><input type="text" id="empFullName" placeholder="Budi Santoso" /></div>
+              <div class="input-group"><label>Departemen</label>
+                <select id="empDepartment">
+                  <option value="">-- Pilih --</option>
+                  <option>FINANCE</option><option>PRODUCTION</option><option>QC</option><option>PJT</option>
+                  <option>MARKETING</option><option>PRODUCT</option><option>HRD-GA</option><option>IMPORT</option>
+                  <option>PURCHASING</option><option>WAREHOUSE</option><option>RND</option><option>SERVICE</option>
+                </select>
+              </div>
+              <div class="input-group"><label>Jabatan</label><input type="text" id="empPosition" placeholder="Staff Finance" /></div>
+              <div class="input-group"><label>Status Kepegawaian</label>
+                <select id="empStatus">
+                  <option value="TETAP">TETAP</option>
+                  <option value="KONTRAK" selected>KONTRAK</option>
+                  <option value="PROBATION" selected>PROBATION</option>
+                  <option value="MAGANG">MAGANG</option>
+                </select>
+              </div>
+              <div class="input-group"><label>Tanggal Masuk</label><input type="date" id="empJoinDate" /></div>
+              <div class="input-group"><label>No. HP</label><input type="text" id="empPhone" /></div>
+              <div class="input-group">
+                <label>Email <span style="color:#EF4444;">*</span> <i class="fas fa-info-circle" title="Digunakan untuk kirim slip gaji otomatis" style="color:#3B82F6;"></i></label>
+                <input type="email" id="empEmail" placeholder="budi@nab.co.id" />
+              </div>
+              <div class="input-group"><label>Kontak Darurat — Nama</label><input type="text" id="empEmergencyName" /></div>
+              <div class="input-group"><label>Kontak Darurat — No. HP</label><input type="text" id="empEmergencyPhone" /></div>
+              <div class="input-group full-width"><label>Alamat</label><textarea id="empAddress" rows="2"></textarea></div>
+            </div>
+
+            <div style="font-size:0.72rem; font-weight:700; color:#93C5FD; text-transform:uppercase; letter-spacing:1px; margin:1.4rem 0 0.8rem 0;"><i class="fas fa-money-bill-wave"></i> Data Gaji</div>
+            <div class="grid-pro">
+              <div class="input-group"><label>Gaji Pokok (Rp)</label><input type="number" id="empBasicSalary" value="0" min="0" oninput="recalcTotalPreviewEmp()" /></div>
+              <div class="input-group"><label>Tunj. Transport (Rp)</label><input type="number" id="empAllowTransport" value="0" min="0" oninput="recalcTotalPreviewEmp()" /></div>
+              <div class="input-group"><label>Tunj. Makan (Rp)</label><input type="number" id="empAllowMeal" value="0" min="0" oninput="recalcTotalPreviewEmp()" /></div>
+              <div class="input-group"><label>Tunj. Jabatan (Rp)</label><input type="number" id="empAllowPosition" value="0" min="0" oninput="recalcTotalPreviewEmp()" /></div>
+              <div class="input-group"><label>Total Gaji Bruto (Rp)</label><input type="number" id="empTotalPreview" readonly style="font-weight:bold; color:#6EE7B7;" /></div>
+            </div>
+
+            <div style="font-size:0.72rem; font-weight:700; color:#93C5FD; text-transform:uppercase; letter-spacing:1px; margin:1.4rem 0 0.8rem 0;"><i class="fas fa-shield-alt"></i> BPJS</div>
+            <div class="grid-pro">
+              <div class="input-group"><label>No. BPJS Kesehatan</label><input type="text" id="empBpjsKes" placeholder="0001234567890" /></div>
+              <div class="input-group">
+                <label>Ikut BPJS Kesehatan?</label>
+                <select id="empHasBpjsKes">
+                  <option value="true" selected>Ya — Ada Potongan</option>
+                  <option value="false">Tidak — Tanpa Potongan</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>Kelas BPJS KES</label>
+                <select id="empBpjsKesClass">
+                  <option value="KELAS_1">Kelas 1 (standar)</option>
+                  <option value="KELAS_2">Kelas 2</option>
+                  <option value="KELAS_3">Kelas 3</option>
+                </select>
+              </div>
+              <div class="input-group"><label>No. BPJS Ketenagakerjaan</label><input type="text" id="empBpjsTk" placeholder="1234567890123" /></div>
+              <div class="input-group">
+                <label>Ikut BPJS Ketenagakerjaan?</label>
+                <select id="empHasBpjsTk">
+                  <option value="true" selected>Ya — Ada Potongan (JHT 2% + JP 1%)</option>
+                  <option value="false">Tidak — Tanpa Potongan</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="font-size:0.72rem; font-weight:700; color:#93C5FD; text-transform:uppercase; letter-spacing:1px; margin:1.4rem 0 0.8rem 0;"><i class="fas fa-file-invoice-dollar"></i> Pajak / PTKP</div>
+            <div class="grid-pro">
+              <div class="input-group"><label>NPWP</label><input type="text" id="empNpwp" placeholder="00.000.000.0-000.000" /></div>
+              <div class="input-group">
+                <label>Status Pernikahan</label>
+                <select id="empMaritalStatus" onchange="recalcPTKP()">
+                  <option value="TK">TK — Tidak Kawin</option>
+                  <option value="K">K — Kawin</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>Jumlah Anak / Tanggungan</label>
+                <select id="empDependents" onchange="recalcPTKP()">
+                  <option value="0">0 anak</option>
+                  <option value="1">1 anak</option>
+                  <option value="2">2 anak</option>
+                  <option value="3">3 anak (maks PTKP)</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>Status PTKP</label>
+                <input type="text" id="empPtkpStatus" readonly style="font-weight:bold; color:#FCD34D;" />
+              </div>
+              <div class="input-group">
+                <label>PTKP / Tahun</label>
+                <input type="text" id="empPtkpAmount" readonly style="color:#6EE7B7; font-weight:bold;" />
+              </div>
+              <div class="input-group">
+                <label>Metode PPh 21</label>
+                <select id="empTaxMethod">
+                  <option value="TER" selected>TER (PP 58/2023) — Auto</option>
+                  <option value="MANUAL">Manual</option>
+                </select>
+              </div>
+              <div class="input-group full-width">
+                <small style="color:#94A3B8; font-size:0.72rem; line-height:1.5;">
+                  <i class="fas fa-info-circle" style="color:#3B82F6;"></i>
+                  <strong style="color:#FCD34D;">K/1 → K/2:</strong> Ubah <b>Jumlah Anak</b> dari 1 ke 2 → PTKP naik dari Rp 63 jt ke Rp 67,5 jt/th → PPh21 otomatis turun saat Payroll di-generate ulang.
+                  <br><i class="fas fa-lightbulb" style="color:#F59E0B;"></i> <b>Tips:</b> Setelah update tanggungan, buat <b>Ubah Gaji</b> (📈) dengan <b>Tanggal Berlaku</b> = awal bulan berikutnya, alasan: "Penambahan tanggungan anak ke-2".
+                </small>
+              </div>
+            </div>
+
+            <div style="font-size:0.72rem; font-weight:700; color:#93C5FD; text-transform:uppercase; letter-spacing:1px; margin:1.4rem 0 0.8rem 0;"><i class="fas fa-university"></i> Bank</div>
+            <div class="grid-pro">
+              <div class="input-group"><label>Bank</label>
+                <select id="empBankName">
+                  <option value="">-- Pilih --</option>
+                  <option>BCA</option><option>Mandiri</option><option>BRI</option>
+                  <option>BNI</option><option>CIMB</option><option>Permata</option>
+                </select>
+              </div>
+              <div class="input-group"><label>No. Rekening</label><input type="text" id="empBankAccount" /></div>
+            </div>
+
+            <div class="divider-light"></div>
+            <div class="action-buttons">
+              <button type="button" class="btn-primary" onclick="saveEmployee()"><i class="fas fa-save"></i> <span id="empSaveBtnText">Simpan Karyawan</span></button>
+              <button type="button" class="btn-secondary" onclick="resetEmployeeForm()"><i class="fas fa-undo"></i> Reset</button>
+            </div>
+          </div>
+
+          <div id="empFamilySection" class="form-box-green" style="display:none;">
+            <h4><i class="fas fa-users"></i> Data Keluarga / Tanggungan — <span id="familyEmpName">-</span></h4>
+            <p style="font-size:0.72rem; color:#94A3B8; margin-bottom:0.8rem;">
+              <i class="fas fa-info-circle"></i> Tambahkan data anak / istri / suami untuk tracking. Jumlah anak otomatis sync ke field <strong style="color:#FCD34D;">Jumlah Anak / Tanggungan</strong> di atas (anak &lt; 21 tahun).
+            </p>
+
+            <div class="grid-pro" style="margin-bottom:1rem;">
+              <div class="input-group"><label>Nama Anggota <span style="color:#EF4444;">*</span></label><input type="text" id="famName" placeholder="Nama anak/istri" /></div>
+              <div class="input-group"><label>Hubungan</label>
+                <select id="famRelation">
+                  <option value="ANAK">Anak</option>
+                  <option value="ISTRI">Istri</option>
+                  <option value="SUAMI">Suami</option>
+                </select>
+              </div>
+              <div class="input-group"><label>Tanggal Lahir</label><input type="date" id="famBirthDate" /></div>
+              <div class="input-group"><label>Jenis Kelamin</label>
+                <select id="famGender">
+                  <option value="">-- Pilih --</option>
+                  <option value="L">Laki-laki</option>
+                  <option value="P">Perempuan</option>
+                </select>
+              </div>
+              <div class="input-group full-width"><label>Catatan</label><input type="text" id="famNotes" placeholder="Opsional" /></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-success" onclick="saveFamilyMember()"><i class="fas fa-plus"></i> <span id="famSaveBtnText">Tambah Anggota</span></button>
+                  <button type="button" class="btn-secondary" onclick="resetFamilyForm()"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="service-table-container" style="max-height:280px;">
+              <table class="service-table">
+                <thead>
+                  <tr><th>NAMA</th><th>HUBUNGAN</th><th>TGL LAHIR</th><th>USIA</th><th>JK</th><th>STATUS</th><th>CATATAN</th><th>AKSI</th></tr>
+                </thead>
+                <tbody id="tableBodyFamily">
+                  <tr><td colspan="8" class="text-center text-muted">Belum ada data anggota keluarga.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="info-box">
+            <div class="row">
+              <div class="input-group" style="min-width:200px;">
+                <label>Filter Departemen</label>
+                <select id="empFilterDept" onchange="renderEmployeeTable()"><option value="">-- Semua --</option></select>
+              </div>
+              <div class="input-group" style="min-width:200px;">
+                <label>Filter Status</label>
+                <select id="empFilterStatus" onchange="renderEmployeeTable()">
+                  <option value="">-- Semua --</option>
+                  <option value="aktif">Aktif</option>
+                  <option value="nonaktif">Non-Aktif</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:200px;">
+                <label>Cari Nama / NIK</label>
+                <input type="text" id="empSearchBox" placeholder="Ketik untuk mencari..." oninput="renderEmployeeTable()" />
+              </div>
+              <button type="button" class="btn-success btn-sm" style="margin-left:auto; align-self:flex-end;" onclick="exportEmployeesExcel()"><i class="fas fa-file-excel"></i> Export Excel</button>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NIK</th><th>NAMA</th><th>DEPARTEMEN</th><th>JABATAN</th><th>STATUS</th>
+                  <th>JOIN DATE</th><th>GAJI POKOK</th><th>TUNJANGAN</th>
+                  <th>BPJS KES</th><th>BPJS TK</th><th>PTKP</th>
+                  <th>BANK</th><th>NO. HP</th><th>EMAIL</th><th>AKTIF</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyEmployees">
+                <tr><td colspan="16" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== HR: ABSENSI ========== -->
+        <div id="tabHrAttendance" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-calendar-check"></i> Absensi &amp; Kehadiran</h3>
+
+          <div class="subtab-bar">
+            <button type="button" class="btn-secondary active" id="btnAttRekap" onclick="switchAttSub('rekap')">
+              <i class="fas fa-table"></i> Rekap Absensi
+            </button>
+            <button type="button" class="btn-secondary" id="btnAttReport" onclick="switchAttSub('report')">
+              <i class="fas fa-chart-bar"></i> Laporan Bulanan
+            </button>
+          </div>
+
+          <!-- SUB-PANEL: REKAP ABSENSI -->
+          <div id="attSubRekap">
+            <div class="att-mode-toggle">
+              <button type="button" class="btn-secondary active" id="btnAttModeXls" onclick="switchAttMode('xls')">
+                <i class="fas fa-file-excel"></i> Upload File Mesin Absen (.xls / .xlsx)
+              </button>
+              <button type="button" class="btn-secondary" id="btnAttModeCsv" onclick="switchAttMode('csv')">
+                <i class="fas fa-file-csv"></i> Upload CSV Manual
+              </button>
+            </div>
+
+            <div id="attModeXls" class="att-mode-panel active">
+              <div class="form-box-purple">
+                <h4><i class="fas fa-microchip"></i> Import Langsung dari File Mesin Absen</h4>
+                <p style="font-size: 0.75rem; color: #94A3B8; margin-bottom: 0.8rem;">
+                  Mendukung file <strong style="color:#C4B5FD;">.xls / .xlsx</strong> hasil export mesin absen (Solution, ZKTeco, dll).<br>
+                  Sheet yang dibaca: <code style="background:#020617; padding:2px 6px; border-radius:4px;">Lap. Log Absen</code> (fallback ke sheet yang mengandung "Log Absen").
+                  <br>
+                  <span style="color:#FCD34D;"><i class="fas fa-info-circle"></i></span> Sistem akan <strong>preview</strong> dulu — Anda bisa cek NIK yang tidak terdaftar sebelum menyimpan.
+                </p>
+                <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                  <input type="file" id="attXlsFile" accept=".xls,.xlsx" style="max-width:380px;" />
+                  <button type="button" class="btn-primary" onclick="previewAttendanceXls()">
+                    <i class="fas fa-eye"></i> Preview File
+                  </button>
+                  <button type="button" class="btn-secondary" onclick="resetAttXlsPreview()">
+                    <i class="fas fa-times"></i> Clear
+                  </button>
+                </div>
+
+                <div id="attXlsPreviewWrap" class="xls-preview-wrap" style="display:none;">
+                  <div id="attXlsPreviewSummary" class="xls-preview-summary"></div>
+                  <div class="xls-preview-table-wrap">
+                    <table class="xls-preview-table">
+                      <thead>
+                        <tr>
+                          <th style="width:80px;">ID Mesin</th>
+                          <th style="width:160px;">Nama (File)</th>
+                          <th style="width:120px;">NIK ERP</th>
+                          <th style="width:100px;">Tanggal</th>
+                          <th style="width:80px;">Masuk</th>
+                          <th style="width:80px;">Keluar</th>
+                          <th style="width:70px;">Status</th>
+                          <th style="width:90px;">Telat (m)</th>
+                          <th>Scan Mentah</th>
+                        </tr>
+                      </thead>
+                      <tbody id="attXlsPreviewBody">
+                        <tr><td colspan="9" class="text-center text-muted">Belum ada preview.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="action-buttons" style="margin-top:1rem; justify-content:flex-end;">
+                    <button type="button" class="btn-secondary" onclick="resetAttXlsPreview()">
+                      <i class="fas fa-times"></i> Batal
+                    </button>
+                    <button type="button" class="btn-success" id="btnAttXlsProcess" onclick="processAttendanceXls()">
+                      <i class="fas fa-save"></i> Simpan ke Database
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="attModeCsv" class="att-mode-panel">
+              <div class="form-box-blue">
+                <h4><i class="fas fa-file-csv"></i> Upload CSV Absensi Manual</h4>
+                <p style="font-size: 0.75rem; color: #94A3B8; margin-bottom: 0.8rem;">
+                  Format kolom yang didukung: <code style="background:#020617; padding:2px 6px; border-radius:4px;">NIK, Nama, Tanggal, Jam Masuk, Jam Keluar</code><br>
+                  Nama kolom fleksibel. Tanggal: <code>2025-01-15</code> atau <code>15/01/2025</code>. Duplikat otomatis di-skip.
+                </p>
+                <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                  <input type="file" id="attCsvFile" accept=".csv,.txt" style="max-width:380px;" />
+                  <button type="button" class="btn-primary" onclick="processAttendanceCsv()"><i class="fas fa-upload"></i> Proses Upload CSV</button>
+                  <button type="button" class="btn-secondary" onclick="downloadAttendanceTemplate()"><i class="fas fa-download"></i> Download Template</button>
+                </div>
+                <div id="attUploadPreview" style="display:none; margin-top:1rem; max-height:220px; overflow-y:auto; background:#020617; border:1px solid #1E293B; border-radius:10px; padding:0.8rem; font-size:0.75rem;"></div>
+              </div>
+            </div>
+
+            <div class="info-box">
+              <div class="row">
+                <div class="input-group" style="min-width:180px;">
+                  <label>Bulan Rekap</label>
+                  <input type="month" id="attFilterMonth" onchange="loadAttendanceGrid()" />
+                </div>
+                <div class="input-group" style="min-width:200px;">
+                  <label>Filter Departemen</label>
+                  <select id="attFilterDept" onchange="loadAttendanceGrid()"><option value="">-- Semua --</option></select>
+                </div>
+                <button type="button" class="btn-secondary btn-sm" style="margin-left:auto; align-self:flex-end;" onclick="loadAttendanceGrid()"><i class="fas fa-sync"></i> Tampilkan</button>
+                <button type="button" class="btn-success btn-sm" style="align-self:flex-end;" onclick="exportAttendanceExcel()"><i class="fas fa-file-excel"></i> Export</button>
+              </div>
+            </div>
+
+            <div class="dashboard-cards" style="margin-bottom:1rem;">
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="attStatH" style="font-size:1.4rem; color:#10B981;">0</div><div class="stat-label">Hadir</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="attStatT" style="font-size:1.4rem; color:#F59E0B;">0</div><div class="stat-label">Terlambat</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="attStatA" style="font-size:1.4rem; color:#EF4444;">0</div><div class="stat-label">Alpha</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="attStatC" style="font-size:1.4rem; color:#8B5CF6;">0</div><div class="stat-label">Cuti</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="attStatI" style="font-size:1.4rem; color:#93C5FD;">0</div><div class="stat-label">Izin</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="attStatS" style="font-size:1.4rem; color:#FCA5A5;">0</div><div class="stat-label">Sakit</div></div>
+            </div>
+
+            <div class="service-table-container" style="max-height:560px;">
+              <table class="service-table" id="attGridTable">
+                <thead id="attGridHead"></thead>
+                <tbody id="attGridBody">
+                  <tr><td class="text-center text-muted">Pilih bulan &amp; klik Tampilkan</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SUB-PANEL: LAPORAN BULANAN -->
+          <div id="attSubReport" style="display:none;">
+
+            <!-- 🔧 Banner: RENTANG TANGGAL CUSTOM -->
+            <div class="cycle-banner">
+              <i class="fas fa-calendar-alt"></i>
+              <div>
+                <strong>📅 Rentang Tanggal Laporan</strong><br>
+                Tentukan <span class="cycle-range">Dari Tanggal</span> dan <span class="cycle-range">Sampai Tanggal</span> sesuai siklus absensi mesin Anda.
+                Contoh: <b>25 Agustus 2026</b> s/d <b>26 September 2026</b>. Default: <b>26 bulan lalu</b> s/d <b>25 bulan ini</b>.
+              </div>
+            </div>
+
+            <div class="config-panel">
+              <div class="row">
+                <span style="color:#FCD34D; font-size:0.8rem; font-weight:700; display:flex; align-items:center; gap:8px;">
+                  <i class="fas fa-cog"></i> Pengaturan Perhitungan:
+                </span>
+                <div class="input-group">
+                  <label><i class="fas fa-sign-in-alt"></i> Jam Masuk Standar</label>
+                  <input type="time" id="attCfgStdIn" value="08:00" onchange="saveAttConfig()" style="max-width:140px;" />
+                </div>
+                <div class="input-group">
+                  <label><i class="fas fa-hourglass-half"></i> Toleransi (menit)</label>
+                  <input type="number" id="attCfgTolerance" value="15" min="0" max="120" onchange="saveAttConfig()" style="max-width:110px;" />
+                </div>
+                <div class="input-group">
+                  <label><i class="fas fa-sign-out-alt"></i> Jam Pulang Standar</label>
+                  <input type="time" id="attCfgStdOut" value="17:00" onchange="saveAttConfig()" style="max-width:140px;" />
+                </div>
+                <div class="input-group">
+                  <label><i class="fas fa-clock"></i> Mulai Lembur</label>
+                  <input type="time" id="attCfgOtStart" value="18:00" onchange="saveAttConfig()" style="max-width:140px;" />
+                </div>
+                <div class="input-group">
+                  <label><i class="fas fa-stethoscope"></i> Max Sakit Non-Surat / Tahun</label>
+                  <input type="number" id="attCfgSickMax" value="3" min="0" max="30" onchange="saveAttConfig()" style="max-width:110px;" />
+                </div>
+                <button type="button" class="btn-secondary btn-sm" onclick="resetAttConfig()" title="Reset ke default">
+                  <i class="fas fa-undo"></i> Reset
+                </button>
+              </div>
+              <div style="font-size:0.7rem; color:#94A3B8; margin-top:0.6rem;">
+                <i class="fas fa-info-circle"></i>
+                Aturan: <strong>Telat</strong> = scan masuk &gt; jam masuk + toleransi · <strong>Pulang Cepat</strong> = scan keluar &lt; jam pulang · <strong>Lembur Scan</strong> = scan keluar − jam mulai lembur · <strong>Sakit Non-Surat</strong> dibatasi N hari/tahun (kelebihan → Alpha)
+              </div>
+            </div>
+
+            <!-- 🔧 FIX: FIELD RANGE TANGGAL -->
+            <div class="info-box">
+              <div class="row">
+                <div class="input-group" style="min-width:170px;">
+                  <label><i class="fas fa-calendar-alt"></i> Dari Tanggal</label>
+                  <input type="date" id="attReportDateFrom" onchange="onAttReportRangeChange()" />
+                </div>
+                <div class="input-group" style="min-width:170px;">
+                  <label><i class="fas fa-calendar-alt"></i> Sampai Tanggal</label>
+                  <input type="date" id="attReportDateTo" onchange="onAttReportRangeChange()" />
+                </div>
+                <!-- Hidden: backward-compat dengan hr_ga.js (di-sync otomatis dari "Sampai Tanggal") -->
+                <input type="hidden" id="attReportMonth" />
+                <div class="input-group" style="min-width:200px;">
+                  <label><i class="fas fa-building"></i> Filter Divisi</label>
+                  <select id="attReportDept"><option value="">-- Semua --</option></select>
+                </div>
+                <button type="button" class="btn-primary" style="align-self:flex-end;" onclick="renderMonthlyAttendanceReport()">
+                  <i class="fas fa-eye"></i> Tampilkan Laporan
+                </button>
+                <button type="button" class="btn-success btn-sm" style="margin-left:auto; align-self:flex-end;" onclick="exportMonthlyAttendanceReport()">
+                  <i class="fas fa-file-excel"></i> Export Excel
+                </button>
+              </div>
+              <div class="range-picker-hint">
+                <i class="fas fa-info-circle"></i>
+                Rentang tanggal yang dipakai untuk laporan. Default otomatis terisi <span class="range-badge">26 bulan lalu</span> s/d <span class="range-badge">25 bulan ini</span> — sesuai siklus absensi mesin.
+                Klik <b>Tampilkan Laporan</b> setelah menyesuaikan tanggal jika perlu.
+              </div>
+            </div>
+
+            <div class="dashboard-cards" style="margin-bottom:1rem;">
+              <div class="stat-card" style="padding:0.9rem;">
+                <div class="stat-value" id="attRepStatWorkDays" style="font-size:1.3rem; color:#93C5FD;">0</div>
+                <div class="stat-label">Hari Kerja</div>
+              </div>
+              <div class="stat-card" style="padding:0.9rem;">
+                <div class="stat-value" id="attRepStatPresent" style="font-size:1.3rem; color:#10B981;">0</div>
+                <div class="stat-label">Total Hadir</div>
+              </div>
+              <div class="stat-card" style="padding:0.9rem;">
+                <div class="stat-value" id="attRepStatAlpha" style="font-size:1.3rem; color:#EF4444;">0</div>
+                <div class="stat-label">Total Alpha</div>
+              </div>
+              <div class="stat-card" style="padding:0.9rem;">
+                <div class="stat-value" id="attRepStatLate" style="font-size:1.3rem; color:#F59E0B;">0</div>
+                <div class="stat-label">Total Hari Terlambat</div>
+              </div>
+              <div class="stat-card" style="padding:0.9rem;">
+                <div class="stat-value" id="attRepStatLeave" style="font-size:1.3rem; color:#8B5CF6;">0</div>
+                <div class="stat-label">Total Izin/Cuti/Sakit</div>
+              </div>
+              <div class="stat-card" style="padding:0.9rem;">
+                <div class="stat-value" id="attRepStatOT" style="font-size:1.3rem; color:#FCD34D;">0</div>
+                <div class="stat-label">Total Lembur (jam)</div>
+              </div>
+              <div class="stat-card" style="padding:0.9rem;">
+                <div class="stat-value" id="attRepStatTrip" style="font-size:1.3rem; color:#93C5FD;">0</div>
+                <div class="stat-label">Total Dinas Luar (hari)</div>
+              </div>
+              <div class="stat-card" style="padding:0.9rem;">
+                <div class="stat-value" id="attRepStatComp" style="font-size:1.3rem; color:#6EE7B7;">0</div>
+                <div class="stat-label">Total Ganti Hari</div>
+              </div>
+            </div>
+
+            <div class="service-table-container" style="max-height:600px;">
+              <table class="service-table">
+                <thead>
+                  <tr>
+                    <th style="min-width:80px;">NIK</th>
+                    <th style="min-width:140px;">NAMA</th>
+                    <th style="min-width:110px;">DIVISI</th>
+                    <th style="text-align:center;min-width:90px;">HARI KERJA</th>
+                    <th style="text-align:center;min-width:70px;">HADIR</th>
+                    <th style="text-align:center;min-width:70px;">ALPHA</th>
+                    <th style="text-align:center;min-width:90px;">TELAT HARI</th>
+                    <th style="text-align:center;min-width:90px;">TELAT MENIT</th>
+                    <th style="text-align:center;min-width:100px;">P.CEPAT HARI</th>
+                    <th style="text-align:center;min-width:100px;">P.CEPAT MENIT</th>
+                    <th style="text-align:center;min-width:130px;">ALASAN P.CEPAT</th>
+                    <th style="text-align:center;min-width:80px;">IZIN (S)</th>
+                    <th style="text-align:center;min-width:80px;">IZIN (N)</th>
+                    <th style="text-align:center;min-width:70px;">CUTI</th>
+                    <th style="text-align:center;min-width:90px;">SAKIT (S)</th>
+                    <th style="text-align:center;min-width:90px;">SAKIT (N)</th>
+                    <th style="text-align:center;min-width:110px;">SAKIT N/S YTD</th>
+                    <th style="text-align:center;min-width:120px;">DINAS LUAR (hari)</th>
+                    <th style="text-align:center;min-width:120px;">LEMBUR APPROVE (jam)</th>
+                    <th style="text-align:center;min-width:130px;">LEMBUR HARI LIBUR</th>
+                    <th style="text-align:center;min-width:110px;">GANTI HARI</th>
+                    <th style="text-align:center;min-width:110px;">LEMBUR SCAN</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBodyAttMonthlyReport">
+                  <tr><td colspan="22" class="text-center text-muted">Pilih rentang tanggal &amp; klik Tampilkan Laporan</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="font-size:0.7rem; color:#64748B; margin-top:0.8rem; line-height:1.6;">
+              <i class="fas fa-info-circle"></i>
+              <strong>Keterangan:</strong>
+              IZIN (S) = dengan surat, IZIN (N) = tanpa surat · SAKIT (S) = dengan surat, SAKIT (N) = tanpa surat ·
+              <strong>Sakit N/S YTD</strong> = akumulasi sakit tanpa surat tahun ini (batas 3 hari) ·
+              <strong>Dinas Luar</strong> = penugasan luar kota (tidak dihitung Alpha) ·
+              <strong>Lembur Hari Libur</strong> = masuk di Sabtu/Minggu/holiday (dibayar) ·
+              <strong>Ganti Hari</strong> = comp day, TIDAK potong cuti tahunan ·
+              <strong>Lembur Approve</strong> = dari pengajuan lembur yang disetujui HRD ·
+              <strong>Lembur Scan</strong> = dari scan mesin absen (audit)
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== HR: CUTI & IZIN ========== -->
+        <div id="tabHrLeave" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-plane-departure"></i> Cuti &amp; Izin</h3>
+
+          <div class="info-box">
+            <div class="row">
+              <span><strong style="color:#F59E0B;" id="leaveStatPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
+              <span><strong style="color:#10B981;" id="leaveStatApproved">0</strong> <span style="color:#94A3B8;">APPROVED</span></span>
+              <span><strong style="color:#EF4444;" id="leaveStatRejected">0</strong> <span style="color:#94A3B8;">REJECTED</span></span>
+              <span style="color:#94A3B8; margin-left:auto;"><i class="fas fa-info-circle" style="color:#FCD34D;"></i> Sakit tanpa surat maks <strong style="color:#FCD34D;" id="sickNoDocQuota">3</strong> hari/tahun</span>
+              <button type="button" class="btn-secondary btn-sm" onclick="loadLeaveRequests()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-plus-circle"></i> Ajukan Cuti / Izin</h4>
+            <div class="grid-pro">
+              <div class="input-group"><label>Karyawan <span style="color:#EF4444;">*</span></label><select id="leaveEmployee"><option value="">-- Pilih --</option></select></div>
+              <div class="input-group"><label>Jenis <span style="color:#EF4444;">*</span></label>
+                <select id="leaveType">
+                  <option value="CUTI_TAHUNAN">Cuti Tahunan</option>
+                  <option value="SAKIT">Sakit</option>
+                  <option value="IZIN">Izin</option>
+                  <option value="MENIKAH">Menikah</option>
+                  <option value="DUKA">Duka</option>
+                  <option value="MELAHIRKAN">Melahirkan</option>
+                  <option value="GANTI_HARI">Ambil Ganti Hari Lembur (tidak potong cuti)</option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label>Kelengkapan Surat</label>
+                <label class="checkbox-card" id="leaveDocLabel" for="leaveHasDocument">
+                  <input type="checkbox" id="leaveHasDocument" onchange="onLeaveDocChange()" />
+                  <span><i class="fas fa-file-medical-alt" style="color:#10B981; margin-right:4px;"></i> Ada Surat Resmi (dokter/RS/klinik)</span>
+                </label>
+              </div>
+
+              <div class="input-group"><label>Tanggal Mulai <span style="color:#EF4444;">*</span></label><input type="date" id="leaveStart" onchange="calcLeaveDays()" /></div>
+              <div class="input-group"><label>Tanggal Selesai <span style="color:#EF4444;">*</span></label><input type="date" id="leaveEnd" onchange="calcLeaveDays()" /></div>
+              <div class="input-group"><label>Jumlah Hari</label><input type="number" id="leaveDays" readonly /></div>
+              <div class="input-group full-width"><label>Alasan</label><textarea id="leaveReason" rows="2"></textarea></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-primary" onclick="saveLeaveRequest()"><i class="fas fa-save"></i> Simpan</button>
+                  <button type="button" class="btn-secondary" onclick="resetLeaveForm()"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>REQUEST NO</th><th>NIK</th><th>NAMA</th><th>JENIS</th>
+                  <th>MULAI</th><th>SELESAI</th><th>HARI</th><th>ALASAN</th>
+                  <th>SURAT</th><th>STATUS</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyLeave">
+                <tr><td colspan="11" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== HR: DINAS LUAR KOTA ========== -->
+        <div id="tabHrBusinessTrip" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-route"></i> Dinas Luar Kota / Luar Negeri</h3>
+
+          <div class="info-box"><div class="row">
+            <span><strong style="color:#F59E0B;" id="btStatPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
+            <span><strong style="color:#10B981;" id="btStatApproved">0</strong> <span style="color:#94A3B8;">APPROVED</span></span>
+            <span><strong style="color:#93C5FD;" id="btStatDaysMonth">0</strong> <span style="color:#94A3B8;">HARI BULAN INI</span></span>
+            <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadBusinessTrips()"><i class="fas fa-sync"></i> Refresh</button>
+          </div></div>
+
+          <div class="info-box" style="background:rgba(30,41,59,0.5);">
+            <div class="row" style="font-size:0.8rem;">
+              <span style="color:#94A3B8;"><i class="fas fa-info-circle" style="color:#93C5FD;"></i> Dinas Luar Kota <strong style="color:#FCD34D;">TIDAK DIHITUNG ALPHA</strong> dan tetap dihitung sebagai kehadiran pada laporan bulanan.</span>
+            </div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-plus-circle"></i> Ajukan Dinas Luar Kota</h4>
+            <div class="grid-pro">
+              <div class="input-group"><label>Karyawan <span style="color:#EF4444;">*</span></label>
+                <select id="btEmployee"><option value="">-- Pilih --</option></select></div>
+              <div class="input-group"><label>Tujuan <span style="color:#EF4444;">*</span></label>
+                <input type="text" id="btDestination" placeholder="Surabaya / Singapore" /></div>
+              <div class="input-group"><label>Tanggal Mulai <span style="color:#EF4444;">*</span></label>
+                <input type="date" id="btStart" onchange="calcBtDays()" /></div>
+              <div class="input-group"><label>Tanggal Selesai <span style="color:#EF4444;">*</span></label>
+                <input type="date" id="btEnd" onchange="calcBtDays()" /></div>
+              <div class="input-group"><label>Jumlah Hari</label>
+                <input type="number" id="btDays" readonly /></div>
+              <div class="input-group"><label>Transportasi</label>
+                <select id="btTransport">
+                  <option value="">-- Pilih --</option>
+                  <option>Pesawat</option><option>Kereta</option><option>Bus</option>
+                  <option>Mobil Dinas</option><option>Kapal</option><option>Lainnya</option>
+                </select></div>
+              <div class="input-group"><label>Estimasi Biaya (Rp)</label>
+                <input type="number" id="btCost" value="0" min="0" /></div>
+              <div class="input-group full-width"><label>Keperluan / Tujuan Dinas <span style="color:#EF4444;">*</span></label>
+                <textarea id="btPurpose" rows="2"></textarea></div>
+              <div class="input-group full-width"><label>Catatan</label>
+                <textarea id="btNotes" rows="2"></textarea></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-primary" onclick="saveBusinessTrip()"><i class="fas fa-save"></i> Simpan</button>
+                  <button type="button" class="btn-secondary" onclick="resetBusinessTripForm()"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr>
+                <th>NO. TRIP</th><th>NIK</th><th>NAMA</th><th>TUJUAN</th>
+                <th>MULAI</th><th>SELESAI</th><th>HARI</th>
+                <th>TRANSPORT</th><th>EST. BIAYA</th><th>STATUS</th><th>AKSI</th>
+              </tr></thead>
+              <tbody id="tableBodyBusinessTrip">
+                <tr><td colspan="11" class="text-center text-muted">Memuat...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== HR: GANTI HARI LEMBUR ========== -->
+        <div id="tabHrCompensatory" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-calendar-plus"></i> Ganti Hari Lembur (Compensatory Off)</h3>
+          <p style="font-size:0.75rem; color:#94A3B8; margin-bottom:1rem;">
+            <i class="fas fa-info-circle" style="color:#93C5FD;"></i>
+            Karyawan yang masuk di hari libur (Sabtu/Minggu/Holiday) dapat memilih:
+            <strong style="color:#FCD34D;">Lembur (dibayar)</strong> ATAU
+            <strong style="color:#6EE7B7;">Ganti Hari</strong> (comp day, TIDAK memotong cuti tahunan).
+          </p>
+
+          <div class="info-box"><div class="row">
+            <span><strong style="color:#F59E0B;" id="compStatPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
+            <span><strong style="color:#10B981;" id="compStatGranted">0</strong> <span style="color:#94A3B8;">HAK GANTI HARI</span></span>
+            <span><strong style="color:#93C5FD;" id="compStatUsed">0</strong> <span style="color:#94A3B8;">SUDAH DIAMBIL</span></span>
+            <span><strong style="color:#FCD34D;" id="compStatAvailable">0</strong> <span style="color:#94A3B8;">SALDO TERSEDIA</span></span>
+            <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadCompensatory()"><i class="fas fa-sync"></i> Refresh</button>
+          </div></div>
+
+          <div class="form-box-purple">
+            <h4><i class="fas fa-plus-circle"></i> Input Kerja di Hari Libur</h4>
+            <div class="grid-pro">
+              <div class="input-group"><label>Karyawan <span style="color:#EF4444;">*</span></label>
+                <select id="compEmployee"><option value="">-- Pilih --</option></select></div>
+              <div class="input-group"><label>Tanggal Kerja <span style="color:#EF4444;">*</span></label>
+                <input type="date" id="compWorkDate" onchange="detectDayType()" /></div>
+              <div class="input-group"><label>Jenis Hari</label>
+                <input type="text" id="compDayType" readonly style="font-weight:bold; color:#FCD34D;" /></div>
+              <div class="input-group"><label>Jam Kerja</label>
+                <input type="number" id="compHours" value="8" min="0" step="0.5" oninput="calcCompAmount()" /></div>
+              <div class="input-group"><label>Pilihan <span style="color:#EF4444;">*</span></label>
+                <select id="compChoice" onchange="calcCompAmount()">
+                  <option value="GANTI_HARI">🔄 Ganti Hari (tidak potong cuti)</option>
+                  <option value="LEMBUR">💰 Lembur (dibayar)</option>
+                </select></div>
+              <div class="input-group"><label>Rate Lembur/Jam (Rp)</label>
+                <input type="number" id="compRate" value="30000" min="0" oninput="calcCompAmount()" /></div>
+              <div class="input-group"><label>Total Bayar Lembur (Rp)</label>
+                <input type="number" id="compAmount" readonly style="font-weight:bold; color:#6EE7B7;" /></div>
+              <div class="input-group full-width"><label>Alasan / Keperluan</label>
+                <textarea id="compReason" rows="2"></textarea></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-primary" onclick="saveCompensatory()"><i class="fas fa-save"></i> Simpan</button>
+                  <button type="button" class="btn-secondary" onclick="resetCompensatoryForm()"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr>
+                <th>NO. COMP</th><th>NIK</th><th>NAMA</th><th>TGL KERJA</th><th>JENIS HARI</th>
+                <th>JAM</th><th>PILIHAN</th><th>UPAH LEMBUR</th><th>GANTI HARI</th>
+                <th>STATUS</th><th>AKSI</th>
+              </tr></thead>
+              <tbody id="tableBodyCompensatory">
+                <tr><td colspan="11" class="text-center text-muted">Memuat...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== HR: LEMBUR ========== -->
+        <div id="tabHrOvertime" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-clock"></i> Lembur (Overtime)</h3>
+
+          <div class="info-box">
+            <div class="row">
+              <span><strong style="color:#F59E0B;" id="otStatPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
+              <span><strong style="color:#10B981;" id="otStatApproved">0</strong> <span style="color:#94A3B8;">APPROVED</span></span>
+              <span><strong style="color:#8B5CF6;" id="otStatTotalHours">0</strong> <span style="color:#94A3B8;">TOTAL JAM</span></span>
+              <span><strong style="color:#FCD34D;" id="otStatTotalAmount">Rp 0</strong> <span style="color:#94A3B8;">TOTAL BAYAR</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadOvertime()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-plus-circle"></i> Input Lembur</h4>
+            <div class="grid-pro">
+              <div class="input-group"><label>Karyawan <span style="color:#EF4444;">*</span></label><select id="otEmployee"><option value="">-- Pilih --</option></select></div>
+              <div class="input-group"><label>Tanggal <span style="color:#EF4444;">*</span></label><input type="date" id="otDate" /></div>
+              <div class="input-group"><label>Jam Mulai</label><input type="time" id="otStart" onchange="calcOvertimeAmount()" /></div>
+              <div class="input-group"><label>Jam Selesai</label><input type="time" id="otEnd" onchange="calcOvertimeAmount()" /></div>
+              <div class="input-group"><label>Total Jam</label><input type="number" id="otHours" step="0.5" readonly /></div>
+              <div class="input-group"><label>Rate per Jam (Rp)</label><input type="number" id="otRate" value="30000" min="0" oninput="calcOvertimeAmount()" /></div>
+              <div class="input-group"><label>Total Bayar (Rp)</label><input type="number" id="otAmount" readonly style="font-weight:bold; color:#6EE7B7;" /></div>
+              <div class="input-group full-width"><label>Alasan Lembur</label><textarea id="otReason" rows="2"></textarea></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-primary" onclick="saveOvertime()"><i class="fas fa-save"></i> Simpan</button>
+                  <button type="button" class="btn-secondary" onclick="resetOvertimeForm()"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>TANGGAL</th><th>NIK</th><th>NAMA</th><th>JAM MULAI</th><th>JAM SELESAI</th>
+                  <th>JAM</th><th>RATE</th><th>TOTAL BAYAR</th><th>ALASAN</th><th>STATUS</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyOvertime">
+                <tr><td colspan="11" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== HR: PAYROLL ========== -->
+        <div id="tabHrPayroll" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-money-check-alt"></i> Payroll Bulanan</h3>
+
+          <div class="info-box">
+            <div class="row">
+              <div class="input-group" style="min-width:180px;">
+                <label>Bulan Payroll</label>
+                <input type="month" id="payrollMonth" />
+              </div>
+              <button type="button" class="btn-primary" style="align-self:flex-end;" onclick="generatePayroll()"><i class="fas fa-cogs"></i> Generate Payroll</button>
+              <button type="button" class="btn-secondary" style="align-self:flex-end;" onclick="loadPayroll()"><i class="fas fa-sync"></i> Tampilkan</button>
+              <button type="button" class="btn-success btn-sm" style="align-self:flex-end;" onclick="exportPayrollExcel()"><i class="fas fa-file-excel"></i> Export Bank Transfer</button>
+              <button type="button" class="btn-warning" style="align-self:flex-end;" onclick="sendAllPayslips()"><i class="fas fa-envelope"></i> Kirim Semua Slip via Email</button>
+              <button type="button" class="btn-secondary btn-sm" style="align-self:flex-end;" onclick="loadPayslipLog()"><i class="fas fa-list-alt"></i> Refresh Log</button>
+            </div>
+          </div>
+
+          <div class="info-box" style="background:rgba(30,41,59,0.5);">
+            <div class="row" style="font-size:0.8rem;">
+              <span style="color:#94A3B8;"><i class="fas fa-envelope-open-text" style="color:#3B82F6;"></i> Status Kirim Email Slip Bulan Ini:</span>
+              <span><span class="email-badge-ok" id="payEmailSent">0 TERKIRIM</span></span>
+              <span><span class="email-badge-fail" id="payEmailFailed">0 GAGAL</span></span>
+              <span><span class="email-badge-pending" id="payEmailPending">0 BELUM</span></span>
+              <span style="color:#94A3B8;">dari <strong style="color:#93C5FD;" id="payEmailTotal">0</strong> karyawan</span>
+            </div>
+          </div>
+
+          <div class="dashboard-cards" style="margin-bottom:1rem;">
+            <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="payStatCount" style="font-size:1.4rem;">0</div><div class="stat-label">Karyawan</div></div>
+            <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="payStatGross" style="font-size:1.2rem; color:#93C5FD;">Rp 0</div><div class="stat-label">Total Bruto</div></div>
+            <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="payStatDeduction" style="font-size:1.2rem; color:#FCA5A5;">Rp 0</div><div class="stat-label">Total Potongan</div></div>
+            <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="payStatNet" style="font-size:1.2rem; color:#6EE7B7;">Rp 0</div><div class="stat-label">Total Net (THP)</div></div>
+          </div>
+
+          <div class="service-table-container" style="max-height:600px;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NIK</th><th>NAMA</th><th>DEPARTEMEN</th>
+                  <th>GAJI POKOK</th><th>TUNJ.</th><th>LEMBUR</th><th>BRUTO</th>
+                  <th>BPJS KES</th><th>BPJS TK</th><th>PPh21</th><th>ABSEN</th><th>KASBON</th>
+                  <th>POTONGAN</th><th>NET (THP)</th><th>STATUS</th><th>EMAIL SLIP</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyPayroll">
+                <tr><td colspan="17" class="text-center text-muted">Pilih bulan &amp; klik Generate atau Tampilkan</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== HR: RIWAYAT GAJI ========== -->
+        <div id="tabHrSalary" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-chart-line"></i> Riwayat Kenaikan Gaji</h3>
+          <p style="font-size:0.75rem; color:#94A3B8; margin-bottom:1rem;">
+            <i class="fas fa-info-circle" style="color:#93C5FD;"></i>
+            Setiap perubahan gaji dicatat di sini dengan <strong style="color:#FCD34D;">tanggal berlaku (effective date)</strong>.
+            Payroll bulan tertentu akan otomatis pakai gaji yang berlaku di bulan tersebut — jadi kenaikan gaji tidak mengubah perhitungan bulan lalu.
+          </p>
+
+          <div class="info-box">
+            <div class="row">
+              <div class="input-group" style="min-width:220px;">
+                <label>Filter Karyawan</label>
+                <select id="salHistFilterEmp" onchange="renderSalaryHistoryTable()"><option value="">-- Semua --</option></select>
+              </div>
+              <div class="input-group" style="min-width:200px;">
+                <label>Cari NIK / Nama</label>
+                <input type="text" id="salHistSearchBox" placeholder="Ketik..." oninput="renderSalaryHistoryTable()" />
+              </div>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto; align-self:flex-end;" onclick="loadSalaryHistory()"><i class="fas fa-sync"></i> Refresh</button>
+              <button type="button" class="btn-success btn-sm" style="align-self:flex-end;" onclick="exportSalaryHistoryExcel()"><i class="fas fa-file-excel"></i> Export</button>
+            </div>
+          </div>
+
+          <div class="service-table-container" style="max-height:600px;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>TANGGAL BERLAKU</th><th>NIK</th><th>NAMA</th>
+                  <th>GAJI POKOK</th><th>TUNJ. TRANSPORT</th><th>TUNJ. MAKAN</th><th>TUNJ. JABATAN</th>
+                  <th>TOTAL</th><th>SELISIH</th><th>ALASAN</th><th>DICATAT OLEH</th><th>WAKTU</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodySalaryHistory">
+                <tr><td colspan="12" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== HR: LOG EMAIL SLIP ========== -->
+        <div id="tabHrPayslipLog" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-envelope-open-text"></i> Log Pengiriman Slip Gaji via Email</h3>
+
+          <div class="info-box">
+            <div class="row">
+              <span><strong style="color:#10B981;" id="logStatSent">0</strong> <span style="color:#94A3B8;">TERKIRIM</span></span>
+              <span><strong style="color:#EF4444;" id="logStatFailed">0</strong> <span style="color:#94A3B8;">GAGAL</span></span>
+              <span><strong style="color:#FCD34D;" id="logStatTotal">0</strong> <span style="color:#94A3B8;">TOTAL LOG</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadPayslipLog()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+
+          <div class="info-box">
+            <div class="row">
+              <div class="input-group" style="min-width:180px;"><label>Filter Bulan Payroll</label><input type="month" id="logFilterMonth" onchange="renderPayslipLogTable()" /></div>
+              <div class="input-group" style="min-width:180px;">
+                <label>Filter Status</label>
+                <select id="logFilterStatus" onchange="renderPayslipLogTable()">
+                  <option value="">-- Semua --</option>
+                  <option value="SENT">Terkirim</option>
+                  <option value="FAILED">Gagal</option>
+                  <option value="PENDING">Pending</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:200px;"><label>Cari NIK / Email</label><input type="text" id="logSearchBox" placeholder="Ketik..." oninput="renderPayslipLogTable()" /></div>
+            </div>
+          </div>
+
+          <div class="service-table-container" style="max-height:560px;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>WAKTU KIRIM</th><th>BULAN PAYROLL</th><th>NIK</th><th>NAMA</th>
+                  <th>EMAIL</th><th>STATUS</th><th>PROVIDER ID</th><th>KETERANGAN</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyPayslipLog">
+                <tr><td colspan="9" class="text-center text-muted">Belum ada log pengiriman.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== HR: DOKUMEN ========== -->
+        <div id="tabHrDocuments" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-file-contract"></i> Dokumen &amp; Kontrak Karyawan</h3>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-plus-circle"></i> Tambah Dokumen</h4>
+            <div class="grid-pro">
+              <div class="input-group"><label>Karyawan <span style="color:#EF4444;">*</span></label><select id="docEmployee"><option value="">-- Pilih --</option></select></div>
+              <div class="input-group"><label>Jenis Dokumen <span style="color:#EF4444;">*</span></label>
+                <select id="docType">
+                  <option value="KONTRAK">Kontrak Kerja</option>
+                  <option value="SP1">Surat Peringatan 1</option>
+                  <option value="SP2">Surat Peringatan 2</option>
+                  <option value="SP3">Surat Peringatan 3</option>
+                  <option value="SK">Surat Keputusan</option>
+                  <option value="IJAZAH">Ijazah</option>
+                  <option value="KTP">KTP</option>
+                  <option value="NPWP">NPWP</option>
+                  <option value="LAINNYA">Lainnya</option>
+                </select>
+              </div>
+              <div class="input-group"><label>Nomor Dokumen</label><input type="text" id="docNo" /></div>
+              <div class="input-group"><label>Tanggal Terbit</label><input type="date" id="docIssue" /></div>
+              <div class="input-group"><label>Tanggal Expired</label><input type="date" id="docExpired" /></div>
+              <div class="input-group"><label>Link File (URL)</label><input type="text" id="docFileUrl" placeholder="https://..." /></div>
+              <div class="input-group full-width"><label>Catatan</label><textarea id="docNotes" rows="2"></textarea></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-primary" onclick="saveDocument()"><i class="fas fa-save"></i> Simpan</button>
+                  <button type="button" class="btn-secondary" onclick="resetDocumentForm()"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NIK</th><th>NAMA</th><th>JENIS</th><th>NO. DOKUMEN</th>
+                  <th>TGL TERBIT</th><th>TGL EXPIRED</th><th>STATUS</th><th>FILE</th><th>CATATAN</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyDocuments">
+                <tr><td colspan="10" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== GA: MASTER ASET ========== -->
+        <div id="tabGaAssets" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-boxes"></i> Master Aset Kantor</h3>
+
+          <div class="info-box">
+            <div class="row">
+              <span><strong style="color:#10B981;" id="gaAssetStatGood">0</strong> <span style="color:#94A3B8;">BAIK</span></span>
+              <span><strong style="color:#F59E0B;" id="gaAssetStatMinor">0</strong> <span style="color:#94A3B8;">RUSAK RINGAN</span></span>
+              <span><strong style="color:#EF4444;" id="gaAssetStatHeavy">0</strong> <span style="color:#94A3B8;">RUSAK BERAT</span></span>
+              <span><strong style="color:#8B5CF6;" id="gaAssetStatTotal">0</strong> <span style="color:#94A3B8;">TOTAL</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadAssets()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-plus-circle"></i> <span id="gaAssetFormTitle">Tambah Aset Baru</span></h4>
+            <input type="hidden" id="gaAssetEditId" />
+            <div class="grid-pro">
+              <div class="input-group"><label>Kode Aset <span style="color:#EF4444;">*</span></label><input type="text" id="gaAssetCode" placeholder="AST-001" oninput="upperCaseInput(this)" /></div>
+              <div class="input-group"><label>Nama Aset <span style="color:#EF4444;">*</span></label><input type="text" id="gaAssetName" placeholder="Laptop Lenovo" /></div>
+              <div class="input-group"><label>Kategori</label>
+                <select id="gaAssetCategory">
+                  <option value="">-- Pilih --</option>
+                  <option>Elektronik</option><option>Furniture</option>
+                  <option>Kendaraan</option><option>Mesin</option><option>Peralatan</option>
+                  <option>Lainnya</option>
+                </select>
+              </div>
+              <div class="input-group"><label>Lokasi</label><input type="text" id="gaAssetLocation" placeholder="Ruang Finance Lantai 2" /></div>
+              <div class="input-group"><label>PIC / Penanggung Jawab</label><input type="text" id="gaAssetPic" /></div>
+              <div class="input-group"><label>Tanggal Beli</label><input type="date" id="gaAssetPurchaseDate" /></div>
+              <div class="input-group"><label>Harga Beli (Rp)</label><input type="number" id="gaAssetPrice" value="0" min="0" /></div>
+              <div class="input-group"><label>Kondisi</label>
+                <select id="gaAssetCondition">
+                  <option value="BAIK">Baik</option>
+                  <option value="RUSAK_RINGAN">Rusak Ringan</option>
+                  <option value="RUSAK_BERAT">Rusak Berat</option>
+                </select>
+              </div>
+              <div class="input-group full-width"><label>Catatan</label><textarea id="gaAssetNotes" rows="2"></textarea></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-primary" onclick="saveAsset()"><i class="fas fa-save"></i> <span id="gaAssetSaveText">Simpan Aset</span></button>
+                  <button type="button" class="btn-secondary" onclick="resetAssetForm()"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>KODE</th><th>NAMA ASET</th><th>KATEGORI</th><th>LOKASI</th><th>PIC</th>
+                  <th>TGL BELI</th><th>HARGA</th><th>KONDISI</th><th>CATATAN</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyGaAssets">
+                <tr><td colspan="10" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== GA: MAINTENANCE ========== -->
+        <div id="tabGaMaintenance" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-tools"></i> Maintenance &amp; Perbaikan</h3>
+
+          <div class="info-box">
+            <div class="row">
+              <span><strong style="color:#F59E0B;" id="gaMaintStatOpen">0</strong> <span style="color:#94A3B8;">OPEN</span></span>
+              <span><strong style="color:#93C5FD;" id="gaMaintStatProgress">0</strong> <span style="color:#94A3B8;">IN PROGRESS</span></span>
+              <span><strong style="color:#10B981;" id="gaMaintStatDone">0</strong> <span style="color:#94A3B8;">DONE</span></span>
+              <span><strong style="color:#FCD34D;" id="gaMaintStatCost">Rp 0</strong> <span style="color:#94A3B8;">TOTAL BIAYA</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadMaintenance()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-plus-circle"></i> Buat Ticket Maintenance</h4>
+            <div class="grid-pro">
+              <div class="input-group"><label>Requester</label><select id="gaMaintRequester"><option value="">-- Pilih --</option></select></div>
+              <div class="input-group"><label>Aset / Lokasi <span style="color:#EF4444;">*</span></label><input type="text" id="gaMaintAsset" placeholder="AC Ruang Meeting" /></div>
+              <div class="input-group"><label>Prioritas</label>
+                <select id="gaMaintPriority">
+                  <option value="LOW">Low</option>
+                  <option value="NORMAL" selected>Normal</option>
+                  <option value="HIGH">High</option>
+                  <option value="URGENT">Urgent</option>
+                </select>
+              </div>
+              <div class="input-group full-width"><label>Deskripsi Masalah <span style="color:#EF4444;">*</span></label><textarea id="gaMaintDescription" rows="2" placeholder="Jelaskan kerusakan..."></textarea></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-primary" onclick="saveMaintenance()"><i class="fas fa-save"></i> Buat Ticket</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>TICKET ID</th><th>TANGGAL</th><th>REQUESTER</th><th>ASET / LOKASI</th>
+                  <th>DESKRIPSI</th><th>PRIORITAS</th><th>STATUS</th><th>TEKNISI</th>
+                  <th>BIAYA</th><th>SELESAI</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyGaMaintenance">
+                <tr><td colspan="11" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== GA: PERMINTAAN PEMBELIAN ========== -->
+        <div id="tabGaPurchase" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-file-invoice"></i> Permintaan Pembelian</h3>
+
+          <div class="subtab-bar">
+            <button type="button" class="btn-secondary active" id="btnGaPRForm" onclick="switchGaPRSub('form')"><i class="fas fa-plus-circle"></i> Form Request</button>
+            <button type="button" class="btn-secondary" id="btnGaPRList" onclick="switchGaPRSub('list')"><i class="fas fa-list"></i> List Request <span class="badge-notif" id="badgeGaPRList" style="display:none;">0</span></button>
+            <button type="button" class="btn-secondary" id="btnGaPRApproval" onclick="switchGaPRSub('approval')"><i class="fas fa-check-double"></i> Approval Queue <span class="badge-notif" id="badgeGaPRPending" style="display:none;">0</span></button>
+            <button type="button" class="btn-secondary" id="btnGaPRHistory" onclick="switchGaPRSub('history')"><i class="fas fa-history"></i> Riwayat / Tracking</button>
+            <button type="button" class="btn-secondary" id="btnGaPRReport" onclick="switchGaPRSub('report')"><i class="fas fa-chart-bar"></i> Laporan</button>
+          </div>
+
+          <div id="gaPRSubForm">
+            <div class="form-box-blue">
+              <h4><i class="fas fa-edit"></i> Form Permintaan Baru</h4>
+              <div class="grid-pro">
+                <div class="input-group"><label>Divisi Pemohon <span style="color:#EF4444;">*</span></label>
+                  <select id="gaPRDivision">
+                    <option value="">-- Pilih Divisi --</option>
+                    <option>Service</option><option>QC</option><option>Produksi</option>
+                    <option>Marketing</option><option>Finance</option><option>IT</option>
+                    <option>HRD-GA</option><option>Purchasing</option><option>Warehouse</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Nama Pemohon <span style="color:#EF4444;">*</span></label><select id="gaPRRequester"><option value="">-- Pilih Karyawan --</option></select></div>
+                <div class="input-group"><label>Tanggal Request</label><input type="date" id="gaPRDate" /></div>
+                <div class="input-group"><label>Kategori <span style="color:#EF4444;">*</span></label>
+                  <select id="gaPRCategory">
+                    <option value="">-- Pilih --</option>
+                    <option value="ATK">ATK</option>
+                    <option value="CONSUMABLE">Consumable Service</option>
+                    <option value="ALAT">Alat / Aset</option>
+                    <option value="JASA">Jasa</option>
+                    <option value="LAINNYA">Lainnya</option>
+                  </select>
+                </div>
+                <div class="input-group full-width"><label>Nama Barang / Jasa <span style="color:#EF4444;">*</span></label><input type="text" id="gaPRItemName" placeholder="Contoh: Timah Solder 0.8mm" /></div>
+                <div class="input-group full-width"><label>Spesifikasi / Deskripsi</label><textarea id="gaPRSpec" rows="2"></textarea></div>
+                <div class="input-group"><label>Qty <span style="color:#EF4444;">*</span></label><input type="number" id="gaPRQty" value="1" min="0.01" step="0.01" oninput="calcGaPRTotal()" /></div>
+                <div class="input-group"><label>Satuan</label><input type="text" id="gaPRUnit" placeholder="Pcs / kg / Roll" /></div>
+                <div class="input-group"><label>Estimasi Harga Satuan (Rp)</label><input type="number" id="gaPRPrice" value="0" min="0" oninput="calcGaPRTotal()" /></div>
+                <div class="input-group"><label>Total Estimasi (Rp)</label><input type="number" id="gaPRTotal" readonly style="font-weight:bold; color:#6EE7B7;" /></div>
+                <div class="input-group"><label>Prioritas</label>
+                  <select id="gaPRPriority">
+                    <option value="LOW">Low</option>
+                    <option value="NORMAL" selected>Normal</option>
+                    <option value="HIGH">High</option>
+                    <option value="URGENT">Urgent</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Vendor Rekomendasi</label><input type="text" id="gaPRVendor" /></div>
+                <div class="input-group full-width"><label>Alasan / Keperluan <span style="color:#EF4444;">*</span></label><textarea id="gaPRReason" rows="2"></textarea></div>
+                <div class="input-group full-width">
+                  <div class="action-buttons">
+                    <button type="button" class="btn-primary" onclick="submitGaPR()"><i class="fas fa-paper-plane"></i> Submit Request</button>
+                    <button type="button" class="btn-secondary" onclick="resetGaPRForm()"><i class="fas fa-undo"></i> Reset</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="gaPRSubList" style="display:none;">
+            <div class="info-box"><div class="row">
+              <span><strong style="color:#FCD34D;" id="gaPRListStatTotal">0</strong> <span style="color:#94A3B8;">TOTAL</span></span>
+              <span><strong style="color:#F59E0B;" id="gaPRListStatPending">0</strong> <span style="color:#94A3B8;">PERLU REVIEW</span></span>
+              <span><strong style="color:#10B981;" id="gaPRListStatApproved">0</strong> <span style="color:#94A3B8;">PERLU BELI</span></span>
+              <span><strong style="color:#93C5FD;" id="gaPRListStatPurchased">0</strong> <span style="color:#94A3B8;">SUDAH DIBELI</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadGaPR()"><i class="fas fa-sync"></i> Refresh</button>
+            </div></div>
+
+            <div class="info-box"><div class="row">
+              <div class="input-group" style="min-width:180px;"><label>Filter Status</label>
+                <select id="gaPRListFilterStatus" onchange="renderGaPRList()">
+                  <option value="">-- Semua --</option>
+                  <option value="PENDING_GA">Menunggu GA</option>
+                  <option value="PENDING_PIMPINAN">Menunggu Pimpinan</option>
+                  <option value="APPROVED">Perlu Beli</option>
+                  <option value="APPROVED_STOCK">Dari Stok</option>
+                  <option value="PURCHASED">Sudah Dibeli</option>
+                  <option value="RECEIVED">Diterima</option>
+                  <option value="REJECTED">Ditolak</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:180px;"><label>Filter Divisi</label>
+                <select id="gaPRListFilterDiv" onchange="renderGaPRList()">
+                  <option value="">-- Semua --</option>
+                  <option>Service</option><option>QC</option><option>Produksi</option>
+                  <option>Marketing</option><option>Finance</option><option>IT</option>
+                  <option>HRD-GA</option><option>Purchasing</option><option>Warehouse</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:200px;"><label>Cari Item / No. Req</label><input type="text" id="gaPRListSearchBox" placeholder="Ketik..." oninput="renderGaPRList()" /></div>
+            </div></div>
+
+            <div class="service-table-container" style="max-height:560px;">
+              <table class="service-table">
+                <thead>
+                  <tr>
+                    <th style="min-width:60px;">NO</th>
+                    <th style="min-width:200px;">ITEM</th>
+                    <th style="min-width:200px;">SPESIFIKASI</th>
+                    <th style="min-width:120px;">ESTIMASI HARGA</th>
+                    <th style="min-width:80px;">QTY</th>
+                    <th style="min-width:120px;">TOTAL</th>
+                    <th style="min-width:140px;">LINK PEMBELIAN</th>
+                    <th style="min-width:140px;">STATUS</th>
+                    <th style="min-width:100px;">AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBodyGaPRList">
+                  <tr><td colspan="9" class="text-center text-muted">Memuat...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="gaPRSubApproval" style="display:none;">
+            <div class="info-box"><div class="row">
+              <span><strong style="color:#F59E0B;" id="gaPRStatPendingGA">0</strong> <span style="color:#94A3B8;">MENUNGGU GA</span></span>
+              <span><strong style="color:#8B5CF6;" id="gaPRStatPendingPimpinan">0</strong> <span style="color:#94A3B8;">MENUNGGU PIMPINAN</span></span>
+              <span><strong style="color:#10B981;" id="gaPRStatApproved">0</strong> <span style="color:#94A3B8;">APPROVED</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadGaPR()"><i class="fas fa-sync"></i> Refresh</button>
+            </div></div>
+            <div class="service-table-container" style="max-height:560px;">
+              <table class="service-table">
+                <thead>
+                  <tr><th>NO. REQ</th><th>TANGGAL</th><th>DIVISI</th><th>PEMOHON</th><th>ITEM</th><th>QTY</th><th>EST. TOTAL</th><th>PRIORITAS</th><th>STATUS</th><th>AKSI</th></tr>
+                </thead>
+                <tbody id="tableBodyGaPRApproval">
+                  <tr><td colspan="10" class="text-center text-muted">Memuat...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="gaPRSubHistory" style="display:none;">
+            <div class="info-box"><div class="row">
+              <div class="input-group" style="min-width:180px;"><label>Filter Status</label>
+                <select id="gaPRFilterStatus" onchange="renderGaPRHistory()">
+                  <option value="">-- Semua --</option>
+                  <option value="PENDING_GA">Menunggu GA</option>
+                  <option value="PENDING_PIMPINAN">Menunggu Pimpinan</option>
+                  <option value="APPROVED">Approved (Perlu Beli)</option>
+                  <option value="APPROVED_STOCK">Approved dari Stok</option>
+                  <option value="PURCHASED">Sudah Dibeli</option>
+                  <option value="RECEIVED">Sudah Diterima</option>
+                  <option value="REJECTED">Rejected</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:180px;"><label>Filter Divisi</label>
+                <select id="gaPRFilterDiv" onchange="renderGaPRHistory()">
+                  <option value="">-- Semua --</option>
+                  <option>Service</option><option>QC</option><option>Produksi</option>
+                  <option>Marketing</option><option>Finance</option><option>IT</option>
+                  <option>HRD-GA</option><option>Purchasing</option><option>Warehouse</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:200px;"><label>Cari Item / No. Req</label><input type="text" id="gaPRSearchBox" placeholder="Ketik..." oninput="renderGaPRHistory()" /></div>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto; align-self:flex-end;" onclick="loadGaPR()"><i class="fas fa-sync"></i> Refresh</button>
+            </div></div>
+            <div class="service-table-container" style="max-height:560px;">
+              <table class="service-table">
+                <thead>
+                  <tr><th>NO. REQ</th><th>TANGGAL</th><th>DIVISI</th><th>PEMOHON</th><th>ITEM</th><th>QTY</th><th>EST. TOTAL</th><th>STATUS</th><th>DETAIL</th></tr>
+                </thead>
+                <tbody id="tableBodyGaPRHistory">
+                  <tr><td colspan="9" class="text-center text-muted">Memuat...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="gaPRSubReport" style="display:none;">
+            <div class="info-box"><div class="row">
+              <div class="input-group" style="min-width:180px;"><label>Bulan</label><input type="month" id="gaPRReportMonth" onchange="renderGaPRReport()" /></div>
+              <button type="button" class="btn-secondary btn-sm" style="align-self:flex-end;" onclick="renderGaPRReport()"><i class="fas fa-sync"></i> Tampilkan</button>
+              <button type="button" class="btn-success btn-sm" style="align-self:flex-end;" onclick="exportGaPRReport()"><i class="fas fa-file-excel"></i> Export CSV</button>
+            </div></div>
+            <div class="dashboard-cards" style="margin-bottom:1rem;">
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaPRRepTotal" style="font-size:1.4rem;">0</div><div class="stat-label">Total Request</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaPRRepApproved" style="font-size:1.4rem; color:#10B981;">0</div><div class="stat-label">Approved</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaPRRepRejected" style="font-size:1.4rem; color:#EF4444;">0</div><div class="stat-label">Rejected</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaPRRepCost" style="font-size:1.2rem; color:#FCD34D;">Rp 0</div><div class="stat-label">Total Estimasi</div></div>
+            </div>
+            <div class="service-table-container" style="max-height:400px;">
+              <table class="service-table">
+                <thead>
+                  <tr><th>DIVISI</th><th>JUMLAH REQUEST</th><th>APPROVED</th><th>REJECTED</th><th>TOTAL ESTIMASI</th></tr>
+                </thead>
+                <tbody id="tableBodyGaPRReport">
+                  <tr><td colspan="5" class="text-center text-muted">Pilih bulan &amp; klik Tampilkan</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== GA: GUDANG GA ========== -->
+        <div id="tabGaGudang" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-warehouse"></i> Gudang GA
+            <span style="font-size:0.7rem; color:#64748B; margin-left:8px;">(Mini gudang untuk barang fisik &amp; serah terima jasa)</span>
+          </h3>
+
+          <div class="subtab-bar">
+            <button type="button" class="btn-secondary active" id="btnGaGudKatalog" onclick="switchGaGudangSub('katalog')"><i class="fas fa-book"></i> Katalog &amp; Stok</button>
+            <button type="button" class="btn-secondary" id="btnGaGudMasuk" onclick="switchGaGudangSub('masuk')"><i class="fas fa-arrow-down"></i> Barang Masuk</button>
+            <button type="button" class="btn-secondary" id="btnGaGudPemakaian" onclick="switchGaGudangSub('pemakaian')"><i class="fas fa-arrow-up"></i> Pemakaian</button>
+            <button type="button" class="btn-secondary" id="btnGaGudJasa" onclick="switchGaGudangSub('jasa')"><i class="fas fa-briefcase"></i> Penerimaan Jasa <span class="badge-notif" id="badgeGaGudJasa" style="display:none;">0</span></button>
+            <button type="button" class="btn-secondary" id="btnGaGudLaporan" onclick="switchGaGudangSub('laporan')"><i class="fas fa-chart-bar"></i> Laporan</button>
+          </div>
+
+          <div id="gaGudSubKatalog">
+            <div class="info-box"><div class="row">
+              <span><strong style="color:#FCD34D;" id="gaGudStatTotal">0</strong> <span style="color:#94A3B8;">TOTAL ITEM</span></span>
+              <span><strong style="color:#FCA5A5;" id="gaGudStatReorder">0</strong> <span style="color:#94A3B8;">PERLU RESTOCK</span></span>
+              <span><strong style="color:#6EE7B7;" id="gaGudStatValue">Rp 0</strong> <span style="color:#94A3B8;">TOTAL NILAI STOK</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadGaGudang()"><i class="fas fa-sync"></i> Refresh</button>
+            </div></div>
+
+            <div class="form-box-blue">
+              <h4><i class="fas fa-plus-circle"></i> <span id="gaGudItemFormTitle">Tambah Item Baru</span></h4>
+              <input type="hidden" id="gaGudItemEditId" />
+              <div class="grid-pro">
+                <div class="input-group"><label>Kode Item <span style="color:#EF4444;">*</span></label><input type="text" id="gaGudItemCode" placeholder="GUD-001" oninput="upperCaseInput(this)" /></div>
+                <div class="input-group"><label>Nama Item <span style="color:#EF4444;">*</span></label><input type="text" id="gaGudItemName" placeholder="Kertas A4" /></div>
+                <div class="input-group"><label>Kategori</label>
+                  <select id="gaGudItemCategory">
+                    <option value="">-- Pilih --</option>
+                    <option>ATK</option><option>Cleaning</option><option>Packaging</option><option>Umum</option><option>Lainnya</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Satuan</label><input type="text" id="gaGudItemUnit" placeholder="Pcs / Rim / Roll" /></div>
+                <div class="input-group"><label>Min Stock (Reorder)</label><input type="number" id="gaGudItemMinStock" value="5" min="0" /></div>
+                <div class="input-group full-width"><label>Catatan</label><input type="text" id="gaGudItemNotes" placeholder="Opsional" /></div>
+                <div class="input-group full-width">
+                  <div class="action-buttons">
+                    <button type="button" class="btn-primary" onclick="saveGaItem()"><i class="fas fa-save"></i> <span id="gaGudItemSaveText">Simpan Item</span></button>
+                    <button type="button" class="btn-secondary" onclick="resetGaItemForm()"><i class="fas fa-undo"></i> Reset</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-box"><div class="row">
+              <div class="input-group" style="min-width:180px;"><label>Filter Kategori</label>
+                <select id="gaGudFilterCategory" onchange="renderGaGudangKatalog()">
+                  <option value="">-- Semua --</option>
+                  <option>ATK</option><option>Cleaning</option><option>Packaging</option><option>Umum</option><option>Lainnya</option>
+                </select>
+              </div>
+              <div class="input-group" style="min-width:200px;"><label>Cari Item</label><input type="text" id="gaGudSearchBox" placeholder="Ketik..." oninput="renderGaGudangKatalog()" /></div>
+              <button type="button" class="btn-success btn-sm" style="margin-left:auto; align-self:flex-end;" onclick="exportGaGudangStock()"><i class="fas fa-file-excel"></i> Export Stok</button>
+            </div></div>
+
+            <div class="service-table-container" style="max-height:520px;">
+              <table class="service-table">
+                <thead>
+                  <tr>
+                    <th>KODE</th><th>NAMA ITEM</th><th>KATEGORI</th><th>SATUAN</th><th>STOK</th><th>MIN STOCK</th>
+                    <th>HARGA TERAKHIR</th><th>HARGA RATA²</th><th>NILAI STOK</th><th>STATUS</th><th>AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBodyGaGudangKatalog">
+                  <tr><td colspan="11" class="text-center text-muted">Memuat...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="gaGudSubMasuk" style="display:none;">
+            <div class="form-box-blue">
+              <h4><i class="fas fa-arrow-down"></i> Input Barang Masuk (IN)</h4>
+              <div class="grid-pro">
+                <div class="input-group"><label>Item <span style="color:#EF4444;">*</span></label><select id="gaGudMasukItem"><option value="">-- Pilih Item --</option></select></div>
+                <div class="input-group"><label>Qty Masuk <span style="color:#EF4444;">*</span></label><input type="number" id="gaGudMasukQty" value="1" min="0.01" step="0.01" /></div>
+                <div class="input-group"><label>Harga Satuan (Rp) <span style="color:#EF4444;">*</span></label><input type="number" id="gaGudMasukPrice" value="0" min="0" oninput="calcGaGudMasukTotal()" /></div>
+                <div class="input-group"><label>Total (Rp)</label><input type="number" id="gaGudMasukTotal" readonly style="font-weight:bold; color:#6EE7B7;" /></div>
+                <div class="input-group"><label>Supplier / Vendor</label><input type="text" id="gaGudMasukSupplier" /></div>
+                <div class="input-group"><label>No. Referensi (PO/Nota)</label><input type="text" id="gaGudMasukRef" oninput="upperCaseInput(this)" /></div>
+                <div class="input-group"><label>Tanggal Masuk</label><input type="date" id="gaGudMasukDate" /></div>
+                <div class="input-group full-width"><label>Catatan</label><input type="text" id="gaGudMasukNotes" /></div>
+                <div class="input-group full-width">
+                  <div class="action-buttons">
+                    <button type="button" class="btn-success" onclick="saveGaBarangMasuk()"><i class="fas fa-save"></i> Simpan Barang Masuk</button>
+                    <button type="button" class="btn-secondary" onclick="resetGaGudMasukForm()"><i class="fas fa-undo"></i> Reset</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-history" style="color:#3B82F6;margin-right:8px;"></i> Riwayat Barang Masuk</h4>
+            <div class="service-table-container" style="max-height:400px;">
+              <table class="service-table">
+                <thead>
+                  <tr><th>TANGGAL</th><th>KODE</th><th>NAMA ITEM</th><th>QTY</th><th>HARGA</th><th>TOTAL</th><th>SUPPLIER</th><th>REF</th><th>AKSI</th></tr>
+                </thead>
+                <tbody id="tableBodyGaGudangMasuk"><tr><td colspan="9" class="text-center text-muted">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="gaGudSubPemakaian" style="display:none;">
+            <div class="form-box-blue">
+              <h4><i class="fas fa-arrow-up"></i> Catat Pemakaian Barang (OUT)</h4>
+              <p style="font-size:0.72rem; color:#94A3B8; margin-bottom:0.8rem;"><i class="fas fa-info-circle"></i> Sistem otomatis menghitung harga dengan metode <strong style="color:#FCD34D;">FIFO</strong>.</p>
+              <div class="grid-pro">
+                <div class="input-group"><label>Item <span style="color:#EF4444;">*</span></label><select id="gaGudPakaiItem" onchange="onGaGudPakaiItemChange()"><option value="">-- Pilih Item --</option></select></div>
+                <div class="input-group"><label>Stok Tersedia</label><input type="text" id="gaGudPakaiStock" readonly style="color:#6EE7B7; font-weight:bold;" /></div>
+                <div class="input-group"><label>Qty Pakai <span style="color:#EF4444;">*</span></label><input type="number" id="gaGudPakaiQty" value="1" min="0.01" step="0.01" /></div>
+                <div class="input-group"><label>Divisi Penerima <span style="color:#EF4444;">*</span></label>
+                  <select id="gaGudPakaiDivision">
+                    <option value="">-- Pilih --</option>
+                    <option>Service</option><option>QC</option><option>Produksi</option>
+                    <option>Marketing</option><option>Finance</option><option>IT</option>
+                    <option>HRD-GA</option><option>Purchasing</option><option>Warehouse</option>
+                  </select>
+                </div>
+                <div class="input-group"><label>Penerima (Nama)</label><input type="text" id="gaGudPakaiRecipient" /></div>
+                <div class="input-group"><label>Tanggal Pakai</label><input type="date" id="gaGudPakaiDate" /></div>
+                <div class="input-group full-width"><label>Keterangan / Keperluan</label><input type="text" id="gaGudPakaiNotes" /></div>
+                <div class="input-group full-width">
+                  <div class="action-buttons">
+                    <button type="button" class="btn-danger" onclick="saveGaPemakaian()"><i class="fas fa-check"></i> Catat Pemakaian (FIFO)</button>
+                    <button type="button" class="btn-secondary" onclick="resetGaGudPakaiForm()"><i class="fas fa-undo"></i> Reset</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-history" style="color:#3B82F6;margin-right:8px;"></i> Riwayat Pemakaian</h4>
+            <div class="service-table-container" style="max-height:400px;">
+              <table class="service-table">
+                <thead>
+                  <tr><th>TANGGAL</th><th>KODE</th><th>NAMA ITEM</th><th>QTY</th><th>NILAI (FIFO)</th><th>DIVISI</th><th>PENERIMA</th><th>KETERANGAN</th><th>AKSI</th></tr>
+                </thead>
+                <tbody id="tableBodyGaGudangPemakaian"><tr><td colspan="9" class="text-center text-muted">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="gaGudSubJasa" style="display:none;">
+            <div class="info-box"><div class="row">
+              <span><strong style="color:#FCD34D;" id="gaGudJasaStatAntri">0</strong> <span style="color:#94A3B8;">MENUNGGU SERAH</span></span>
+              <span><strong style="color:#10B981;" id="gaGudJasaStatDone">0</strong> <span style="color:#94A3B8;">SUDAH DISERAHKAN</span></span>
+              <span><strong style="color:#6EE7B7;" id="gaGudJasaStatTotal">Rp 0</strong> <span style="color:#94A3B8;">TOTAL BIAYA JASA</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadGaGudang()"><i class="fas fa-sync"></i> Refresh</button>
+            </div></div>
+            <div class="form-box-blue" style="padding: 0.9rem 1.1rem;">
+              <p style="font-size:0.75rem; color:#94A3B8; margin:0;"><i class="fas fa-info-circle" style="color:#93C5FD;"></i> Jasa dari Permintaan Pembelian (kategori <strong>JASA</strong>) yang sudah <strong>APPROVED / PURCHASED</strong>. Klik <strong style="color:#FCD34D;">Serahkan</strong> untuk input nominal &amp; serah terima.</p>
+            </div>
+            <div class="service-table-container" style="max-height:560px;">
+              <table class="service-table">
+                <thead>
+                  <tr><th>NO. REQ</th><th>TANGGAL</th><th>DIVISI</th><th>PEMOHON</th><th>JASA</th><th>ESTIMASI</th><th>STATUS PR</th><th>AKSI</th></tr>
+                </thead>
+                <tbody id="tableBodyGaGudangJasa"><tr><td colspan="8" class="text-center text-muted">Memuat...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="gaGudSubLaporan" style="display:none;">
+            <div class="info-box"><div class="row">
+              <div class="input-group" style="min-width:180px;"><label>Bulan</label><input type="month" id="gaGudReportMonth" onchange="renderGaGudangReport()" /></div>
+              <button type="button" class="btn-secondary btn-sm" style="align-self:flex-end;" onclick="renderGaGudangReport()"><i class="fas fa-sync"></i> Tampilkan</button>
+              <button type="button" class="btn-success btn-sm" style="align-self:flex-end;" onclick="exportGaGudangReport()"><i class="fas fa-file-excel"></i> Export CSV</button>
+            </div></div>
+            <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-arrow-up" style="color:#3B82F6;margin-right:8px;"></i> Pemakaian Barang per Divisi</h4>
+            <div class="dashboard-cards" style="margin-bottom:1rem;">
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaGudRepQty" style="font-size:1.4rem;">0</div><div class="stat-label">Total Qty Keluar</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaGudRepValue" style="font-size:1.2rem; color:#FCD34D;">Rp 0</div><div class="stat-label">Nilai Barang Keluar</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaGudRepJasaCount" style="font-size:1.4rem; color:#93C5FD;">0</div><div class="stat-label">Jumlah Jasa</div></div>
+              <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaGudRepJasaValue" style="font-size:1.2rem; color:#6EE7B7;">Rp 0</div><div class="stat-label">Nilai Jasa</div></div>
+            </div>
+            <div class="service-table-container" style="max-height:400px; margin-bottom:1.5rem;">
+              <table class="service-table">
+                <thead><tr><th>DIVISI</th><th>TOTAL ITEM</th><th>TOTAL QTY</th><th>NILAI (Rp)</th></tr></thead>
+                <tbody id="tableBodyGaGudangReportBarang"><tr><td colspan="4" class="text-center text-muted">Pilih bulan &amp; klik Tampilkan</td></tr></tbody>
+              </table>
+            </div>
+            <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-briefcase" style="color:#3B82F6;margin-right:8px;"></i> Biaya Jasa per Divisi</h4>
+            <div class="service-table-container" style="max-height:400px;">
+              <table class="service-table">
+                <thead><tr><th>DIVISI</th><th>JUMLAH JASA</th><th>TOTAL BIAYA (Rp)</th><th>DETAIL</th></tr></thead>
+                <tbody id="tableBodyGaGudangReportJasa"><tr><td colspan="4" class="text-center text-muted">Pilih bulan &amp; klik Tampilkan</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== GA: VISITOR ========== -->
+        <div id="tabGaVisitor" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-user-check"></i> Visitor Log</h3>
+
+          <div class="info-box">
+            <div class="row">
+              <span><strong style="color:#F59E0B;" id="gaVisitorStatInside">0</strong> <span style="color:#94A3B8;">SEDANG DI KANTOR</span></span>
+              <span><strong style="color:#10B981;" id="gaVisitorStatToday">0</strong> <span style="color:#94A3B8;">TAMU HARI INI</span></span>
+              <button type="button" class="btn-secondary btn-sm" style="margin-left:auto;" onclick="loadVisitors()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-sign-in-alt"></i> Check-in Tamu</h4>
+            <div class="grid-pro">
+              <div class="input-group"><label>Nama Tamu <span style="color:#EF4444;">*</span></label><input type="text" id="gaVisitorName" /></div>
+              <div class="input-group"><label>Instansi / Perusahaan</label><input type="text" id="gaVisitorCompany" /></div>
+              <div class="input-group"><label>No. KTP</label><input type="text" id="gaVisitorKtp" /></div>
+              <div class="input-group"><label>No. HP</label><input type="text" id="gaVisitorPhone" /></div>
+              <div class="input-group"><label>Tujuan Kunjungan <span style="color:#EF4444;">*</span></label><input type="text" id="gaVisitorPurpose" /></div>
+              <div class="input-group"><label>PIC Internal</label><input type="text" id="gaVisitorPic" /></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-primary" onclick="saveVisitor()"><i class="fas fa-sign-in-alt"></i> Check-in</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr><th>NAMA TAMU</th><th>INSTANSI</th><th>NO. HP</th><th>TUJUAN</th><th>PIC</th><th>CHECK-IN</th><th>CHECK-OUT</th><th>DURASI</th><th>STATUS</th><th>AKSI</th></tr>
+              </thead>
+              <tbody id="tableBodyGaVisitors"><tr><td colspan="10" class="text-center text-muted">Memuat data...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========== GA: UTILITY ========== -->
+        <div id="tabGaUtility" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-bolt"></i> Utility &amp; Tagihan Bulanan</h3>
+
+          <div class="dashboard-cards" style="margin-bottom:1rem;">
+            <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaUtilStatListrik" style="font-size:1.2rem; color:#FCD34D;">Rp 0</div><div class="stat-label">Listrik Bulan Ini</div></div>
+            <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaUtilStatAir" style="font-size:1.2rem; color:#93C5FD;">Rp 0</div><div class="stat-label">Air Bulan Ini</div></div>
+            <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaUtilStatInternet" style="font-size:1.2rem; color:#6EE7B7;">Rp 0</div><div class="stat-label">Internet Bulan Ini</div></div>
+            <div class="stat-card" style="padding:0.9rem;"><div class="stat-value" id="gaUtilStatTotal" style="font-size:1.2rem; color:#FCA5A5;">Rp 0</div><div class="stat-label">Total Bulan Ini</div></div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-plus-circle"></i> Input Tagihan Utility</h4>
+            <div class="grid-pro">
+              <div class="input-group"><label>Bulan <span style="color:#EF4444;">*</span></label><input type="month" id="gaUtilMonth" /></div>
+              <div class="input-group"><label>Jenis <span style="color:#EF4444;">*</span></label>
+                <select id="gaUtilType">
+                  <option value="LISTRIK">Listrik</option>
+                  <option value="AIR">Air</option>
+                  <option value="INTERNET">Internet</option>
+                  <option value="TELEPON">Telepon</option>
+                </select>
+              </div>
+              <div class="input-group"><label>Meter Awal</label><input type="number" id="gaUtilMeterStart" value="0" oninput="calcUtilTotal()" /></div>
+              <div class="input-group"><label>Meter Akhir</label><input type="number" id="gaUtilMeterEnd" value="0" oninput="calcUtilTotal()" /></div>
+              <div class="input-group"><label>Pemakaian</label><input type="number" id="gaUtilUsage" readonly /></div>
+              <div class="input-group"><label>Tarif / Unit (Rp)</label><input type="number" id="gaUtilRate" value="0" oninput="calcUtilTotal()" /></div>
+              <div class="input-group"><label>Total Tagihan (Rp)</label><input type="number" id="gaUtilTotal" readonly style="font-weight:bold; color:#6EE7B7;" /></div>
+              <div class="input-group"><label>Status</label>
+                <select id="gaUtilStatus"><option value="UNPAID">Belum Bayar</option><option value="PAID">Sudah Bayar</option></select>
+              </div>
+              <div class="input-group"><label>Tanggal Bayar</label><input type="date" id="gaUtilPaidDate" /></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-primary" onclick="saveUtility()"><i class="fas fa-save"></i> Simpan</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr><th>BULAN</th><th>JENIS</th><th>METER AWAL</th><th>METER AKHIR</th><th>PEMAKAIAN</th><th>TARIF</th><th>TOTAL</th><th>STATUS</th><th>TGL BAYAR</th><th>AKSI</th></tr>
+              </thead>
+              <tbody id="tableBodyGaUtility"><tr><td colspan="10" class="text-center text-muted">Memuat data...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="msgContainer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SLIP GAJI -->
+<div id="slipGajiModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; overflow-y:auto; padding:1.5rem;">
+  <div style="background:#0F172A; border:1px solid #3B82F6; padding:1.5rem; border-radius:16px; width:720px; max-width:95%; max-height:95vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;"><i class="fas fa-file-invoice-dollar"></i> Slip Gaji</h3>
+      <button type="button" class="btn-danger" onclick="closeSlipGajiModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="slipGajiContent" style="background:white; color:#111; padding:1.5rem; border-radius:10px; font-size:0.8rem;"></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:1rem;">
+      <button type="button" class="btn-secondary" onclick="closeSlipGajiModal()">Tutup</button>
+      <button type="button" class="btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print / Save PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: UBAH GAJI -->
+<div id="salaryChangeModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; overflow-y:auto; padding:1.5rem;">
+  <div style="background:#0F172A; border:1px solid #10B981; padding:1.5rem; border-radius:16px; width:640px; max-width:95%;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#10B981; font-size:1rem;"><i class="fas fa-chart-line"></i> Ubah Gaji Karyawan</h3>
+      <button type="button" class="btn-danger" onclick="closeSalaryChangeModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="salChgEmployeeId" />
+    <input type="hidden" id="salChgNik" />
+    <div style="background:rgba(15,23,42,0.7); padding:1rem; border-radius:10px; margin-bottom:1rem; font-size:0.85rem;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div><strong style="color:#94A3B8;">NIK:</strong><br><span id="salChgNikDisplay">-</span></div>
+        <div><strong style="color:#94A3B8;">Nama:</strong><br><span id="salChgNameDisplay">-</span></div>
+        <div><strong style="color:#94A3B8;">Departemen:</strong><br><span id="salChgDeptDisplay">-</span></div>
+        <div><strong style="color:#94A3B8;">Gaji Sekarang:</strong><br><span id="salChgCurrentDisplay" style="color:#FCD34D; font-weight:bold;">-</span></div>
+      </div>
+    </div>
+    <div class="grid-pro">
+      <div class="input-group full-width">
+        <label>Tanggal Berlaku <span style="color:#EF4444;">*</span> <i class="fas fa-info-circle" title="Kenaikan gaji berlaku mulai tanggal ini. Payroll bulan sebelumnya tidak terpengaruh." style="color:#3B82F6;"></i></label>
+        <input type="date" id="salChgEffectiveDate" />
+      </div>
+      <div class="input-group"><label>Gaji Pokok Baru (Rp) <span style="color:#EF4444;">*</span></label><input type="number" id="salChgBasicSalary" value="0" min="0" oninput="recalcSalChgTotal()" /></div>
+      <div class="input-group"><label>Tunj. Transport (Rp)</label><input type="number" id="salChgAllowTransport" value="0" min="0" oninput="recalcSalChgTotal()" /></div>
+      <div class="input-group"><label>Tunj. Makan (Rp)</label><input type="number" id="salChgAllowMeal" value="0" min="0" oninput="recalcSalChgTotal()" /></div>
+      <div class="input-group"><label>Tunj. Jabatan (Rp)</label><input type="number" id="salChgAllowPosition" value="0" min="0" oninput="recalcSalChgTotal()" /></div>
+      <div class="input-group"><label>Total Gaji Baru (Rp)</label><input type="number" id="salChgTotalPreview" readonly style="font-weight:bold; color:#6EE7B7;" /></div>
+      <div class="input-group"><label>Selisih vs Sekarang (Rp)</label><input type="text" id="salChgDeltaPreview" readonly style="font-weight:bold;" /></div>
+      <div class="input-group full-width"><label>Alasan Kenaikan <span style="color:#EF4444;">*</span></label><textarea id="salChgReason" rows="2" placeholder="Contoh: Kenaikan gaji tahunan 2025, promosi, penambahan tanggungan..."></textarea></div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:1rem;">
+      <button type="button" class="btn-secondary" onclick="closeSalaryChangeModal()"><i class="fas fa-times"></i> Batal</button>
+      <button type="button" class="btn-success" onclick="submitSalaryChange()"><i class="fas fa-save"></i> Simpan Perubahan Gaji</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LOG PENGIRIMAN EMAIL SLIP -->
+<div id="payslipLogModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; overflow-y:auto; padding:1.5rem;">
+  <div style="background:#0F172A; border:1px solid #3B82F6; padding:1.5rem; border-radius:16px; width:800px; max-width:95%; max-height:90vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;"><i class="fas fa-envelope-open-text"></i> Log Pengiriman Slip Email</h3>
+      <button type="button" class="btn-danger" onclick="closePayslipLogModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="payslipLogContent" style="font-size:0.85rem;"></div>
+  </div>
+</div>
+
+<!-- MODAL: DETAIL REQUEST PEMBELIAN -->
+<div id="gaPRDetailModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; overflow-y:auto; padding:1.5rem;">
+  <div style="background:#0F172A; border:1px solid #3B82F6; padding:1.5rem; border-radius:16px; width:640px; max-width:95%; max-height:90vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;"><i class="fas fa-file-invoice"></i> Detail Request</h3>
+      <button type="button" class="btn-danger" onclick="closeGaPRDetailModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="gaPRDetailContent" style="font-size:0.85rem;"></div>
+  </div>
+</div>
+
+<!-- MODAL: SERAH TERIMA JASA -->
+<div id="gaJasaDelivModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center; overflow-y:auto; padding:1.5rem;">
+  <div style="background:#0F172A; border:1px solid #3B82F6; padding:1.5rem; border-radius:16px; width:600px; max-width:95%;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#3B82F6; font-size:1rem;"><i class="fas fa-briefcase"></i> Serah Terima Jasa — <span id="gaJasaReqNo">-</span></h3>
+      <button type="button" class="btn-danger" onclick="closeGaJasaDelivModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="gaJasaRequestId" />
+    <div style="background:rgba(15,23,42,0.7); padding:1rem; border-radius:10px; margin-bottom:1rem; font-size:0.82rem;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div><strong style="color:#94A3B8;">Penerima:</strong><br><span id="gaJasaRecipient">-</span></div>
+        <div><strong style="color:#94A3B8;">Divisi:</strong><br><span id="gaJasaDivision">-</span></div>
+        <div style="grid-column:1/-1;"><strong style="color:#94A3B8;">Nama Jasa:</strong><br><span id="gaJasaName">-</span></div>
+      </div>
+    </div>
+    <div class="grid-pro">
+      <div class="input-group full-width"><label>Nominal Biaya Jasa (Rp) <span style="color:#EF4444;">*</span></label><input type="number" id="gaJasaAmount" value="0" min="0" /></div>
+      <div class="input-group full-width"><label>Vendor / Penyedia Jasa</label><input type="text" id="gaJasaVendor" /></div>
+      <div class="input-group full-width"><label>Catatan</label><textarea id="gaJasaNotes" rows="2"></textarea></div>
+      <div class="input-group full-width"><label>Petugas GA yang Menyerahkan <span style="color:#EF4444;">*</span></label><input type="text" id="gaJasaDeliveredBy" /></div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:1rem;">
+      <button type="button" class="btn-secondary" style="background:#DC2626; border-color:#EF4444; color:white;" onclick="closeGaJasaDelivModal()"><i class="fas fa-times"></i> Batal</button>
+      <button type="button" class="btn-success" style="background:#059669; border-color:#10B981; color:white;" onclick="submitGaJasaDelivery()"><i class="fas fa-check"></i> Serahkan</button>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Memuat Data...</div>
+
+<!-- ============================================================ -->
+<!-- SCRIPT INLINE (navigasi & sub-tab toggle)                    -->
+<!-- ============================================================ -->
+<script>
+  function confirmExit() {
+    if (confirm('Keluar dari HR & GA Center dan kembali ke Menu Utama?')) {
+      window.location.href = 'index.html';
+    }
+  }
+  window.confirmExit = confirmExit;
+
+  function switchAttMode(mode) {
+    const isXls = (mode === 'xls');
+    document.getElementById('attModeXls').classList.toggle('active', isXls);
+    document.getElementById('attModeCsv').classList.toggle('active', !isXls);
+    document.getElementById('btnAttModeXls').classList.toggle('active', isXls);
+    document.getElementById('btnAttModeCsv').classList.toggle('active', !isXls);
+  }
+  window.switchAttMode = switchAttMode;
+
+  // 🔧 NEW: Sync hidden attReportMonth dari field "Sampai Tanggal"
+  function onAttReportRangeChange() {
+    const fromEl = document.getElementById('attReportDateFrom');
+    const toEl   = document.getElementById('attReportDateTo');
+    const mEl    = document.getElementById('attReportMonth');
+    if (!fromEl || !toEl || !mEl) return;
+
+    // Validasi: from <= to
+    if (fromEl.value && toEl.value && fromEl.value > toEl.value) {
+      toEl.value = fromEl.value;
+    }
+    if (toEl.value) {
+      mEl.value = toEl.value.slice(0, 7); // YYYY-MM
+    }
+  }
+  window.onAttReportRangeChange = onAttReportRangeChange;
+
+  // 🔧 NEW: Auto-init default tanggal 26 bulan lalu → 25 bulan ini
+  function initAttReportDates() {
+    const fromEl = document.getElementById('attReportDateFrom');
+    const toEl   = document.getElementById('attReportDateTo');
+    if (!fromEl || !toEl) return;
+    if (fromEl.value && toEl.value) return; // sudah ada isi
+
+    const t = new Date();
+    const y = t.getFullYear(), m = t.getMonth() + 1;
+    let sy = y, sm = m - 1;
+    if (sm < 1) { sm = 12; sy--; }
+
+    // Default: 26 bulan lalu → 25 bulan ini
+    if (!fromEl.value) fromEl.value = `${sy}-${String(sm).padStart(2,'0')}-26`;
+    if (!toEl.value)   toEl.value   = `${y}-${String(m).padStart(2,'0')}-25`;
+    onAttReportRangeChange();
+  }
+  window.initAttReportDates = initAttReportDates;
+
+  // Toggle sub-tab Absensi (Rekap vs Laporan Bulanan)
+  function switchAttSub(sub) {
+    const isRekap = (sub === 'rekap');
+    document.getElementById('attSubRekap').style.display = isRekap ? 'block' : 'none';
+    document.getElementById('attSubReport').style.display = isRekap ? 'none' : 'block';
+    document.getElementById('btnAttRekap').classList.toggle('active', isRekap);
+    document.getElementById('btnAttReport').classList.toggle('active', !isRekap);
+
+    // Auto init range tanggal saat pertama kali dibuka
+    if (!isRekap) {
+      initAttReportDates();
+      if (typeof window.renderMonthlyAttendanceReport === 'function') {
+        window.renderMonthlyAttendanceReport();
+      }
+    }
+  }
+  window.switchAttSub = switchAttSub;
+
+  // Checkbox visual feedback saat dicentang
+  function onLeaveDocChange() {
+    const cb = document.getElementById('leaveHasDocument');
+    const lbl = document.getElementById('leaveDocLabel');
+    if (cb && lbl) lbl.classList.toggle('checked', cb.checked);
+  }
+  window.onLeaveDocChange = onLeaveDocChange;
+</script>
+
+<script src="hr_ga.js"></script>
+</body>
+</html>

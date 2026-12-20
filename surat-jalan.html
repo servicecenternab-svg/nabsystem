@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>Surat Jalan & Order Fulfillment · NAB ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120, #0F172A);
+      color: #E9EDF2;
+      padding: 1.5rem;
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dashboard-container { max-width: 1600px; margin: 0 auto; }
+
+    /* HEADER */
+    .header-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+      padding-bottom: 1rem;
+    }
+    .brand-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .brand-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .custom-logo { height: 45px; width: auto; object-fit: contain; flex-shrink: 0; }
+    .brand-name {
+      font-size: 1.5rem; font-weight: 800; color: #3B82F6;
+      letter-spacing: 1.5px; text-transform: uppercase; line-height: 1.1;
+    }
+    .brand-title {
+      font-size: 2rem; font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, #94A3B8);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      line-height: 1.2;
+    }
+    .header-actions { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+    .badge-status {
+      background: rgba(16, 185, 129, 0.12);
+      padding: 6px 16px; border-radius: 40px; font-size: .8rem;
+      border: 1px solid rgba(16, 185, 129, 0.3); color: #6EE7B7;
+      display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+
+    /* CARD */
+    .card-elegant {
+      background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(2px);
+      border-radius: 24px; border: 1px solid rgba(51, 65, 85, 0.5);
+      box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5); overflow: hidden; margin-bottom: 1.5rem;
+    }
+    .form-header {
+      background: rgba(15, 23, 42, 0.7); padding: 1rem 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .form-header-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .form-header i { font-size: 1.5rem; color: #10B981; flex-shrink: 0; }
+    .form-header h3 { font-weight: 600; font-size: 1.2rem; }
+    .form-body { padding: 1.5rem; }
+
+    /* FORM & GRID */
+    .grid-pro {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .input-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .input-group label {
+      font-size: .7rem; font-weight: 600; text-transform: uppercase;
+      color: #9CA3AF; display: flex; align-items: center; gap: 6px;
+    }
+    .input-group label i { font-size: .7rem; color: #10B981; }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; background: #020617CC;
+      border: 1px solid #1E293B; color: #F1F5F9; border-radius: 12px;
+      font-family: 'Inter', sans-serif; font-size: .85rem;
+      transition: all .2s; outline: none; min-height: 42px;
+    }
+    input[readonly] { background: #090D16; color: #93C5FD; cursor: default; }
+    input:focus, select:focus, textarea:focus {
+      border-color: #10B981;
+      box-shadow: 0 0 0 3px rgba(16,185,129,0.2);
+    }
+    .full-width { grid-column: 1 / -1; }
+
+    /* BUTTONS */
+    .btn-secondary {
+      background: rgba(37,99,235,0.2); border: 1px solid #3B82F6;
+      padding: 8px 16px; border-radius: 30px; font-weight: 600;
+      font-size: .85rem; color: #93C5FD; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; transition: .2s; font-family: inherit; min-height: 40px;
+    }
+    .btn-secondary:hover { background: rgba(37,99,235,0.4); color: white; }
+    .btn-success {
+      background: #059669; border: 1px solid #10B981; color: white;
+      padding: 8px 16px; border-radius: 30px; font-weight: 600;
+      font-size: .85rem; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; gap: 8px;
+      transition: .2s; font-family: inherit; min-height: 40px;
+    }
+    .btn-success:hover { background: #047857; }
+    .btn-danger {
+      background: #dc2626; color: white; border: none;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-size: 0.75rem; font-family: inherit; min-height: 32px;
+    }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 5px 11px; font-size: 0.72rem; min-height: 32px; }
+
+    /* TABLES */
+    .service-table-container {
+      background: #0F172A; border-radius: 16px; border: 1px solid #1E293B;
+      margin-top: 0.5rem; overflow-x: auto; overflow-y: auto;
+      max-height: 520px; -webkit-overflow-scrolling: touch;
+    }
+    .service-table { width: 100%; border-collapse: collapse; font-size: .75rem; white-space: nowrap; }
+    .service-table thead th {
+      position: sticky; top: 0; z-index: 10; background: #065F46; color: #6EE7B7;
+      text-align: left; padding: 10px 8px; font-weight: 600;
+      border-bottom: 2px solid #1E293B;
+    }
+    .service-table td { padding: 8px; border-bottom: 1px solid #1E293B; }
+    .service-table tbody tr:hover { background: rgba(16,185,129,0.1); }
+    .text-center { text-align: center; }
+    .text-muted { color: #6b7280; }
+
+    /* INFO BOX */
+    .info-box {
+      background: rgba(15,23,42,0.7); border: 1px solid rgba(16,185,129,0.35);
+      padding: 0.9rem 1.15rem; border-radius: 12px; margin-bottom: 1rem;
+      font-size: 0.82rem; color: #A7F3D0; display: flex; align-items: flex-start;
+      gap: 12px; line-height: 1.5;
+    }
+    .info-box i { font-size: 1.1rem; flex-shrink: 0; margin-top: 2px; }
+
+    /* MODAL */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      z-index: 9998; display: none; align-items: center; justify-content: center;
+      padding: 1rem; overflow-y: auto;
+    }
+    .modal-bg.show { display: flex; }
+    .modal-box {
+      background: #0F172A; border: 1px solid #10B981; padding: 1.5rem;
+      border-radius: 16px; width: 100%; max-width: 800px; max-height: 92vh; overflow-y: auto;
+    }
+    .modal-box h3 {
+      color: #10B981; font-size: 1.05rem; margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    /* PRINT LAYOUT STYLES */
+    @media print {
+      body { background: white !important; color: black !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      .card-elegant { border: none !important; box-shadow: none !important; background: white !important; }
+      .service-table th { background: #eee !important; color: black !important; }
+      .service-table td { color: black !important; border-color: #ccc !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <!-- HEADER -->
+  <header class="header-section no-print">
+    <div class="brand-block">
+      <div class="brand-row">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" onerror="this.style.display='none'" />
+        <span class="brand-name">NAB ERP SYSTEM</span>
+      </div>
+      <h1 class="brand-title">Surat Jalan & Order Fulfillment</h1>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" onclick="location.href='finance.html'">
+        <i class="fas fa-arrow-left"></i> Kembali ke Finance Center
+      </button>
+      <div class="badge-status"><i class="fas fa-truck"></i> Warehouse & Fulfillment</div>
+    </div>
+  </header>
+
+  <!-- FORM PEMBUATAN SURAT JALAN -->
+  <div class="card-elegant">
+    <div class="form-header no-print">
+      <div class="form-header-title">
+        <i class="fas fa-truck-loading"></i>
+        <h3>Form Pembuatan Surat Jalan Baru (Delivery Order)</h3>
+      </div>
+      <button type="button" class="btn-success btn-sm" onclick="openCreateModal()">
+        <i class="fas fa-plus"></i> Buat Surat Jalan Baru
+      </button>
+    </div>
+
+    <div class="form-body">
+      <div class="info-box no-print">
+        <i class="fas fa-info-circle"></i>
+        <div>
+          <strong>Informasi Operasional:</strong> Modul ini terintegrasi dengan inventory gudang PT Nusantara Alkesindo Berdikari untuk pengiriman **peralatan medis** (*medical device*) ke Rumah Sakit, Klinik, atau Distributor. Setiap pengiriman wajib mencantumkan nomor seri unit untuk ketumpatan QC & Service.
+        </div>
+      </div>
+
+      <!-- FILTER & SEARCH BAR -->
+      <div class="filter-bar no-print" style="display:flex; gap:12px; align-items:end; flex-wrap:wrap; margin-bottom:1rem; background:rgba(15,23,42,0.7); padding:1rem; border-radius:12px; border:1px solid rgba(59,130,246,0.3);">
+        <div class="input-group" style="flex:1; min-width:240px;">
+          <label><i class="fas fa-search"></i> Cari Surat Jalan / Pelanggan / No. DO</label>
+          <input type="text" id="searchSJ" placeholder="No. DO / Nama Rumah Sakit..." oninput="renderSuratJalanList()" />
+        </div>
+        <div class="input-group" style="width:200px;">
+          <label><i class="fas fa-filter"></i> Status Pengiriman</label>
+          <select id="filterStatus" onchange="renderSuratJalanList()">
+            <option value="">-- Semua Status --</option>
+            <option value="DRAFT">Draft</option>
+            <option value="DIKIRIM">Dalam Pengiriman</option>
+            <option value="DITERIMA">Selesai (Diterima)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TABEL DAFTAR SURAT JALAN -->
+      <div class="service-table-container">
+        <table class="service-table">
+          <thead>
+            <tr>
+              <th>NO. SURAT JALAN</th>
+              <th>TGL KIRIM</th>
+              <th>NO. SO / PO</th>
+              <th>PELANGGAN (RUMAH SAKIT / KLINIK)</th>
+              <th>KURIR / EKSPEDISI</th>
+              <th>DRIVER & NO. KENDARAAN</th>
+              <th>STATUS</th>
+              <th class="no-print">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="tableBodySJ">
+            <tr><td colspan="8" class="text-center text-muted">Memuat data Surat Jalan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL BUAT / EDIT SURAT JALAN ================= -->
+<div class="modal-bg" id="sjModal">
+  <div class="modal-box" style="max-width:900px;">
+    <h3><i class="fas fa-file-invoice"></i> Form Surat Jalan (Delivery Order) — PT Nusantara Alkesindo Berdikari</h3>
+    <input type="hidden" id="sjId" />
+    <form id="sjForm" onsubmit="event.preventDefault(); saveSuratJalan();">
+      <div class="grid-pro" style="margin-bottom:1rem;">
+        <div class="input-group">
+          <label>No. Surat Jalan (DO) *</label>
+          <input type="text" id="sjNo" placeholder="SJ/NAB/2026/001" required />
+        </div>
+        <div class="input-group">
+          <label>Tanggal Kirim *</label>
+          <input type="date" id="sjDate" required />
+        </div>
+        <div class="input-group">
+          <label>No. SO / PO Pelanggan *</label>
+          <input type="text" id="sjSoPo" placeholder="SO-2026-XXXX" required />
+        </div>
+        <div class="input-group full-width">
+          <label>Nama Pelanggan (Rumah Sakit / Klinik / Distributor) *</label>
+          <input type="text" id="sjCustomer" placeholder="RSUD / Klinik Utama..." required />
+        </div>

@@ -1,0 +1,1190 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>Inventory Center Â· NAB ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120, #0F172A);
+      color: #E9EDF2;
+      padding: 1.5rem;
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dashboard-container { max-width: 1550px; margin: 0 auto; }
+    /* ... (CSS asli dipertahankan â€” tidak diubah) ... */
+    /* ---------- AWAL CSS ASLI ---------- */
+    .header-section { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(59,130,246,0.25); padding-bottom: 1rem; }
+    .brand-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .brand-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .custom-logo { height: 45px; width: auto; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); flex-shrink: 0; }
+    .brand-name { font-size: 1.5rem; font-weight: 800; color: #3B82F6; letter-spacing: 1.5px; text-transform: uppercase; line-height: 1.1; }
+    .brand-title { font-size: 2rem; margin: 0; line-height: 1.2; font-weight: 700; background: linear-gradient(135deg,#FFFFFF,#94A3B8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .header-actions { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+    .badge-status { background: rgba(6,182,212,0.12); padding: 6px 16px; border-radius: 40px; font-size: .8rem; border: 1px solid rgba(6,182,212,0.3); color: #A5F3FC; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .user-profile-widget { display: flex; align-items: center; gap: 10px; background: rgba(30,41,59,0.85); padding: 6px 18px 6px 8px; border-radius: 40px; border: 1px solid rgba(59,130,246,0.4); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .user-profile-widget .avatar-circle { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#3B82F6,#06B6D4); display: flex; align-items: center; justify-content: center; font-weight: 700; color: #FFF; font-size: 0.9rem; flex-shrink: 0; }
+    .user-profile-widget .user-info { display: flex; flex-direction: column; text-align: left; }
+    .user-profile-widget .user-name { font-size: 0.85rem; font-weight: 700; color: #F8FAFC; line-height: 1.2; }
+    .user-profile-widget .user-role { font-size: 0.68rem; color: #A5F3FC; text-transform: uppercase; font-weight: 600; letter-spacing: 0.3px; line-height: 1.2; margin-top: 2px; }
+    .main-layout { display: grid; grid-template-columns: 260px 1fr; gap: 1.5rem; align-items: start; }
+    .sidebar-tabs { background: rgba(17,24,39,0.85); backdrop-filter: blur(2px); border-radius: 24px; border: 1px solid rgba(51,65,85,0.5); padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; box-shadow: 0 15px 30px -10px rgba(0,0,0,0.5); }
+    .tab-item { padding: 0.85rem 1rem; font-weight: 600; font-size: .9rem; color: #94A3B8; cursor: pointer; border-radius: 12px; transition: all .2s; display: flex; align-items: center; gap: 12px; background: transparent; border: none; width: 100%; text-align: left; position: relative; font-family: inherit; }
+    .tab-item i { font-size: 1.1rem; color: #64748B; width: 20px; text-align: center; }
+    .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
+    .tab-item.active { color: #FFFFFF; background: linear-gradient(135deg,#2563EB,#1D4ED8); box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+    .tab-item.active i { color: #FFFFFF; }
+    .tab-item.btn-exit { background: rgba(220,38,38,0.12); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.35); margin-top: 0.5rem; }
+    .tab-item.btn-exit i { color: #EF4444; }
+    .tab-item.btn-exit:hover { background: rgba(220,38,38,0.28); color: #FFFFFF; border-color: #EF4444; }
+    .tab-item.btn-exit:hover i { color: #FFFFFF; }
+    .sidebar-divider { height: 1px; background: linear-gradient(90deg,transparent,rgba(239,68,68,0.35),transparent); margin: 0.65rem 0.25rem 0.15rem 0.25rem; }
+    .tab-item .notif-badge { margin-left: auto; background: linear-gradient(135deg,#EF4444,#DC2626); color: #FFF; font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 20px; min-width: 22px; text-align: center; box-shadow: 0 2px 6px rgba(239,68,68,0.4); animation: pulseBadge 2s infinite; }
+    .tab-item.active .notif-badge { background: #FFF; color: #DC2626; box-shadow: 0 2px 6px rgba(255,255,255,0.3); animation: none; }
+    @keyframes pulseBadge { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    .card-elegant { background: rgba(17,24,39,0.85); backdrop-filter: blur(2px); border-radius: 24px; border: 1px solid rgba(51,65,85,0.5); box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5); overflow: hidden; }
+    .form-header { background: rgba(15,23,42,0.7); padding: 1rem 1.5rem; border-bottom: 1px solid rgba(59,130,246,0.3); display: flex; align-items: center; gap: 12px; }
+    .form-header i { font-size: 1.5rem; color: #3B82F6; }
+    .form-header h3 { font-weight: 600; font-size: 1.2rem; }
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeIn { from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+    .form-body { padding: 1.5rem; }
+    .grid-pro { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 1rem; }
+    .input-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .input-group label { font-size: .7rem; font-weight: 600; text-transform: uppercase; color: #9CA3AF; display: flex; align-items: center; gap: 6px; }
+    .input-group label i { font-size: .7rem; color: #3B82F6; }
+    input, textarea, select { width: 100%; padding: 10px 12px; background: #020617CC; border: 1px solid #1E293B; color: #F1F5F9; border-radius: 12px; font-family: 'Inter',sans-serif; font-size: .85rem; transition: all .2s; outline: none; min-height: 42px; }
+    input:disabled, textarea:disabled, select:disabled { background: #090D16; border-color: #0F172A; color: #475569; cursor: not-allowed; }
+    input[readonly] { background: #090D16; border-color: #0F172A; color: #93C5FD; cursor: default; }
+    textarea { resize: vertical; min-height: 50px; }
+    input:focus, select:focus, textarea:focus { border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); background: #0F172A; }
+    .full-width { grid-column: 1 / -1; }
+    .btn-secondary { background: rgba(37,99,235,0.2); border: 1px solid #3B82F6; padding: 8px 16px; border-radius: 30px; font-weight: 600; font-size: .85rem; color: #93C5FD; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: .2s; font-family: inherit; min-height: 40px; }
+    .btn-secondary:hover { background: rgba(37,99,235,0.4); color: white; }
+    .btn-danger { background: #dc2626; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.75rem; font-family: inherit; min-height: 32px; }
+    .btn-danger:hover { background: #b91c1c; }
+    .service-table-container { background: #0F172A; border-radius: 16px; border: 1px solid #1E293B; margin-top: 0.5rem; overflow-x: auto; overflow-y: auto; max-height: 380px; -webkit-overflow-scrolling: touch; }
+    .service-table { width: 100%; border-collapse: collapse; font-size: .75rem; white-space: nowrap; }
+    .service-table thead th { position: sticky; top: 0; z-index: 10; background: #1E3A8A; color: #93C5FD; text-align: left; padding: 10px 8px; font-weight: 600; border-bottom: 2px solid #1E293B; }
+    .service-table td { padding: 8px; border-bottom: 1px solid #1E293B; }
+    .service-table tbody tr:hover { background: rgba(59,130,246,0.15); }
+    .text-center { text-align: center; }
+    .text-muted { color: #6b7280; }
+    .dashboard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: rgba(15,23,42,0.7); border-radius: 18px; padding: 1.2rem; border: 1px solid rgba(59,130,246,0.3); }
+    .stat-icon { font-size: 1.5rem; color: #3B82F6; margin-bottom: .4rem; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: white; }
+    .stat-label { font-size: .7rem; text-transform: uppercase; color: #9CA3AF; letter-spacing: 1px; }
+    #loadingOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 9999; color: white; font-size: 1.2rem; backdrop-filter: blur(4px); gap: 14px; }
+    #loadingOverlay i { font-size: 2.5rem; color: #3B82F6; }
+    .divider-light { height: 1px; background: radial-gradient(circle,#334155,transparent); margin: 1rem 0; }
+    .action-buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .msg-success { background: rgba(16,185,129,0.2); border: 1px solid #10B981; color: #6EE7B7; padding: 10px; border-radius: 8px; margin-top: 10px; }
+    .msg-error { background: rgba(239,68,68,0.2); border: 1px solid #EF4444; color: #FCA5A5; padding: 10px; border-radius: 8px; margin-top: 10px; }
+    .pjt-subtab { background: rgba(30,41,59,0.6); border: 1px solid rgba(51,65,85,0.6); color: #94A3B8; }
+    .pjt-subtab:hover { color: #E2E8F0; background: rgba(59,130,246,0.15); border-color: #3B82F6; }
+    .pjt-subtab.active { background: linear-gradient(135deg,#2563EB,#1D4ED8); border-color: #60A5FA; color: white; box-shadow: 0 4px 12px rgba(37,99,235,0.35); }
+    .prod-subpanel { animation: fadeIn .25s ease; }
+    .form-box-blue { background: rgba(15,23,42,0.7); border: 1px solid rgba(59,130,246,0.3); padding: 1.2rem; border-radius: 14px; margin-bottom: 1.5rem; }
+    .form-box-blue.compact { padding: 0.8rem 1rem; }
+    .form-box-blue h4 { font-size: 0.9rem; color: #93C5FD; margin-bottom: 1rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .form-box-blue h4 i { color: #93C5FD; }
+    .panel-heading { font-size:1.1rem; font-weight:600; color:#E9EDF2; margin-bottom:1rem; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .panel-heading i { color:#3B82F6; }
+    .panel-heading small { font-size:0.7rem; color:#64748B; margin-left:8px; font-weight: normal; }
+    .pr-status-chip { padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.2px; display: inline-flex; align-items: center; gap: 5px; }
+    .pr-status-SUBMITTED { background: rgba(245,158,11,0.15); color: #FCD34D; border: 1px solid rgba(245,158,11,0.4); }
+    .pr-status-APPROVED  { background: rgba(16,185,129,0.15); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); }
+    .pr-status-REJECTED  { background: rgba(239,68,68,0.15); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.4); }
+    .pr-status-REVISI    { background: rgba(217,119,6,0.15); color: #FBBF24; border: 1px solid rgba(217,119,6,0.4); }
+    .service-table input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #3B82F6; }
+    #readOnlyBanner { background: linear-gradient(135deg,rgba(245,158,11,0.15),rgba(217,119,6,0.08)); border: 1px solid rgba(245,158,11,0.45); border-radius: 14px; padding: 12px 20px; margin-bottom: 1rem; color: #FCD34D; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 14px; }
+    #readOnlyToastBox { position: fixed; top: 24px; right: 24px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+    .readonly-toast { background: rgba(30,41,59,0.95); border: 1px solid #F59E0B; border-left: 4px solid #F59E0B; color: #FCD34D; padding: 14px 20px; border-radius: 12px; display: flex; align-items: center; gap: 12px; font-size: 0.88rem; font-weight: 600; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); min-width: 300px; max-width: 440px; }
+    @media (max-width: 1024px) {
+      body { padding: 1rem; }
+      .main-layout { grid-template-columns: 1fr; gap: 1rem; }
+      .sidebar-tabs { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 0.55rem; gap: 0.4rem; border-radius: 16px; position: sticky; top: 0; z-index: 50; }
+      .tab-item { width: auto; flex-shrink: 0; white-space: nowrap; padding: 0.55rem 0.9rem; font-size: 0.78rem; border-radius: 30px; gap: 6px; }
+      .tab-item i { font-size: 0.85rem; width: auto; }
+      .tab-item.btn-exit { margin-top: 0; margin-left: 0; }
+      .form-body { padding: 1rem; }
+    }
+    @media (max-width: 768px) {
+      body { padding: 1rem 0.75rem; }
+      .header-section { flex-direction: column; align-items: stretch; gap: 12px; }
+      .brand-block { align-items: center; text-align: center; }
+      .brand-row { justify-content: center; gap: 10px; flex-wrap: wrap; }
+      .custom-logo { height: 34px; }
+      .brand-name { font-size: 0.95rem; letter-spacing: 0.5px; }
+      .brand-title { font-size: 1.2rem; }
+      .header-actions { justify-content: center; gap: 8px; }
+      .card-elegant { border-radius: 16px; }
+      .form-body { padding: 0.85rem; }
+      .grid-pro { grid-template-columns: 1fr; gap: 0.7rem; }
+      input, select, textarea { font-size: 16px !important; min-height: 46px; }
+      .action-buttons .btn-secondary, .action-buttons .btn-danger { flex: 1 1 100%; justify-content: center; min-height: 46px; }
+      .dashboard-cards { grid-template-columns: repeat(2,1fr); gap: 0.55rem; }
+      .stat-value { font-size: 1.15rem; }
+      .stat-label { font-size: 0.6rem; }
+      .service-table-container { border-radius: 12px; max-height: 400px; }
+      .service-table { font-size: 0.7rem; }
+      .service-table thead th { padding: 7px 5px; font-size: 0.65rem; }
+      .service-table td { padding: 6px 5px; font-size: 0.68rem; }
+      div[id$="Modal"] { padding: 0.75rem !important; align-items: flex-start !important; }
+      div[id$="Modal"] > div { padding: 1rem !important; border-radius: 14px !important; max-width: 100% !important; width: 100% !important; max-height: 95vh !important; }
+    }
+    /* ---------- AKHIR CSS ASLI ---------- */
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <header class="header-section">
+    <div class="brand-block">
+      <div class="brand-row">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" />
+        <span class="brand-name">NAB ERP SYSTEM</span>
+      </div>
+      <h1 class="brand-title">Warehouse Management Center</h1>
+    </div>
+    <div class="header-actions">
+      <div class="user-profile-widget">
+        <div class="avatar-circle" id="userAvatar">-</div>
+        <div class="user-info">
+          <span class="user-name" id="userNameDisplay">MEMUAT...</span>
+          <span class="user-role" id="userRoleDisplay">-</span>
+        </div>
+      </div>
+      <div class="badge-status"><i class="fas fa-database"></i> Cloud Database</div>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <div class="sidebar-tabs" id="tabHeaders">
+      <button class="tab-item active" data-tab="tabDashboard"><i class="fas fa-chart-line"></i> Dashboard & Filter</button>
+      <button class="tab-item" data-tab="tabProduction"><i class="fas fa-industry"></i> Production</button>
+      <button class="tab-item" data-tab="tabRequestPJT"><i class="fas fa-file-invoice-dollar"></i> Purchase Order</button>
+      <button class="tab-item" data-tab="tabDemoRnd"><i class="fas fa-cubes"></i> Demo &amp; RND</button>
+      <button class="tab-item" data-tab="tabPeminjaman">
+        <i class="fas fa-clipboard-list"></i> Peminjaman Unit
+        <span class="notif-badge" id="sidebarLoanBadge" style="display:none;">0</span>
+      </button>
+      <button class="tab-item" data-tab="tabInventory"><i class="fas fa-warehouse"></i> Inventory</button>
+      <button class="tab-item" data-tab="tabTotalStok"><i class="fas fa-boxes"></i> Master Stok Item</button>
+      <button class="tab-item" data-tab="tabStockOpname"><i class="fas fa-clipboard-check"></i> Stock Opname</button>
+      <button class="tab-item" data-tab="tabPengajuanPR">
+        <i class="fas fa-file-invoice"></i> Pengajuan Pembelian
+        <span class="notif-badge" id="sidebarPrBadge" style="display:none;">0</span>
+      </button>
+      <div class="sidebar-divider"></div>
+      <button type="button" class="tab-item btn-exit" onclick="confirmExit()">
+        <i class="fas fa-sign-out-alt"></i> Keluar ke Menu Utama
+      </button>
+    </div>
+
+    <div class="card-elegant">
+      <div class="form-header">
+        <i class="fas fa-cubes"></i>
+        <h3>Gudang &amp; Control Material</h3>
+      </div>
+
+      <div class="form-body">
+
+        <!-- ============ 1. DASHBOARD ============ -->
+        <div id="tabDashboard" class="tab-panel active-panel">
+          <div class="dashboard-cards">
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-arrow-circle-down"></i></div><div class="stat-value" id="totalTransIn">0</div><div class="stat-label">Transaksi Masuk</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-arrow-circle-up"></i></div><div class="stat-value" id="totalTransOut">0</div><div class="stat-label">Transaksi Keluar</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-cubes"></i></div><div class="stat-value" id="totalUniqueItems">0</div><div class="stat-label">Total Jenis Item</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-exclamation-triangle" style="color:#EF4444;"></i></div><div class="stat-value" id="totalWarningStock">0</div><div class="stat-label">Stok Reorder / Habis</div></div>
+          </div>
+          <div class="form-box-blue">
+            <h4><i class="fas fa-filter"></i> Filter Data Stok</h4>
+            <div class="grid-pro">
+              <div class="input-group"><label><i class="fas fa-building"></i> Filter Manufacture</label><select id="filterDashboardManuf" onchange="applyDashboardFilter()"><option value="">-- Semua Manufacture --</option></select></div>
+              <div class="input-group"><label><i class="fas fa-layer-group"></i> Filter Product Category</label><select id="filterDashboardCategory" onchange="applyDashboardFilter()"><option value="">-- Semua Category --</option></select></div>
+              <div class="input-group"><label><i class="fas fa-cube"></i> Filter Product</label><select id="filterDashboardProduct" onchange="onDashboardProductChange()"><option value="">-- Semua Product --</option></select></div>
+              <div class="input-group"><label><i class="fas fa-tag"></i> Filter Type</label><select id="filterDashboardType" onchange="applyDashboardFilter()"><option value="">-- Semua Type --</option></select></div>
+            </div>
+          </div>
+          <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-table" style="color:#3B82F6;margin-right:8px;"></i> Hasil Filter Stok &amp; Total Qty</h4>
+          <div class="service-table-container" style="max-height: 250px; margin-bottom: 1.5rem;">
+            <table class="service-table">
+              <thead><tr><th>ITEM CODE</th><th>ITEM NAME</th><th>MANUFACTURER</th><th>CATEGORY</th><th>UNIT</th><th>TOTAL QTY STOK</th></tr></thead>
+              <tbody id="tableBodyDashboardFilter"><tr><td colspan="6" class="text-center text-muted">Silakan pilih filter atau muat data</td></tr></tbody>
+            </table>
+          </div>
+          <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-calendar-times" style="color:#3B82F6;margin-right:8px;"></i> Monitoring Barang Expired</h4>
+          <div class="service-table-container" style="max-height: 250px;">
+            <table class="service-table">
+              <thead><tr><th>ID TRANS</th><th>ITEM CODE</th><th>ITEM NAME</th><th>MANUFACTURER</th><th>EXPIRED DATE</th><th>QTY</th><th>LOKASI GUDANG</th><th>RAK</th></tr></thead>
+              <tbody id="tableBodyExpired"><tr><td colspan="8" class="text-center text-muted">Tidak ada data</td></tr></tbody>
+            </table>
+          </div>
+          <div class="divider-light"></div>
+          <button class="btn-secondary" onclick="loadAllInventoryData()"><i class="fas fa-sync"></i> Synchronize All Data</button>
+        </div>
+
+        <!-- ============ 2. PRODUCTION ============ -->
+        <div id="tabProduction" class="tab-panel">
+          <h3 class="panel-heading">
+            <i class="fas fa-industry"></i> Production Integration Center
+            <small>(Terintegrasi dengan modul Production)</small>
+          </h3>
+          <div style="display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; border-bottom:1px solid rgba(59,130,246,0.2); padding-bottom:0.8rem;">
+            <button class="btn-secondary pjt-subtab active" id="btnProdSubPjt" onclick="switchProdSub('pjt')" style="padding:8px 16px;"><i class="fas fa-inbox"></i> Request Production</button>
+            <button class="btn-secondary pjt-subtab" id="btnProdSubReq" onclick="switchProdSub('req')" style="padding:8px 16px;"><i class="fas fa-paper-plane"></i> Request Kebutuhan dari Production</button>
+            <button class="btn-secondary pjt-subtab" id="btnProdSubL1" onclick="switchProdSub('l1')" style="padding:8px 16px;"><i class="fas fa-cube"></i> Penerimaan L1 dari Production</button>
+            <button class="btn-secondary pjt-subtab" id="btnProdSubFg" onclick="switchProdSub('fg')" style="padding:8px 16px;"><i class="fas fa-box-open"></i> Penerimaan Finish Good</button>
+          </div>
+
+          <div id="prodSubPjt" class="prod-subpanel">
+            <div class="form-box-blue compact">
+              <h4><i class="fas fa-inbox"></i> List Permintaan Produksi dari PJT</h4>
+              <p style="font-size:0.72rem; color:#94A3B8; margin:0;">Cek ketersediaan stok FG untuk setiap request. Klik <strong style="color:#93C5FD;">Update Stock</strong> jika stok tersedia, atau <strong style="color:#FCA5A5;">SHORTAGE</strong> jika stok kosong.</p>
+            </div>
+            <div class="form-box-blue compact">
+              <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                <span><strong style="color:#F59E0B;" id="prodPjtStatPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
+                <span><strong style="color:#10B981;" id="prodPjtStatAvail">0</strong> <span style="color:#94A3B8;">STOCK TERSEDIA</span></span>
+                <span><strong style="color:#EF4444;" id="prodPjtStatShortage">0</strong> <span style="color:#94A3B8;">SHORTAGE</span></span>
+                <span><strong style="color:#93C5FD;" id="prodPjtStatBuilding">0</strong> <span style="color:#94A3B8;">ON PRODUCTION</span></span>
+                <span><strong style="color:#22c55e;" id="prodPjtStatDone">0</strong> <span style="color:#94A3B8;">DONE</span></span>
+                <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadProdPjtRequest()"><i class="fas fa-sync"></i> Refresh</button>
+              </div>
+            </div>
+            <div class="service-table-container" style="max-height: 560px;">
+              <table class="service-table">
+                <thead><tr><th>REQUEST NO</th><th>TANGGAL</th><th>CUSTOMER</th><th>PRODUK</th><th>MODEL</th><th>QTY REQ</th><th>STOK FG</th><th>STATUS</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyProdPjtRequest"><tr><td colspan="9" class="text-center text-muted">Memuat data...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="prodSubReq" class="prod-subpanel" style="display:none;">
+            <div class="form-box-blue compact">
+              <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                <span><strong style="color:#FCD34D;" id="reqProdPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
+                <span><strong style="color:#6EE7B7;" id="reqProdAvailable">0</strong> <span style="color:#94A3B8;">READY</span></span>
+                <span><strong style="color:#FCA5A5;" id="reqProdShortage">0</strong> <span style="color:#94A3B8;">KOSONG</span></span>
+                <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadAllInventoryData()"><i class="fas fa-sync"></i> Refresh</button>
+              </div>
+            </div>
+            <div class="service-table-container" style="max-height: 500px;">
+              <table class="service-table">
+                <thead><tr><th>MTR / JENIS &amp; GRUP</th><th>REQ ID</th><th>ITEM CODE</th><th>ITEM NAME</th><th>QTY REQ</th><th>QTY AVAIL</th><th>QTY RENCANA KIRIM</th><th>STATUS</th><th>CHECKED BY</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyRequestProd"><tr><td colspan="10" class="text-center text-muted">Belum ada request dari Production</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="prodSubL1" class="prod-subpanel" style="display:none;">
+            <div class="form-box-blue compact">
+              <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                <span><strong style="color:#FCD34D;" id="l1RecvPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
+                <span><strong style="color:#6EE7B7;" id="l1RecvSentBack">0</strong> <span style="color:#94A3B8;">SENT BACK</span></span>
+                <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadAllInventoryData()"><i class="fas fa-sync"></i> Refresh</button>
+              </div>
+            </div>
+            <div class="service-table-container" style="max-height: 500px;">
+              <table class="service-table">
+                <thead><tr><th>RETURN ID</th><th>PRP ID</th><th>REQ ID</th><th>ITEM L1 CODE</th><th>ITEM L1 NAME</th><th>QTY DIRAKIT</th><th>QTY ACCEPTED</th><th>PERAKIT</th><th>STATUS</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyL1Receive"><tr><td colspan="10" class="text-center text-muted">Belum ada L1 dari Production</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="prodSubFg" class="prod-subpanel" style="display:none;">
+            <div class="form-box-blue compact">
+              <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                <span><strong style="color:#93C5FD;" id="invFgStatSent">0</strong> <span style="color:#94A3B8;">Menunggu Konfirmasi</span></span>
+                <span><strong style="color:#10B981;" id="invFgStatReceived">0</strong> <span style="color:#94A3B8;">Sudah Diterima</span></span>
+                <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadInventoryFinishGood()"><i class="fas fa-sync"></i> Refresh</button>
+              </div>
+            </div>
+            <div class="form-box-blue compact">
+              <div class="grid-pro" style="grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); margin-bottom:0.8rem;">
+                <div class="input-group"><label><i class="fas fa-tag"></i> Alokasi Penerimaan *</label>
+                  <select id="invFgAllocationType">
+                    <option value="COMMERCIAL">Commercial (Stok FG)</option>
+                    <option value="DEMO">Demo Pool</option>
+                    <option value="RND">RND Pool</option>
+                  </select>
+                </div>
+                <div class="input-group"><label><i class="fas fa-warehouse"></i> Gudang Tujuan</label>
+                  <select id="invFgGudang">
+                    <option value="Gudang Produksi">Gudang Produksi</option>
+                    <option value="Gudang Utama">Gudang Utama</option>
+                    <option value="Gudang Demo">Gudang Demo</option>
+                    <option value="Gudang RND">Gudang RND</option>
+                  </select>
+                </div>
+                <div class="input-group"><label><i class="fas fa-layer-group"></i> Batch No (Opsional)</label><input type="text" id="invFgBatchNo" placeholder="BATCH-2024-001" oninput="this.value=this.value.toUpperCase()" /></div>
+                <div class="input-group"><label><i class="fas fa-user"></i> Penerima</label><input type="text" id="invFgReceivedBy" placeholder="Nama Petugas Gudang" /></div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <strong style="color:#93C5FD;">Total Terpilih: <span id="invFgSelectedCount">0</span> unit</strong>
+                <button class="btn-secondary" style="background:#059669; border-color:#10B981; color:white;" onclick="confirmFinishGoodReceive()"><i class="fas fa-check"></i> Konfirmasi Penerimaan â†’ Stok IN</button>
+              </div>
+            </div>
+            <div class="service-table-container" style="max-height: 560px;">
+              <table class="service-table">
+                <thead><tr>
+                  <th style="width:40px; text-align:center;"><input type="checkbox" id="invFgSelectAll" onchange="toggleSelectAllInvFg(this.checked)" /></th>
+                  <th>REQ ID</th><th>SN PRODUKSI</th><th>SN CUSTOMER</th><th>PRODUK</th><th>MODEL</th><th>LOKASI</th><th>STATUS</th><th>DIKIRIM PRODUKSI</th><th>DITERIMA</th><th>AKSI</th>
+                </tr></thead>
+                <tbody id="tableBodyInventoryFinishGood"><tr><td colspan="11" class="text-center text-muted">Memuat data...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ 2d. PURCHASE ORDER ============ -->
+        <div id="tabRequestPJT" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-file-invoice-dollar"></i> Purchase Order <small>(PO List â†’ QC â†’ Finishing â†’ Packing â†’ Shipping Manifest)</small></h3>
+          <div style="display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; border-bottom:1px solid rgba(59,130,246,0.2); padding-bottom:0.8rem;">
+            <button class="btn-secondary pjt-subtab active" id="btnPoSubList" onclick="switchPoSub('list')" style="padding:8px 16px;"><i class="fas fa-list"></i> PO List</button>
+            <button class="btn-secondary pjt-subtab" id="btnPoSubFinishing" onclick="switchPoSub('finishing')" style="padding:8px 16px;"><i class="fas fa-tasks"></i> Finishing &amp; Packing</button>
+            <button class="btn-secondary pjt-subtab" id="btnPoSubManifest" onclick="switchPoSub('manifest')" style="padding:8px 16px;"><i class="fas fa-truck"></i> Shipping Manifest</button>
+          </div>
+          <div id="poSubList" class="prod-subpanel">
+            <div class="form-box-blue compact">
+              <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                <span><strong style="color:#F59E0B;" id="mktStatPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
+                <span><strong style="color:#93C5FD;" id="mktStatQc">0</strong> <span style="color:#94A3B8;">QC PROCESS</span></span>
+                <span><strong style="color:#FCD34D;" id="mktStatFinishing">0</strong> <span style="color:#94A3B8;">FINISHING</span></span>
+                <span><strong style="color:#A855F7;" id="mktStatPacking">0</strong> <span style="color:#94A3B8;">PACKING</span></span>
+                <span><strong style="color:#10B981;" id="mktStatReady">0</strong> <span style="color:#94A3B8;">READY SHIP</span></span>
+                <span><strong style="color:#22c55e;" id="mktStatShipped">0</strong> <span style="color:#94A3B8;">SHIPPED</span></span>
+                <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadPjtMarketing()"><i class="fas fa-sync"></i> Refresh</button>
+              </div>
+            </div>
+            <div class="service-table-container" style="max-height: 560px;">
+              <table class="service-table">
+                <thead><tr><th>REQUEST NO</th><th>TANGGAL</th><th>CUSTOMER</th><th>PRODUK</th><th>QTY</th><th>STATUS</th><th>SN CUSTOMER</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyPjtMarketing"><tr><td colspan="8" class="text-center text-muted">Memuat data...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="poSubFinishing" class="prod-subpanel" style="display:none;">
+            <div style="display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; border-bottom:1px solid rgba(59,130,246,0.2); padding-bottom:0.8rem;">
+              <button class="btn-secondary pjt-subtab active" id="btnFinSubRequest" onclick="switchFinishingSub('request')" style="padding:8px 16px;"><i class="fas fa-paper-plane"></i> Request Finishing</button>
+              <button class="btn-secondary pjt-subtab" id="btnFinSubReport" onclick="switchFinishingSub('report')" style="padding:8px 16px;"><i class="fas fa-clipboard-check"></i> Report &amp; Verify</button>
+              <button class="btn-secondary pjt-subtab" id="btnFinSubPacking" onclick="switchFinishingSub('packing')" style="padding:8px 16px;"><i class="fas fa-box-open"></i> Packing Checklist</button>
+            </div>
+            <div id="finSubRequest" class="prod-subpanel">
+              <div class="form-box-blue compact">
+                <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                  <span><strong style="color:#FCD34D;" id="finReqStatPending">0</strong> <span style="color:#94A3B8;">PENDING DI PRODUCTION</span></span>
+                  <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadFinishingRequests()"><i class="fas fa-sync"></i> Refresh</button>
+                  <button class="btn-secondary" style="padding:8px 16px; background:#059669; border-color:#10B981; color:white; font-weight:700;" onclick="openRequestFinishingModal()"><i class="fas fa-plus-circle"></i> Request Finishing Baru</button>
+                </div>
+              </div>
+              <div class="service-table-container" style="max-height:560px;">
+                <table class="service-table">
+                  <thead><tr><th>FINISHING NO</th><th>REQUEST NO</th><th>PO NO</th><th>QTY</th><th>SN LIST</th><th>STATUS</th><th>REQUESTED</th><th>FINISHED BY</th><th>AKSI</th></tr></thead>
+                  <tbody id="tableBodyFinishingRequest"><tr><td colspan="9" class="text-center text-muted">Memuat data...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="finSubReport" class="prod-subpanel" style="display:none;">
+              <div class="form-box-blue compact">
+                <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                  <span><strong style="color:#93C5FD;" id="finReportStatDone">0</strong> <span style="color:#94A3B8;">MENUNGGU VERIFIKASI</span></span>
+                  <span><strong style="color:#6EE7B7;" id="finReportStatVerified">0</strong> <span style="color:#94A3B8;">VERIFIED</span></span>
+                  <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadFinishingRequests()"><i class="fas fa-sync"></i> Refresh</button>
+                </div>
+              </div>
+              <div class="service-table-container" style="max-height:560px;">
+                <table class="service-table">
+                  <thead><tr><th>FINISHING NO</th><th>REQUEST NO</th><th>QTY</th><th>SN REQUESTED</th><th>SN REPORTED</th><th>STATUS</th><th>FINISHED BY</th><th>AKSI</th></tr></thead>
+                  <tbody id="tableBodyReportFinishing"><tr><td colspan="8" class="text-center text-muted">Memuat data...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="finSubPacking" class="prod-subpanel" style="display:none;">
+              <div class="form-box-blue compact">
+                <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                  <span><strong style="color:#10B981;" id="packStatReady">0</strong> <span style="color:#94A3B8;">SIAP PACKING</span></span>
+                  <span><strong style="color:#22c55e;" id="packStatDone">0</strong> <span style="color:#94A3B8;">SUDAH DIPACKING</span></span>
+                  <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadFinishingRequests()"><i class="fas fa-sync"></i> Refresh</button>
+                </div>
+              </div>
+              <div class="service-table-container" style="max-height:560px;">
+                <table class="service-table">
+                  <thead><tr><th>PACKING NO</th><th>REQUEST NO</th><th>PRODUK</th><th>MODEL</th><th>QTY SN</th><th>STATUS</th><th>PACKED BY</th><th>PACKED AT</th><th>AKSI</th></tr></thead>
+                  <tbody id="tableBodyPackingChecklist"><tr><td colspan="9" class="text-center text-muted">Memuat data...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div id="poSubManifest" class="prod-subpanel" style="display:none;">
+            <div class="form-box-blue compact">
+              <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+                <span><strong style="color:#FCD34D;" id="manifestStatPending">0</strong> <span style="color:#94A3B8;">READY TO SHIP</span></span>
+                <span><strong style="color:#10B981;" id="manifestStatPickedUp">0</strong> <span style="color:#94A3B8;">PICKED UP</span></span>
+                <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadShippingManifests()"><i class="fas fa-sync"></i> Refresh</button>
+                <button class="btn-secondary" style="padding:8px 16px; background:#059669; border-color:#10B981; color:white; font-weight:700;" onclick="openShippingManifestModal()"><i class="fas fa-plus-circle"></i> Buat Manifest Baru</button>
+              </div>
+            </div>
+            <div class="service-table-container" style="max-height:560px;">
+              <table class="service-table">
+                <thead><tr><th>MANIFEST NO</th><th>REQUEST NO</th><th>JENIS</th><th>ALAMAT</th><th>KURIR</th><th>TELP</th><th>ARMADA</th><th>TGL KIRIM</th><th>STATUS</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyShippingManifest"><tr><td colspan="10" class="text-center text-muted">Memuat data...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ 2e. DEMO & RND ============ -->
+        <div id="tabDemoRnd" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-cubes"></i> Demo &amp; RND Management <small>(Master Unit Demo/RND, Tracking Peminjaman &amp; Service Harvest)</small></h3>
+          <div style="display:flex; gap:8px; margin-bottom:1rem; border-bottom:1px solid rgba(59,130,246,0.2); padding-bottom:0.8rem; flex-wrap:wrap;">
+            <button class="btn-secondary pjt-subtab active" id="btnDemoRndSubDemo" onclick="switchDemoRndSub('demo')" style="padding:8px 20px;"><i class="fas fa-hand-holding-heart"></i> Demo</button>
+            <button class="btn-secondary pjt-subtab" id="btnDemoRndSubRnd" onclick="switchDemoRndSub('rnd')" style="padding:8px 20px;"><i class="fas fa-flask"></i> RND</button>
+            <button class="btn-secondary pjt-subtab" id="btnDemoRndSubHarvest" onclick="switchDemoRndSub('harvest')" style="padding:8px 20px;"><i class="fas fa-hand-holding"></i> Service Harvest Part <span class="notif-badge" id="prodHarvestBadge" style="display:none; margin-left:6px;">0</span></button>
+          </div>
+          <div id="demoRndSubDemo" class="prod-subpanel">
+            <h3 class="panel-heading"><i class="fas fa-hand-holding-heart"></i> Demo Management <small>(Master Unit Demo &amp; Tracking Peminjaman)</small></h3>
+            <div style="display:flex; gap:8px; margin-bottom:1rem;">
+              <button class="btn-secondary pjt-subtab active" id="btnDemoUnits" onclick="switchDemoSub('units')" style="padding:8px 20px;"><i class="fas fa-cubes"></i> Unit Demo Tersedia</button>
+              <button class="btn-secondary pjt-subtab" id="btnDemoLoans" onclick="switchDemoSub('loans')" style="padding:8px 20px;"><i class="fas fa-clipboard-list"></i> List Peminjaman Demo</button>
+            </div>
+            <div id="demoSubUnits">
+              <div class="form-box-blue">
+                <h4><i class="fas fa-plus-circle"></i> Registrasi Unit Demo Baru <span style="font-size:0.68rem; color:#94A3B8; margin-left:8px; font-weight:normal;">(diambil dari unit Finish Good yang sudah diterima dari Production)</span></h4>
+                <div class="grid-pro" style="align-items:end;">
+                  <div class="input-group"><label><i class="fas fa-hashtag"></i> DEMO NO</label><input type="text" id="demoUnitNo" placeholder="DEMO-001" oninput="upperCaseInput(this)" /></div>
+                  <div class="input-group"><label><i class="fas fa-warehouse"></i> LOKASI GUDANG</label><input type="text" id="demoUnitLocation" value="Gudang Demo" readonly /></div>
+                  <div class="input-group full-width"><label><i class="fas fa-box-open"></i> PILIH UNIT FINISH GOOD</label>
+                    <select id="demoUnitFgSelect" onchange="onDemoFgSelectChange()"><option value="">-- Pilih Unit FG --</option></select>
+                  </div>
+                  <div class="input-group"><label><i class="fas fa-barcode"></i> SN PRODUKSI (dari FG)</label><input type="text" id="demoUnitSn" readonly /></div>
+                  <div class="input-group"><label><i class="fas fa-barcode" style="color:#A855F7;"></i> SN DEMO (input manual)</label><input type="text" id="demoUnitSnDemo" placeholder="SN DEMO-XXX" oninput="upperCaseInput(this)" /></div>
+                  <div class="input-group"><label><i class="fas fa-box"></i> PRODUK</label><input type="text" id="demoUnitProduct" readonly /></div>
+                  <div class="input-group"><label><i class="fas fa-microchip"></i> MODEL</label><input type="text" id="demoUnitModel" readonly /></div>
+                  <div class="input-group full-width"><label><i class="fas fa-sticky-note"></i> CATATAN</label><input type="text" id="demoUnitNotes" placeholder="Opsional" /></div>
+                  <div class="input-group full-width">
+                    <button class="btn-secondary" style="background:#059669; border-color:#10B981; color:white; padding:10px 20px;" onclick="saveDemoUnit()"><i class="fas fa-save"></i> Simpan Unit Demo</button>
+                  </div>
+                </div>
+              </div>
+              <div class="service-table-container" style="max-height: 560px;">
+                <table class="service-table">
+                  <thead><tr><th>DEMO NO</th><th>SN PRODUKSI</th><th>SN DEMO</th><th>PRODUK</th><th>MODEL</th><th>LOKASI</th><th>STATUS</th><th>CATATAN</th><th>AKSI</th></tr></thead>
+                  <tbody id="tableBodyDemoUnitsAvailable"><tr><td colspan="9" class="text-center text-muted">Memuat data...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="demoSubLoans" style="display:none;">
+              <div class="service-table-container" style="max-height: 560px;">
+                <table class="service-table">
+                  <thead><tr><th>DEMO NO</th><th>TANGGAL</th><th>CUSTOMER</th><th>PRODUK</th><th>QTY</th><th>UNIT DIPAKAI</th><th>STATUS</th><th>AKSI</th></tr></thead>
+                  <tbody id="tableBodyPjtDemo"><tr><td colspan="8" class="text-center text-muted">Memuat data...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div id="demoRndSubRnd" class="prod-subpanel" style="display:none;">
+            <h3 class="panel-heading"><i class="fas fa-flask"></i> RND Management</h3>
+            <div class="service-table-container" style="max-height: 560px;">
+              <table class="service-table">
+                <thead><tr><th>RND NO</th><th>SN PRODUKSI</th><th>SN RND</th><th>PRODUK</th><th>MODEL</th><th>LOKASI</th><th>STATUS</th><th>CATATAN</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyRndUnitsAvailable"><tr><td colspan="9" class="text-center text-muted">Memuat data...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="demoRndSubHarvest" class="prod-subpanel" style="display:none;">
+            <div class="form-box-blue compact">
+              <h4><i class="fas fa-hand-holding"></i> Permintaan Harvest Part dari Service</h4>
+              <p style="font-size:0.72rem; color:#94A3B8; margin:0;">Service meminta pinjam unit Finish Good atau Unit Demo untuk diambil part-nya (harvesting).</p>
+            </div>
+            <div class="service-table-container" style="max-height: 560px;">
+              <table class="service-table">
+                <thead><tr><th>HARVEST ID</th><th>NO SERVICE</th><th>PART DIMINTA</th><th>QTY</th><th>TIPE DONOR</th><th>UNIT DONOR</th><th>SN / DEMO NO</th><th>PRODUK / MODEL</th><th>LOAN STATUS</th><th>ETA KEMBALI</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyHarvestRequest"><tr><td colspan="11" class="text-center text-muted">Memuat data...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ 2g. PEMINJAMAN ============ -->
+        <div id="tabPeminjaman" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-clipboard-list"></i> Permintaan Peminjaman Unit <small>(Demo &amp; RND)</small></h3>
+          <div style="display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap;">
+            <button class="btn-secondary pjt-subtab active" id="btnLoanNew" onclick="switchLoanSub('new')" style="padding:8px 16px;"><i class="fas fa-plus-circle"></i> Buat Permintaan</button>
+            <button class="btn-secondary pjt-subtab" id="btnLoanActive" onclick="switchLoanSub('active')" style="padding:8px 16px;"><i class="fas fa-hourglass-half"></i> Sedang Dipinjam</button>
+            <button class="btn-secondary pjt-subtab" id="btnLoanHistory" onclick="switchLoanSub('history')" style="padding:8px 16px;"><i class="fas fa-history"></i> Riwayat</button>
+          </div>
+          <div id="loanSubNew">
+            <div class="form-box-blue">
+              <h4><i class="fas fa-plus-circle"></i> Form Permintaan Peminjaman Unit</h4>
+              <div class="grid-pro">
+                <div class="input-group"><label><i class="fas fa-tag"></i> TIPE UNIT *</label>
+                  <select id="loanUnitType" onchange="loadAvailableUnitsForLoan()"><option value="">-- Pilih Tipe --</option><option value="DEMO">DEMO</option><option value="RND">RND</option></select>
+                </div>
+                <div class="input-group full-width"><label><i class="fas fa-cubes"></i> PILIH UNIT *</label>
+                  <select id="loanUnitSelect"><option value="">-- Pilih Tipe dulu --</option></select>
+                </div>
+                <div class="input-group full-width"><label><i class="fas fa-building"></i> INSTANSI *</label><input type="text" id="loanInstitution" placeholder="Nama instansi / perusahaan peminjam" /></div>
+                <div class="input-group"><label><i class="fas fa-user-tie"></i> NAMA PIC *</label><input type="text" id="loanPicName" placeholder="Nama penanggung jawab" /></div>
+                <div class="input-group"><label><i class="fas fa-phone"></i> TELEPON PIC</label><input type="text" id="loanPicPhone" placeholder="08xx-xxxx-xxxx" /></div>
+                <div class="input-group"><label><i class="fas fa-calendar"></i> TANGGAL PINJAM *</label><input type="date" id="loanDate" /></div>
+                <div class="input-group"><label><i class="fas fa-calendar-check"></i> TANGGAL KEMBALI (ESTIMASI) *</label><input type="date" id="loanExpectedReturn" /></div>
+                <div class="input-group full-width"><label><i class="fas fa-sticky-note"></i> KETERANGAN</label><textarea id="loanNotes" rows="2" placeholder="Tujuan peminjaman, catatan, dsb."></textarea></div>
+                <div class="input-group full-width">
+                  <button class="btn-secondary" style="background:#059669; border-color:#10B981; color:white; padding:10px 20px;" onclick="submitLoanRequest()"><i class="fas fa-paper-plane"></i> Simpan Permintaan</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="loanSubActive" style="display:none;">
+            <div class="service-table-container" style="max-height: 560px;">
+              <table class="service-table">
+                <thead><tr><th>LOAN NO</th><th>TIPE</th><th>UNIT</th><th>SN</th><th>INSTANSI</th><th>PIC</th><th>TGL PINJAM</th><th>EST. KEMBALI</th><th>STATUS</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyLoanActive"><tr><td colspan="10" class="text-center text-muted">Memuat data...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="loanSubHistory" style="display:none;">
+            <div class="service-table-container" style="max-height: 560px;">
+              <table class="service-table">
+                <thead><tr><th>LOAN NO</th><th>TIPE</th><th>UNIT</th><th>SN</th><th>INSTANSI</th><th>PIC</th><th>TGL PINJAM</th><th>TGL KEMBALI</th><th>STATUS</th></tr></thead>
+                <tbody id="tableBodyLoanHistory"><tr><td colspan="9" class="text-center text-muted">Memuat data...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ 3. INVENTORY (ringkas; subform dipertahankan) ============ -->
+        <div id="tabInventory" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-warehouse"></i> Inventory â€” Barang Masuk &amp; Keluar <small>(Non-BOM &amp; BOM)</small></h3>
+          <div style="display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; border-bottom:1px solid rgba(59,130,246,0.2); padding-bottom:0.8rem;">
+            <button class="btn-secondary pjt-subtab active" id="btnInvSubIn" onclick="switchInvSub('in')" style="padding:8px 16px;"><i class="fas fa-arrow-down"></i> Barang Masuk (Non-BOM)</button>
+            <button class="btn-secondary pjt-subtab" id="btnInvSubInBom" onclick="switchInvSub('inbom')" style="padding:8px 16px;"><i class="fas fa-sitemap"></i> Barang Masuk (BOM)</button>
+            <button class="btn-secondary pjt-subtab" id="btnInvSubOutBom" onclick="switchInvSub('outbom')" style="padding:8px 16px;"><i class="fas fa-network-wired"></i> Barang Keluar (BOM)</button>
+            <button class="btn-secondary pjt-subtab" id="btnInvSubOut" onclick="switchInvSub('out')" style="padding:8px 16px;"><i class="fas fa-arrow-up"></i> Barang Keluar (Non-BOM)</button>
+            <button class="btn-secondary pjt-subtab" id="btnInvSubSn" onclick="switchInvSub('sn')" style="padding:8px 16px;"><i class="fas fa-barcode"></i> SN Pabrikan Unit</button>
+          </div>
+          <div id="invSubIn" class="prod-subpanel">
+            <div class="grid-pro">
+              <div class="input-group"><label>TRANSACTION_ID</label><input type="text" id="inTransId" readonly /></div>
+              <div class="input-group"><label>TANGGAL MASUK</label><input type="datetime-local" id="inTransDate" /></div>
+              <div class="input-group"><label>MANUFACTURER</label><select id="inManufacturerName"><option value="">-- Pilih --</option></select></div>
+              <div class="input-group"><label>CATEGORY</label><select id="inCategory" onchange="filterItemOptions('IN')"><option value="">-- Pilih --</option><option value="SPAREPART">SPAREPART</option><option value="AKSESORIS">AKSESORIS</option><option value="MODUL">MODUL</option><option value="PACKAGING">PACKAGING</option><option value="BAHAN BAKU">BAHAN BAKU</option><option value="PART">PART</option></select></div>
+              <div class="input-group"><label>LIST CATEGORY</label><input type="text" id="inListCategory" readonly /></div>
+              <div class="input-group"><label>PILIH ITEM</label><select id="inItemCode" onchange="autoFillItemDetails('IN')"><option value="">-- Pilih Item --</option></select></div>
+              <div class="input-group"><label>QTY MASUK</label><input type="number" id="inQty" min="1" value="1" /></div>
+              <div class="input-group"><label>SATUAN</label><input type="text" id="inUnit" readonly /></div>
+              <div class="input-group"><label>GARANSI</label><input type="text" id="inGaransi" /></div>
+              <div class="input-group"><label>EXPIRED DATE</label><input type="date" id="inExpiredDate" /></div>
+              <div class="input-group"><label>SN</label><input type="text" id="inSn" oninput="upperCaseInput(this)" /></div>
+              <div class="input-group"><label>HARGA</label><input type="number" id="inHarga" min="0" value="0" oninput="calculateTotalHarga('in')" /></div>
+              <div class="input-group"><label>PAJAK (%)</label><input type="number" id="inPajak" min="0" max="100" value="11" oninput="calculateTotalHarga('in')" /></div>
+              <div class="input-group"><label>TOTAL HARGA</label><input type="number" id="inTotalHarga" readonly /></div>
+              <div class="input-group"><label>RAK</label><input type="text" id="inRak" oninput="upperCaseInput(this)" /></div>
+              <div class="input-group"><label>LOKASI GUDANG</label><input type="text" id="inLokasiGudang" /></div>
+              <div class="input-group"><label>ASAL BARANG</label><select id="inSourceType"><option value="Supplier">Supplier</option><option value="Retur">Retur</option></select></div>
+              <div class="input-group"><label>NO PO</label><input type="text" id="inRefNo" oninput="upperCaseInput(this)" /></div>
+              <div class="input-group full-width"><label>CATATAN</label><textarea id="inNotes" rows="2"></textarea></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-secondary" onclick="saveInventoryIn()"><i class="fas fa-save"></i> Simpan</button>
+                  <button type="button" class="btn-secondary" onclick="resetInForm()"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+              </div>
+            </div>
+            <div class="divider-light"></div>
+            <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-list" style="color:#3B82F6;margin-right:8px;"></i> Riwayat Barang Masuk</h4>
+            <div class="service-table-container">
+              <table class="service-table">
+                <thead><tr><th>ID TRANS</th><th>TANGGAL</th><th>MANUFACTURER</th><th>ITEM CODE</th><th>ITEM NAME</th><th>QTY IN</th><th>GARANSI</th><th>EXPIRED</th><th>SN</th><th>HARGA</th><th>PAJAK</th><th>TOTAL HARGA</th><th>RAK</th><th>LOKASI</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyIn"><tr><td colspan="15" class="text-center text-muted">Belum ada data</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="invSubInBom" class="prod-subpanel" style="display:none;">
+            <div class="form-box-blue">
+              <div class="grid-pro">
+                <div class="input-group"><label>MANUFACTURER</label><select id="inBomManuf" onchange="filterBomProductDropdown()"><option value="">-- Pilih --</option></select></div>
+                <div class="input-group"><label>PRODUCT &amp; MODEL</label><select id="inBomProduct" onchange="filterMasterBomDropdown()"><option value="">-- Pilih --</option></select></div>
+                <div class="input-group full-width"><label>PILIH MASTER BOM</label><select id="inMasterBomSelect"><option value="">-- Pilih --</option></select></div>
+                <div class="input-group"><label>QTY TERIMA</label><input type="number" id="inBomQty" value="1" min="1" /></div>
+                <div class="input-group"><label>GARANSI</label><input type="text" id="inBomGaransi" /></div>
+                <div class="input-group"><label>EXPIRED DATE</label><input type="date" id="inBomExpiredDate" /></div>
+                <div class="input-group"><label><i class="fas fa-barcode"></i> SN DEFAULT (Opsional)</label><input type="text" id="inBomSn" placeholder="Auto-fill ke semua baris" oninput="upperCaseInput(this)" /></div>
+                <div class="input-group"><label>HARGA</label><input type="number" id="inBomHarga" min="0" value="0" oninput="calculateTotalHarga('inBom')" /></div>
+                <div class="input-group"><label>PAJAK (%)</label><input type="number" id="inBomPajak" min="0" max="100" value="11" oninput="calculateTotalHarga('inBom')" /></div>
+                <div class="input-group"><label>TOTAL HARGA</label><input type="number" id="inBomTotalHarga" readonly /></div>
+                <div class="input-group"><label>RAK</label><input type="text" id="inBomRak" oninput="upperCaseInput(this)" /></div>
+                <div class="input-group"><label>LOKASI GUDANG</label><input type="text" id="inBomLokasiGudang" /></div>
+                <div class="input-group full-width" style="justify-content:flex-end;">
+                  <button type="button" class="btn-secondary" style="background:#059669;border-color:#10B981;color:white;" onclick="addBomBreakdownToList()"><i class="fas fa-plus-circle"></i> Add Breakdown</button>
+                </div>
+              </div>
+              <div id="bomBreakdownPreviewArea" style="display:none; margin-top:1.5rem;">
+                <div class="service-table-container" style="max-height: 250px;">
+                  <table class="service-table">
+                    <thead><tr><th>PARENT MODULE</th><th>CODE</th><th>NAME</th><th>QTY IN</th><th>GARANSI</th><th>EXPIRED</th><th style="min-width:180px;">SN PER-KOMPONEN</th><th>TOTAL</th><th>RAK</th><th>LOKASI</th><th>AKSI</th></tr></thead>
+                    <tbody id="tableBodyBomBreakdownPreview"></tbody>
+                  </table>
+                </div>
+                <div style="margin-top:1rem; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" style="background:#DC2626;border-color:#EF4444;color:white;" onclick="clearBomBreakdownList()"><i class="fas fa-times"></i> Batal</button>
+                  <button type="button" class="btn-secondary" style="background:#2563EB;border-color:#3B82F6;color:white;" onclick="saveBatchBomInventoryIn()"><i class="fas fa-save"></i> SIMPAN SEMUA</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="invSubOutBom" class="prod-subpanel" style="display:none;">
+            <div class="form-box-blue">
+              <div class="grid-pro">
+                <div class="input-group"><label>MANUFACTURER</label><select id="outBomManuf" onchange="filterOutBomProductDropdown()"><option value="">-- Pilih --</option></select></div>
+                <div class="input-group"><label>PRODUCT &amp; MODEL</label><select id="outBomProduct" onchange="filterOutMasterBomDropdown()"><option value="">-- Pilih --</option></select></div>
+                <div class="input-group full-width"><label>PILIH MASTER BOM</label><select id="outMasterBomSelect"><option value="">-- Pilih --</option></select></div>
+                <div class="input-group"><label>QTY KELUAR</label><input type="number" id="outBomQty" value="1" min="1" /></div>
+                <div class="input-group"><label>GARANSI</label><input type="text" id="outBomGaransi" /></div>
+                <div class="input-group"><label>EXPIRED DATE</label><input type="date" id="outBomExpiredDate" /></div>
+                <div class="input-group"><label><i class="fas fa-barcode"></i> SN DEFAULT (Opsional)</label><input type="text" id="outBomSn" placeholder="Auto-fill ke semua baris" oninput="upperCaseInput(this)" /></div>
+                <div class="input-group"><label>HARGA</label><input type="number" id="outBomHarga" min="0" value="0" oninput="calculateTotalHarga('outBom')" /></div>
+                <div class="input-group"><label>PAJAK (%)</label><input type="number" id="outBomPajak" min="0" max="100" value="11" oninput="calculateTotalHarga('outBom')" /></div>
+                <div class="input-group"><label>TOTAL HARGA</label><input type="number" id="outBomTotalHarga" readonly /></div>
+                <div class="input-group"><label>RAK</label><input type="text" id="outBomRak" oninput="upperCaseInput(this)" /></div>
+                <div class="input-group"><label>LOKASI GUDANG</label><input type="text" id="outBomLokasiGudang" /></div>
+                <div class="input-group full-width" style="justify-content:flex-end;">
+                  <button type="button" class="btn-secondary" style="background:#2563EB;border-color:#3B82F6;color:white;" onclick="addOutBomBreakdownToList()"><i class="fas fa-plus-circle"></i> Add Out Breakdown</button>
+                </div>
+              </div>
+              <div id="outBomBreakdownPreviewArea" style="display:none; margin-top:1.5rem;">
+                <div class="service-table-container" style="max-height: 250px;">
+                  <table class="service-table">
+                    <thead><tr><th>PARENT MODULE</th><th>CODE</th><th>NAME</th><th>QTY OUT</th><th>GARANSI</th><th>EXPIRED</th><th style="min-width:180px;">SN PER-KOMPONEN</th><th>TOTAL</th><th>RAK</th><th>LOKASI</th><th>AKSI</th></tr></thead>
+                    <tbody id="tableBodyOutBomBreakdownPreview"></tbody>
+                  </table>
+                </div>
+                <div style="margin-top:1rem; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" style="background:#DC2626;border-color:#EF4444;color:white;" onclick="clearOutBomBreakdownList()"><i class="fas fa-times"></i> Batal</button>
+                  <button type="button" class="btn-secondary" style="background:#1D4ED8;border-color:#2563EB;color:white;" onclick="saveBatchOutBomInventoryOut()"><i class="fas fa-save"></i> SIMPAN SEMUA</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="invSubOut" class="prod-subpanel" style="display:none;">
+            <div class="grid-pro">
+              <div class="input-group"><label>TRANSACTION_ID</label><input type="text" id="outTransId" readonly /></div>
+              <div class="input-group"><label>TANGGAL KELUAR</label><input type="datetime-local" id="outTransDate" /></div>
+              <div class="input-group"><label>MANUFACTURER</label><select id="outManufacturerName"><option value="">-- Pilih --</option></select></div>
+              <div class="input-group"><label>CATEGORY</label><select id="outCategory" onchange="filterItemOptions('OUT')"><option value="">-- Pilih --</option><option value="BAHAN BAKU">BAHAN BAKU</option><option value="PART">PART</option><option value="SUB-ASSEMBLY">SUB-ASSEMBLY</option><option value="SPAREPART">SPAREPART</option><option value="PACKAGING">PACKAGING</option><option value="AKSESORIS">AKSESORIS</option><option value="PRODUCT">PRODUCT</option></select></div>
+              <div class="input-group"><label>LIST CATEGORY</label><input type="text" id="outListCategory" readonly /></div>
+              <div class="input-group"><label>PILIH ITEM</label><select id="outItemCode" onchange="autoFillItemDetails('OUT')"><option value="">-- Pilih Item --</option></select></div>
+              <div class="input-group"><label>SISA STOK</label><input type="text" id="outCurrentStock" style="color:#6EE7B7;font-weight:bold;" readonly /></div>
+              <div class="input-group"><label>QTY KELUAR</label><input type="number" id="outQty" min="1" value="1" /></div>
+              <div class="input-group"><label>SATUAN</label><input type="text" id="outUnit" readonly /></div>
+              <div class="input-group"><label>GARANSI</label><input type="text" id="outGaransi" /></div>
+              <div class="input-group"><label>EXPIRED</label><input type="date" id="outExpiredDate" /></div>
+              <div class="input-group"><label>SN</label><input type="text" id="outSn" oninput="upperCaseInput(this)" /></div>
+              <div class="input-group"><label>HARGA</label><input type="number" id="outHarga" min="0" value="0" oninput="calculateTotalHarga('out')" /></div>
+              <div class="input-group"><label>PAJAK (%)</label><input type="number" id="outPajak" min="0" max="100" value="11" oninput="calculateTotalHarga('out')" /></div>
+              <div class="input-group"><label>TOTAL HARGA</label><input type="number" id="outTotalHarga" readonly /></div>
+              <div class="input-group"><label>RAK</label><input type="text" id="outRak" oninput="upperCaseInput(this)" /></div>
+              <div class="input-group"><label>LOKASI GUDANG</label><input type="text" id="outLokasiGudang" /></div>
+              <div class="input-group"><label>PERUNTUKAN</label><select id="outDestType"><option value="Perakitan BOM">Perakitan BOM</option><option value="Penjualan">Penjualan</option><option value="Internal Use">Internal Use</option><option value="Scrap">Scrap</option></select></div>
+              <div class="input-group"><label>NO WO</label><input type="text" id="outRefNo" oninput="upperCaseInput(this)" /></div>
+              <div class="input-group full-width"><label>CATATAN</label><textarea id="outNotes" rows="2"></textarea></div>
+              <div class="input-group full-width">
+                <div class="action-buttons">
+                  <button type="button" class="btn-secondary" onclick="saveInventoryOut()"><i class="fas fa-save"></i> Simpan</button>
+                  <button type="button" class="btn-secondary" onclick="resetOutForm()"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+              </div>
+            </div>
+            <div class="divider-light"></div>
+            <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-list" style="color:#3B82F6;margin-right:8px;"></i> Riwayat Barang Keluar</h4>
+            <div class="service-table-container">
+              <table class="service-table">
+                <thead><tr><th>ID TRANS</th><th>TANGGAL</th><th>MANUFACTURER</th><th>ITEM CODE</th><th>ITEM NAME</th><th>QTY OUT</th><th>GARANSI</th><th>EXPIRED</th><th>SN</th><th>HARGA</th><th>PAJAK</th><th>TOTAL HARGA</th><th>RAK</th><th>LOKASI</th><th>AKSI</th></tr></thead>
+                <tbody id="tableBodyOut"><tr><td colspan="15" class="text-center text-muted">Belum ada data</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        <div id="invSubSn" class="prod-subpanel" style="display:none;">
+          <div class="form-box-blue compact">
+            <h4><i class="fas fa-barcode"></i> Input SN Pabrikan Unit Induk</h4>
+            <p style="font-size:.75rem;color:#94A3B8;margin:.4rem 0 1rem;">
+              Gudang mencatat SN yang tertera pada unit/dokumen pabrikan, lalu memasangkannya ke SN Produksi. Pilih Request yang unitnya sudah memiliki SN Produksi; kosongkan jika SN belum diterima.
+            </p>
+            <div class="grid-pro" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:end;">
+              <div class="input-group">
+                <label>REQUEST PRODUCTION</label>
+                <select id="invManufacturerSnReq" onchange="loadManufacturerSerialRows(this.value)">
+                  <option value="">-- Pilih Request --</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>&nbsp;</label>
+                <button type="button" class="btn-secondary" onclick="loadManufacturerSerialRequests()"><i class="fas fa-sync"></i> Refresh Request</button>
+              </div>
+            </div>
+          </div>
+          <div class="service-table-container" style="max-height:560px;">
+            <table class="service-table">
+              <thead><tr><th>UNIT</th><th>SN PRODUKSI</th><th>SN PABRIKAN</th></tr></thead>
+              <tbody id="tableBodyManufacturerSerial"><tr><td colspan="3" class="text-center text-muted">Pilih Request untuk memuat unit.</td></tr></tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:1rem;">
+            <button type="button" class="btn-primary" onclick="saveManufacturerSerialNumbers()"><i class="fas fa-save"></i> Simpan SN Pabrikan</button>
+          </div>
+        </div>
+        </div>
+
+        <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+        <!-- 4. TOTAL STOK â€” CONTROL STOK REAL-TIME (FIXED: 16 KOLOM)   -->
+        <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+        <div id="tabTotalStok" class="tab-panel">
+          <h3 class="panel-heading" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <i class="fas fa-boxes"></i> Control Stok Real-time
+            <small>(single source of truth â€” dipakai semua modul)</small>
+            <button class="btn-secondary" style="padding:6px 14px; font-size:0.75rem; margin-left:auto;" onclick="forceRecalculateStock()">
+              <i class="fas fa-sync"></i> Force Recalculate
+            </button>
+          </h3>
+
+          <div class="form-box-blue compact">
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+              <div class="input-group" style="flex:1 1 220px; min-width:180px;">
+                <label><i class="fas fa-search"></i> Cari Item</label>
+                <input type="text" id="stockSearchInput" placeholder="Kode / nama item..." oninput="renderControlStokRealtime()" />
+              </div>
+              <div class="input-group" style="flex:1 1 180px; min-width:150px;">
+                <label><i class="fas fa-filter"></i> Category</label>
+                <select id="stockFilterCategory" onchange="renderControlStokRealtime()">
+                  <option value="">-- Semua Category --</option>
+                </select>
+              </div>
+              <div class="input-group" style="flex:1 1 160px; min-width:140px;">
+                <label><i class="fas fa-traffic-light"></i> Status Stok</label>
+                <select id="stockFilterStatus" onchange="renderControlStokRealtime()">
+                  <option value="">-- Semua Status --</option>
+                  <option value="Aman">Aman</option>
+                  <option value="Warning">Warning</option>
+                  <option value="Habis">Habis</option>
+                </select>
+              </div>
+              <div class="input-group" style="flex:0 0 auto;">
+                <button class="btn-secondary" onclick="loadMasterStock()"><i class="fas fa-sync"></i> Refresh</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="service-table-container" style="max-height: 620px;">
+            <table class="service-table" id="tblControlStok">
+              <thead>
+                <tr>
+                  <!-- 17 kolom; samakan urutannya dengan sel yang dihasilkan JS. -->
+                  <th>ITEM CODE</th>
+                  <th>ITEM NAME</th>
+                  <th>MANUFACTURER</th>
+                  <th>CATEGORY</th>
+                  <th>LIST CATEGORY</th>
+                  <th>UNIT</th>
+                  <th class="text-center">TOTAL IN</th>
+                  <th class="text-center">TOTAL OUT</th>
+                  <th class="text-center">CURRENT STOCK</th>
+                  <th class="text-center">DEMO</th>
+                  <th class="text-center">RND</th>
+                  <th class="text-center">FG</th>
+                  <th class="text-center">L1 MENTAH</th>
+                  <th class="text-center">BALANCE / AUDIT</th>
+                  <th class="text-center">MIN STOCK</th>
+                  <th class="text-center">STATUS STOK</th>
+                  <th>LAST UPDATED</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyControlStok">
+                <tr><td colspan="17" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ 5. STOCK OPNAME ============ -->
+        <div id="tabStockOpname" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-clipboard-check"></i> Stock Opname <small>(Perhitungan fisik vs sistem)</small></h3>
+          <div class="form-box-blue compact">
+            <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+              <span><strong style="color:#94A3B8;" id="opnameStatDraft">0</strong> <span style="color:#94A3B8;">DRAFT</span></span>
+              <span><strong style="color:#93C5FD;" id="opnameStatPending">0</strong> <span style="color:#94A3B8;">MENUNGGU APPROVAL</span></span>
+              <span><strong style="color:#6EE7B7;" id="opnameStatPosted">0</strong> <span style="color:#94A3B8;">POSTED</span></span>
+              <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadStockOpnameSessions()"><i class="fas fa-sync"></i> Refresh</button>
+              <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; background:#059669; border-color:#10B981; color:white;" onclick="openCreateOpnameModal()"><i class="fas fa-plus"></i> Buat Sesi Opname Baru</button>
+            </div>
+          </div>
+          <div class="service-table-container" style="max-height:560px;">
+            <table class="service-table">
+              <thead><tr><th>OPNAME NO</th><th>TANGGAL</th><th>SCOPE</th><th>GUDANG</th><th>PIC</th><th>REVISI</th><th>TOTAL SELISIH</th><th>STATUS</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyOpnameSessions"><tr><td colspan="9" class="text-center text-muted">Belum ada sesi stock opname</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ 6. PENGAJUAN PR ============ -->
+        <div id="tabPengajuanPR" class="tab-panel">
+          <h3 class="panel-heading"><i class="fas fa-file-invoice"></i> Pengajuan Pembelian <small>(PR â†’ Approval â†’ PO)</small></h3>
+          <div class="form-box-blue compact">
+            <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+              <span><strong style="color:#F59E0B;" id="prStatPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
+              <span><strong style="color:#6EE7B7;" id="prStatApproved">0</strong> <span style="color:#94A3B8;">APPROVED</span></span>
+              <span><strong style="color:#FCA5A5;" id="prStatRejected">0</strong> <span style="color:#94A3B8;">REJECTED</span></span>
+              <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadAllInventoryData()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+          <div class="service-table-container" style="max-height:560px;">
+            <table class="service-table">
+              <thead><tr><th>PR NO</th><th>TANGGAL</th><th>ITEM CODE</th><th>ITEM NAME</th><th>QTY</th><th>PRIORITY</th><th>STATUS</th><th>REQUESTED BY</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyPengajuanPR"><tr><td colspan="9" class="text-center text-muted">Belum ada pengajuan</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /form-body -->
+    </div><!-- /card-elegant -->
+  </div><!-- /main-layout -->
+</div><!-- /dashboard-container -->
+
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<!-- MODAL: CEK STOK (dipanggil dari Request Production)         -->
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<div id="stockCheckModal"
+     style="display:none; position:fixed; inset:0; z-index:9000;
+            background:rgba(0,0,0,0.72); backdrop-filter:blur(4px);
+            align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#111827; border:1px solid #334155; border-radius:18px;
+              width:100%; max-width:620px; max-height:92vh; overflow:auto;
+              padding:1.5rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7);">
+
+    <div style="display:flex; justify-content:space-between; align-items:center;
+                margin-bottom:1rem; padding-bottom:0.8rem;
+                border-bottom:1px solid rgba(59,130,246,0.3);">
+      <h3 style="font-size:1rem; font-weight:700; color:#E9EDF2;">
+        <i class="fas fa-search" style="color:#3B82F6;"></i>
+        Cek Stok â€” <span id="stockCheckItemName" style="color:#93C5FD;">-</span>
+      </h3>
+      <button onclick="closeStockCheckDialog()"
+              style="background:transparent; border:none; color:#94A3B8;
+                     font-size:1.2rem; cursor:pointer;">âœ•</button>
+    </div>
+
+    <input type="hidden" id="stockCheckItemCode" />
+    <input type="hidden" id="stockCheckRequestId" />
+
+    <div class="grid-pro" style="grid-template-columns:repeat(auto-fit, minmax(150px,1fr));">
+      <div class="input-group">
+        <label><i class="fas fa-barcode"></i> ITEM CODE</label>
+        <input type="text" id="stockCheckCodeDisplay" readonly />
+      </div>
+      <div class="input-group">
+        <label><i class="fas fa-shopping-cart"></i> QTY DIMINTA</label>
+        <input type="text" id="stockCheckQtyReq" readonly />
+      </div>
+      <div class="input-group full-width">
+        <label><i class="fas fa-warehouse"></i> QTY AKTUAL DI GUDANG
+          <span style="color:#64748B; text-transform:none; font-weight:400;">
+            (auto dari stok â€” bisa diubah jika fisik berbeda)
+          </span>
+        </label>
+        <input type="number" id="stockCheckQtyActual" min="0" value="0" />
+      </div>
+    </div>
+
+    <div id="stockCheckBreakdownBox"
+         style="margin-top:1rem; padding:12px 14px; border-radius:12px;
+                background:rgba(15,23,42,0.7); border:1px solid rgba(59,130,246,0.3);
+                font-size:0.85rem; line-height:1.9;">
+      <div><i class="fas fa-calculator" style="color:#60A5FA;"></i>
+        <b style="color:#93C5FD;">Auto dari sistem â€” L1 Mentah (siap rakit)</b></div>
+      <div>Total: <strong id="scTotal" style="color:#FFF;">0</strong></div>
+      <div>Demo: <strong id="scDemo" style="color:#FCD34D;">0</strong></div>
+      <div>RND: <strong id="scRnd" style="color:#EC4899;">0</strong></div>
+      <div>FG: <strong id="scFg" style="color:#6EE7B7;">0</strong></div>
+      <div>L1 Mentah: <strong id="scL1" style="color:#93C5FD;">0</strong></div>
+    </div>
+
+    <div class="action-buttons" style="margin-top:1.2rem;">
+      <button class="btn-secondary" onclick="resetStockCheckDialog()">
+        <i class="fas fa-undo"></i> Reset
+      </button>
+      <button class="btn-secondary"
+              style="background:#059669; border-color:#10B981; color:white; margin-left:auto;"
+              onclick="confirmStockCheck('APPROVED')">
+        <i class="fas fa-check"></i> Stok Tersedia
+      </button>
+      <button class="btn-secondary"
+              style="background:#dc2626; border-color:#ef4444; color:white;"
+              onclick="confirmStockCheck('SHORTAGE')">
+        <i class="fas fa-exclamation-triangle"></i> SHORTAGE
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="cekTokoModal"
+     style="display:none; position:fixed; inset:0; z-index:9001;
+            background:rgba(0,0,0,0.78); backdrop-filter:blur(4px);
+            align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#111827; border:1px solid #334155; border-radius:18px;
+              width:100%; max-width:620px; max-height:92vh; overflow:auto;
+              padding:1.5rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7);">
+    <div style="display:flex; justify-content:space-between; align-items:center;
+                margin-bottom:1rem; padding-bottom:0.8rem;
+                border-bottom:1px solid rgba(59,130,246,0.3);">
+      <h3 style="font-size:1rem; font-weight:700; color:#E9EDF2;">
+        <i class="fas fa-search" style="color:#3B82F6;"></i>
+        Cek Stok Production — <span id="cekTokoItemName" style="color:#93C5FD;">-</span>
+        <small id="cekTokoRequestType" style="display:block;color:#FCD34D;font-size:.7rem;margin-top:4px;"></small>
+      </h3>
+      <button type="button" class="btn-secondary" onclick="closeCekTokoModal()">Tutup</button>
+    </div>
+
+    <input type="hidden" id="cekTokoMtrId" />
+    <div class="grid-pro" style="grid-template-columns:repeat(auto-fit, minmax(150px,1fr));">
+      <div class="input-group">
+        <label for="cekTokoItemCode">ITEM CODE</label>
+        <input type="text" id="cekTokoItemCode" readonly />
+      </div>
+      <div class="input-group">
+        <label for="cekTokoQtyReq">QTY DIMINTA</label>
+        <input type="number" id="cekTokoQtyReq" readonly />
+      </div>
+      <div class="input-group full-width">
+        <label for="cekTokoQtyAvail">QTY TERSEDIA DI GUDANG</label>
+        <input type="number" id="cekTokoQtyAvail" min="0" value="0"
+               oninput="onCekTokoQtyChange(this)" />
+      </div>
+      <div class="input-group full-width">
+        <label for="cekTokoQtySend">QTY AKAN DIKIRIM (maks. dari stok tersedia dan qty diminta)</label>
+        <input type="number" id="cekTokoQtySend" min="0" value="0" />
+      </div>
+    </div>
+
+    <div id="cekTokoQtyInfo"
+         style="display:none; margin-top:1rem; padding:12px 14px; border-radius:12px;
+                background:rgba(15,23,42,0.7); border:1px solid rgba(59,130,246,0.3);
+                font-size:0.8rem; line-height:1.8;"></div>
+    <div id="cekTokoQtyWarning"
+         style="display:none; margin-top:0.8rem; padding:10px 12px; border-radius:10px;
+                background:rgba(245,158,11,0.12); border:1px solid #F59E0B;
+                color:#FCD34D; font-size:0.8rem;">
+      <i class="fas fa-exclamation-triangle"></i>
+      <span id="cekTokoQtyWarningText"></span>
+    </div>
+    <div class="input-group" style="margin-top:1rem;">
+      <label for="cekTokoNotes">CATATAN</label>
+      <textarea id="cekTokoNotes" rows="3" placeholder="Catatan pengecekan stok (opsional)"></textarea>
+    </div>
+
+    <div class="action-buttons" style="margin-top:1.2rem;">
+      <button type="button" class="btn-secondary" onclick="closeCekTokoModal()">Batal</button>
+      <button type="button" class="btn-secondary" onclick="resetCekTokoQtyToAuto()">
+        <i class="fas fa-undo"></i> Reset Qty
+      </button>
+      <button type="button" class="btn-secondary"
+              style="background:#059669; border-color:#10B981; color:white; margin-left:auto;"
+              onclick="submitCekStok()">
+        <i class="fas fa-save"></i> Simpan Cek Stok
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="pilihFgModal"
+     style="display:none; position:fixed; inset:0; z-index:9002;
+            background:rgba(0,0,0,0.78); backdrop-filter:blur(4px);
+            align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#111827; border:1px solid #334155; border-radius:18px;
+              width:100%; max-width:900px; max-height:92vh; overflow:auto;
+              padding:1.5rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7);">
+    <div style="display:flex; justify-content:space-between; align-items:center;
+                gap:1rem; margin-bottom:1rem; padding-bottom:0.8rem;
+                border-bottom:1px solid rgba(59,130,246,0.3);">
+      <h3 style="font-size:1rem; font-weight:700; color:#E9EDF2; margin:0;">
+        <i class="fas fa-boxes" style="color:#3B82F6;"></i>
+        Cek Stok Finish Good — Request <span id="pilihFgReqNo" style="color:#93C5FD;">-</span>
+      </h3>
+      <button type="button" class="btn-secondary" onclick="closePilihFgModal()">Tutup</button>
+    </div>
+    <input type="hidden" id="pilihFgRequestNo" />
+    <p style="font-size:0.8rem; color:#94A3B8; margin-bottom:0.8rem;">
+      Pilih unit Finish Good yang cocok dan berstatus diterima gudang. Jika daftar kosong, gunakan aksi SHORTAGE pada request.
+    </p>
+    <div class="service-table-container" style="max-height:55vh;">
+      <table class="service-table">
+        <thead><tr><th>PILIH</th><th>SN PRODUKSI</th><th>PRODUCT</th><th>MODEL</th><th>LOKASI</th></tr></thead>
+        <tbody id="tableBodyPilihFg">
+          <tr><td colspan="5" class="text-center text-muted">Memuat stok Finish Good...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="action-buttons" style="margin-top:1.2rem; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closePilihFgModal()">Batal</button>
+      <button type="button" class="btn-secondary"
+              style="background:#059669; border-color:#10B981; color:white;"
+              onclick="confirmPilihFg()">
+        <i class="fas fa-paper-plane"></i> Kirim Unit Terpilih ke QC
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="accL1Modal"
+     style="display:none; position:fixed; inset:0; z-index:9003;
+            background:rgba(0,0,0,0.78); backdrop-filter:blur(4px);
+            align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#111827; border:1px solid #334155; border-radius:18px;
+              width:100%; max-width:620px; max-height:92vh; overflow:auto;
+              padding:1.5rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7);">
+    <div style="display:flex; justify-content:space-between; align-items:center;
+                gap:1rem; margin-bottom:1rem; padding-bottom:0.8rem;
+                border-bottom:1px solid rgba(59,130,246,0.3);">
+      <h3 style="font-size:1rem; font-weight:700; color:#E9EDF2; margin:0;">
+        <i class="fas fa-check-circle" style="color:#10B981;"></i>
+        Terima &amp; ACC L1 — <span id="accL1ItemName" style="color:#93C5FD;">-</span>
+      </h3>
+      <button type="button" class="btn-secondary" onclick="closeAccL1Modal()">Tutup</button>
+    </div>
+
+    <input type="hidden" id="accL1ReturnId" />
+    <div class="grid-pro" style="grid-template-columns:repeat(auto-fit, minmax(180px,1fr));">
+      <div class="input-group">
+        <label for="accL1ItemCode">ITEM L1 CODE</label>
+        <input type="text" id="accL1ItemCode" readonly />
+      </div>
+      <div class="input-group">
+        <label for="accL1PrpReq">PRP / REQ</label>
+        <input type="text" id="accL1PrpReq" readonly />
+      </div>
+      <div class="input-group">
+        <label for="accL1QtyAssembled">QTY DIRAKIT</label>
+        <input type="number" id="accL1QtyAssembled" readonly />
+      </div>
+      <div class="input-group">
+        <label for="accL1QtyAccepted">QTY DITERIMA *</label>
+        <input type="number" id="accL1QtyAccepted" min="1" required />
+      </div>
+      <div class="input-group full-width">
+        <label for="accL1Notes">CATATAN</label>
+        <textarea id="accL1Notes" rows="3" placeholder="Catatan penerimaan (opsional)"></textarea>
+      </div>
+    </div>
+    <div class="action-buttons" style="margin-top:1.2rem; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeAccL1Modal()">Batal</button>
+      <button type="button" class="btn-secondary"
+              style="background:#059669; border-color:#10B981; color:white;"
+              onclick="submitAccL1()">
+        <i class="fas fa-check"></i> Terima &amp; ACC
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="opnameCreateModal"
+     style="display:none; position:fixed; inset:0; z-index:9000;
+            background:rgba(0,0,0,0.72); backdrop-filter:blur(4px);
+            align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#111827; border:1px solid #334155; border-radius:18px;
+              width:100%; max-width:620px; max-height:92vh; overflow:auto;
+              padding:1.5rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 class="panel-heading" style="margin:0;"><i class="fas fa-clipboard-check"></i> Buat Sesi Stock Opname</h3>
+      <button type="button" class="btn-secondary" onclick="closeCreateOpnameModal()" aria-label="Tutup">Tutup</button>
+    </div>
+    <div class="grid-pro">
+      <div class="input-group">
+        <label for="opnameCreateDate">Tanggal Opname *</label>
+        <input type="date" id="opnameCreateDate" required />
+      </div>
+      <div class="input-group">
+        <label for="opnameCreateScope">Scope *</label>
+        <select id="opnameCreateScope" required>
+          <option value="STOCK_ITEM">Master Stok Item</option>
+          <option value="DEMO_UNIT">Unit Demo</option>
+          <option value="RND_UNIT">Unit RND</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label for="opnameCreateGudang">Gudang *</label>
+        <select id="opnameCreateGudang" required>
+          <option value="Gudang Utama">Gudang Utama</option>
+          <option value="Gudang Produksi">Gudang Produksi</option>
+          <option value="Gudang Demo">Gudang Demo</option>
+          <option value="Gudang RND">Gudang RND</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label for="opnameCreatePic">Petugas / PIC</label>
+        <input type="text" id="opnameCreatePic" maxlength="120" />
+      </div>
+      <div class="input-group full-width">
+        <label for="opnameCreateNotes">Catatan</label>
+        <textarea id="opnameCreateNotes" rows="3" maxlength="1000"></textarea>
+      </div>
+    </div>
+    <div class="action-buttons" style="margin-top:1.2rem; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeCreateOpnameModal()">Batal</button>
+      <button type="button" class="btn-secondary" style="background:#059669; border-color:#10B981; color:white;" onclick="createOpnameSession()">
+        <i class="fas fa-plus"></i> Buat Sesi
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="opnameCountModal"
+     style="display:none; position:fixed; inset:0; z-index:9000;
+            background:rgba(0,0,0,0.72); backdrop-filter:blur(4px);
+            align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#111827; border:1px solid #334155; border-radius:18px;
+              width:100%; max-width:1200px; max-height:92vh; overflow:auto;
+              padding:1.5rem; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:0.8rem; flex-wrap:wrap;">
+      <h3 class="panel-heading" style="margin:0;"><i class="fas fa-clipboard-list"></i> Hitung Stock Opname <span id="opnameCountTitle"></span></h3>
+      <button type="button" class="btn-secondary" onclick="closeOpnameCountModal()">Tutup</button>
+    </div>
+    <div id="opnameCountInfo" class="form-box-blue compact" style="display:flex; gap:1rem; flex-wrap:wrap;"></div>
+    <p style="font-size:0.8rem; color:#94A3B8; margin:0.75rem 0;">
+      Isi jumlah fisik setiap item. Item tanpa jumlah fisik tidak akan disimpan.
+      Selisih terhitung: <strong id="opnameVarianceCount" style="color:#FCD34D;">0</strong>
+    </p>
+    <div class="service-table-container" style="max-height:55vh;">
+      <table class="service-table">
+        <thead><tr><th>NO</th><th>ITEM CODE</th><th>ITEM NAME</th><th>UNIT</th><th>STOK SISTEM</th><th>STOK FISIK</th><th>SELISIH</th><th>CATATAN</th></tr></thead>
+        <tbody id="tableBodyOpnameCountItems"><tr><td colspan="8" class="text-center text-muted">Memuat item...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="action-buttons" style="margin-top:1rem; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="printOpnameSheet()"><i class="fas fa-print"></i> Cetak Lembar</button>
+      <button type="button" class="btn-secondary" onclick="saveOpnameCounts()"><i class="fas fa-save"></i> Simpan Hitungan</button>
+      <button type="button" id="btnPostAdjustment" class="btn-secondary" style="background:#059669; border-color:#10B981; color:white;" onclick="postOpnameAdjustment()" disabled>
+        <i class="fas fa-check"></i> Posting Adjustment
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-spin"></i> Memuat data...</div>
+<div id="readOnlyToastBox"></div>
+
+<!-- Inventory JS loaded from the external, canonical source. -->
+<script src="inventory.js?v=20261208-2"></script>
+</body>
+</html>

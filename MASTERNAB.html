@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>NAB · Master Data System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120, #0F172A);
+      color: #E9EDF2;
+      padding: 2rem 1.5rem;
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dashboard-container { max-width: 1400px; margin: 0 auto; }
+
+    /* ================= HEADER ================= */
+    .header-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+      padding-bottom: 1rem;
+    }
+    .brand { min-width: 0; }
+    .brand-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .custom-logo {
+      height: 45px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+      flex-shrink: 0;
+    }
+    .title-wrapper { display: flex; flex-direction: column; min-width: 0; }
+    .brand h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, #94A3B8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.15;
+    }
+    .tagline {
+      font-size: .75rem;
+      color: #7E8A98;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .badge-status {
+      background: rgba(6, 182, 212, 0.12);
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: .8rem;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: #A5F3FC;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    /* ================= CARD ================= */
+    .card-elegant {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(2px);
+      border-radius: 32px;
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+    .form-header {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 1.2rem 2rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .form-header i { font-size: 1.7rem; color: #3B82F6; }
+    .form-header h3 { font-weight: 600; font-size: 1.35rem; }
+
+    /* ================= TABS ================= */
+    .tabs-container {
+      padding: 0 2rem;
+      background: rgba(15, 23, 42, 0.4);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      overflow-x: auto;
+      white-space: nowrap;
+      position: relative;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(59,130,246,0.4) transparent;
+    }
+    .tabs-container::-webkit-scrollbar { height: 5px; }
+    .tabs-container::-webkit-scrollbar-thumb {
+      background: rgba(59,130,246,0.4);
+      border-radius: 3px;
+    }
+    .tabs {
+      display: inline-flex;
+      gap: .25rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .tab-item {
+      padding: .85rem 1.5rem;
+      font-weight: 600;
+      font-size: .9rem;
+      color: #94A3B8;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all .2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .tab-item i { font-size: 1rem; color: #64748B; }
+    .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
+    .tab-item.active {
+      color: #3B82F6;
+      border-bottom-color: #3B82F6;
+      background: rgba(59,130,246,0.08);
+    }
+    .tab-item.active i { color: #3B82F6; }
+
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+
+    /* ================= FORM ================= */
+    .form-body { padding: 2rem 2rem 1.8rem; }
+    .grid-pro {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    /* Default form-grid 2 kolom (dipakai di setiap tab) */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    .input-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .input-group label {
+      font-size: .75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #9CA3AF;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .input-group label i { font-size: .7rem; color: #3B82F6; }
+    input, textarea, select {
+      width: 100%;
+      padding: 12px 14px;
+      background: #020617CC;
+      border: 1px solid #1E293B;
+      color: #F1F5F9;
+      border-radius: 16px;
+      font-family: 'Inter', sans-serif;
+      font-size: .9rem;
+      transition: all .2s;
+      outline: none;
+      min-height: 46px;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #3B82F6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+      background: #0F172A;
+    }
+    input[readonly] { background: #090D16; color: #93C5FD; cursor: default; }
+    .full-width { grid-column: 1 / -1; }
+
+    /* ================= BUTTONS ================= */
+    .btn-secondary {
+      background: rgba(37,99,235,0.2);
+      border: 1px solid #3B82F6;
+      padding: 10px 16px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: .85rem;
+      color: #93C5FD;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: .2s;
+      font-family: inherit;
+      min-height: 42px;
+    }
+    .btn-secondary:hover { background: rgba(37,99,235,0.4); color: white; }
+    .btn-danger {
+      background: #dc2626; color: white; border: none;
+      padding: 8px 12px; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-family: inherit;
+      min-height: 34px;
+    }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-success {
+      background: #16a34a; color: white; border: none;
+      padding: 8px 12px; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-family: inherit;
+      min-height: 34px;
+    }
+    .btn-success:hover { background: #15803d; }
+    .btn-logout {
+      background: rgba(239,68,68,0.15);
+      color: #FCA5A5;
+      border: 1px solid rgba(239,68,68,0.35);
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: .85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: .2s;
+      font-family: inherit;
+      min-height: 40px;
+    }
+    .btn-logout:hover { background: #DC2626; color: white; }
+
+    /* ================= TABEL ================= */
+    .service-table-container {
+      background: #0F172A;
+      border-radius: 20px;
+      margin-top: 1rem;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 420px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .service-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .75rem;
+    }
+    .service-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #1E3A8A;
+      color: #93C5FD;
+      text-align: left;
+      padding: 10px 6px;
+      font-weight: 600;
+      border-bottom: 2px solid #1E293B;
+    }
+    .service-table td { padding: 8px 6px; border-bottom: 1px solid #1E293B; }
+    .service-table tr:hover { background: rgba(59,130,246,0.1); }
+    .text-center { text-align: center; }
+    .text-muted { color: #6b7280; }
+
+    .badge-status-table {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 40px;
+      font-size: .7rem;
+      font-weight: 600;
+      background: rgba(6,182,212,0.15);
+      color: #A5F3FC;
+      border: 1px solid rgba(6,182,212,0.2);
+    }
+    .badge-status-table.aktif {
+      background: rgba(34,197,94,0.15);
+      color: #6ee7b7;
+      border-color: rgba(34,197,94,0.2);
+    }
+    .badge-status-table.tidak-aktif {
+      background: rgba(239,68,68,0.15);
+      color: #fca5a5;
+      border-color: rgba(239,68,68,0.2);
+    }
+
+    /* ================= MSG ================= */
+    #msgContainer { margin-top: 1.5rem; }
+    .msg-success {
+      background: rgba(34,197,94,0.12);
+      border-left: 4px solid #22c55e;
+      padding: 14px 20px;
+      border-radius: 20px;
+      color: #6ee7b7;
+    }
+    .msg-error {
+      background: rgba(239,68,68,0.12);
+      border-left: 4px solid #EF4444;
+      padding: 14px 20px;
+      border-radius: 20px;
+      color: #fca5a5;
+    }
+
+    /* ================= LOADING ================= */
+    #loadingOverlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      color: white;
+      font-size: 1.2rem;
+      backdrop-filter: blur(4px);
+      gap: 14px;
+    }
+    #loadingOverlay i { font-size: 2.5rem; color: #3B82F6; }
+
+    .divider-light {
+      height: 1px;
+      background: radial-gradient(circle,#334155,transparent);
+      margin: 1rem 0 1.2rem;
+    }
+    .notice-box {
+      padding: 12px 14px;
+      border: 1px solid rgba(59,130,246,0.35);
+      border-radius: 10px;
+      background: rgba(59,130,246,0.1);
+      color: #BFDBFE;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #E9EDF2;
+      margin: 0 0 1rem 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title i { color: #3B82F6; }
+    .table-heading {
+      font-weight: 600;
+      color: #E9EDF2;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .95rem;
+    }
+    .table-heading i { color: #3B82F6; }
+
+    /* ================================================================
+       RESPONSIVE — TABLET (≤ 1024px)
+       ================================================================ */
+    @media (max-width: 1024px) {
+      body { padding: 1.25rem 1rem; }
+
+      .brand h1 { font-size: 1.6rem; }
+      .custom-logo { height: 40px; }
+      .tagline { font-size: .7rem; }
+
+      .form-header { padding: 1rem 1.4rem; }
+      .form-header i { font-size: 1.4rem; }
+      .form-header h3 { font-size: 1.15rem; }
+
+      .tabs-container { padding: 0 1.4rem; }
+      .tab-item { padding: .75rem 1.15rem; font-size: .85rem; }
+
+      .form-body { padding: 1.4rem; }
+
+      .service-table thead th { padding: 8px 6px; font-size: .72rem; }
+      .service-table td { padding: 7px 6px; font-size: .72rem; }
+      .service-table-container { border-radius: 14px; max-height: 400px; }
+    }
+
+    /* ================================================================
+       RESPONSIVE — MOBILE (≤ 768px)
+       ================================================================ */
+    @media (max-width: 768px) {
+      body { padding: 1rem 0.75rem; }
+
+      /* -------- HEADER: stack & center -------- */
+      .header-section {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding-bottom: 0.85rem;
+        margin-bottom: 1.25rem;
+      }
+      .brand-main { justify-content: center; gap: 10px; }
+      .title-wrapper { align-items: center; text-align: center; }
+      .custom-logo { height: 36px; }
+      .brand h1 { font-size: 1.15rem; }
+      .tagline {
+        font-size: 0.68rem;
+        white-space: normal;
+        text-align: center;
+      }
+      .header-actions {
+        justify-content: center;
+        gap: 8px;
+      }
+      .badge-status { font-size: 0.72rem; padding: 5px 12px; }
+      .btn-logout { padding: 8px 14px; font-size: .8rem; }
+
+      /* -------- CARD -------- */
+      .card-elegant { border-radius: 20px; }
+      .form-header { padding: 0.85rem 1rem; gap: 10px; }
+      .form-header i { font-size: 1.2rem; }
+      .form-header h3 { font-size: 1rem; }
+
+      /* -------- TABS -------- */
+      .tabs-container { padding: 0 0.75rem; }
+      .tab-item {
+        padding: 0.65rem 0.9rem;
+        font-size: 0.78rem;
+        gap: 6px;
+      }
+      .tab-item i { font-size: 0.8rem; }
+
+      /* -------- FORM BODY -------- */
+      .form-body { padding: 1rem; }
+      .section-title { font-size: 0.95rem; gap: 8px; margin-bottom: 0.75rem; }
+      .section-title i { font-size: 0.95rem; }
+      .table-heading { font-size: 0.85rem; gap: 6px; }
+
+      /* -------- FORM: 1 kolom penuh (semua tab) -------- */
+      .grid-pro,
+      .form-grid {
+        grid-template-columns: 1fr !important;
+        gap: 0.8rem;
+      }
+
+      /* iOS auto-zoom prevention — WAJIB ≥ 16px */
+      input, select, textarea {
+        font-size: 16px !important;
+        min-height: 48px;
+        padding: 12px 14px;
+      }
+      .input-group label { font-size: 0.68rem; }
+
+      /* -------- BUTTON ACTION: full-width stack -------- */
+      .action-buttons { gap: 8px; }
+      .action-buttons .btn-secondary,
+      .action-buttons .btn-danger,
+      .action-buttons .btn-success {
+        flex: 1 1 100%;
+        justify-content: center;
+        min-height: 46px;
+      }
+
+      /* -------- TABLE: compact -------- */
+      .service-table-container {
+        border-radius: 12px;
+        max-height: 380px;
+      }
+      .service-table { font-size: 0.7rem; }
+      .service-table thead th {
+        padding: 7px 5px;
+        font-size: 0.65rem;
+      }
+      .service-table td { padding: 6px 5px; font-size: 0.68rem; }
+
+      .btn-danger, .btn-success {
+        padding: 6px 9px;
+        font-size: 0.7rem;
+        min-height: 32px;
+      }
+
+      /* -------- MSG -------- */
+      .msg-success, .msg-error {
+        font-size: 0.8rem;
+        padding: 12px 14px;
+        border-radius: 12px;
+      }
+
+      /* -------- LOADING -------- */
+      #loadingOverlay {
+        font-size: 1rem;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #loadingOverlay i { font-size: 2rem; }
+    }
+
+    /* ================================================================
+       EXTRA SMALL (≤ 400px)
+       ================================================================ */
+    @media (max-width: 400px) {
+      body { padding: 0.75rem 0.55rem; }
+      .brand h1 { font-size: 1rem; }
+      .custom-logo { height: 30px; }
+      .tab-item { font-size: 0.7rem; padding: 0.55rem 0.75rem; }
+      .section-title { font-size: 0.9rem; }
+      .form-body { padding: 0.75rem; }
+    }
+
+    /* ================================================================
+       LANDSCAPE MOBILE
+       ================================================================ */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body { padding: 0.5rem; }
+      .header-section {
+        flex-direction: row;
+        align-items: center;
+        padding-bottom: 0.5rem;
+        margin-bottom: 0.6rem;
+      }
+      .brand-main { gap: 8px; }
+      .title-wrapper { align-items: flex-start; text-align: left; }
+      .tagline { display: none; }
+      .custom-logo { height: 30px; }
+      .brand h1 { font-size: 0.95rem; }
+      .form-body { padding: 0.75rem; }
+    }
+
+    /* ================================================================
+       REDUCED MOTION
+       ================================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <header class="header-section">
+    <div class="brand">
+      <div class="brand-main">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" onerror="this.style.display='none'" />
+        <div class="title-wrapper">
+          <h1>NAB Master System</h1>
+          <div class="tagline">Kelola Employee · User · Role · User Role · Role Permission</div>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="badge-status"><i class="fas fa-user"></i> <span id="headerUserName">Admin</span></div>
+      <div class="badge-status"><i class="fas fa-database"></i> Supabase</div>
+      <button class="btn-logout" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+  </header>
+
+  <div class="card-elegant">
+    <div class="form-header">
+      <i class="fas fa-th-list"></i>
+      <h3>Master Data Management</h3>
+    </div>
+
+    <div class="tabs-container">
+      <ul class="tabs" id="tabHeaders">
+        <li class="tab-item active" data-tab="tabEmployee"><i class="fas fa-user-tie"></i> Employee</li>
+        <li class="tab-item" data-tab="tabUser"><i class="fas fa-user-circle"></i> User</li>
+        <li class="tab-item" data-tab="tabRole"><i class="fas fa-user-shield"></i> Role</li>
+        <li class="tab-item" data-tab="tabUserRole"><i class="fas fa-user-tag"></i> User Role</li>
+        <li class="tab-item" data-tab="tabRolePermission"><i class="fas fa-lock"></i> Role Permission</li>
+      </ul>
+    </div>
+
+    <div class="form-body">
+
+      <!-- TAB EMPLOYEE -->
+      <div id="tabEmployee" class="tab-panel active-panel">
+        <div class="section-title"><i class="fas fa-user-tie"></i> MASTER EMPLOYEE</div>
+        <div class="form-grid">
+          <div class="input-group"><label><i class="fas fa-id-card"></i> EMPLOYEE_ID</label><input type="text" id="empId" placeholder="Auto Generate" readonly /></div>
+          <div class="input-group"><label><i class="fas fa-user"></i> NAMA_LENGKAP</label><input type="text" id="empNama" oninput="this.value=this.value.toUpperCase()" /></div>
+          <div class="input-group"><label><i class="fas fa-envelope"></i> EMAIL</label><input type="email" id="empEmail" placeholder="email@perusahaan.com" /></div>
+          <div class="input-group"><label><i class="fas fa-phone"></i> NO_TELEPON</label><input type="text" id="empNoTelp" placeholder="0812-3456-7890" /></div>
+          <div class="input-group"><label><i class="fas fa-building"></i> DEPARTMENT</label><input type="text" id="empDepartment" oninput="this.value=this.value.toUpperCase()" /></div>
+          <div class="input-group"><label><i class="fas fa-toggle-on"></i> STATUS</label>
+            <select id="empStatus"><option value="Aktif">Aktif</option><option value="Tidak Aktif">Tidak Aktif</option></select>
+          </div>
+          <div class="input-group"><label><i class="fas fa-user-check"></i> CREATED_BY</label><input type="text" id="empCreatedBy" value="SYSTEM" readonly /></div>
+          <div class="input-group"><label><i class="fas fa-calendar-plus"></i> CREATED_DATE</label><input type="text" id="empCreatedDate" readonly /></div>
+          <div class="input-group"><label><i class="fas fa-calendar-edit"></i> UPDATED_DATE</label><input type="text" id="empUpdatedDate" readonly /></div>
+          <div class="input-group full-width" style="margin-top:0.5rem;">
+            <div class="action-buttons">
+              <button class="btn-secondary" onclick="saveEmployee()"><i class="fas fa-save"></i> Simpan</button>
+              <button class="btn-secondary" onclick="resetEmployeeForm()"><i class="fas fa-undo"></i> Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="divider-light"></div>
+        <h4 class="table-heading"><i class="fas fa-list"></i> Daftar Employee</h4>
+        <div class="service-table-container">
+          <table class="service-table">
+            <thead>
+              <tr>
+                <th>EMPLOYEE_ID</th><th>NAMA_LENGKAP</th><th>EMAIL</th><th>NO_TELEPON</th>
+                <th>DEPARTMENT</th><th>STATUS</th><th>CREATED_BY</th><th>CREATED_DATE</th><th>UPDATED_DATE</th><th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="empTableBody"><tr><td colspan="10" class="text-center text-muted">Memuat data...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB USER -->
+      <div id="tabUser" class="tab-panel">
+        <div class="section-title"><i class="fas fa-user-circle"></i> MASTER USER</div>
+        <div class="form-grid">
+          <div class="input-group"><label><i class="fas fa-id-card"></i> USER_ID</label><input type="text" id="userUserId" placeholder="Auto Generate" readonly /></div>
+          <div class="input-group"><label><i class="fas fa-user-tie"></i> EMPLOYEE_ID</label><select id="userEmployeeId"><option value="">Pilih Employee</option></select></div>
+          <div class="input-group"><label><i class="fas fa-user"></i> USERNAME</label><input type="text" id="userUsername" /></div>
+          <div class="input-group"><label><i class="fas fa-lock"></i> PASSWORD</label><input type="text" id="userPassword" placeholder="********" /></div>
+          <div class="input-group"><label><i class="fas fa-clock"></i> LAST_LOGIN</label><input type="text" id="userLastLogin" placeholder="Auto" readonly /></div>
+          <div class="input-group"><label><i class="fas fa-toggle-on"></i> STATUS</label>
+            <select id="userStatus"><option value="Aktif">Aktif</option><option value="Tidak Aktif">Tidak Aktif</option></select>
+          </div>
+          <div class="input-group full-width" style="margin-top:0.5rem;">
+            <div class="action-buttons">
+              <button class="btn-secondary" onclick="saveUser()"><i class="fas fa-save"></i> Simpan</button>
+              <button class="btn-secondary" onclick="resetUserForm()"><i class="fas fa-undo"></i> Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="divider-light"></div>
+        <h4 class="table-heading"><i class="fas fa-list"></i> Daftar User</h4>
+        <div class="service-table-container">
+          <table class="service-table">
+            <thead><tr><th>USER_ID</th><th>EMPLOYEE_ID</th><th>USERNAME</th><th>PASSWORD</th><th>LAST_LOGIN</th><th>STATUS</th><th>Aksi</th></tr></thead>
+            <tbody id="userTableBody"><tr><td colspan="7" class="text-center text-muted">Memuat data...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB ROLE -->
+      <div id="tabRole" class="tab-panel">
+        <div class="section-title"><i class="fas fa-user-shield"></i> MASTER ROLE</div>
+        <div class="form-grid">
+          <div class="input-group"><label><i class="fas fa-id-card"></i> ROLE_ID</label><input type="text" id="roleId" placeholder="Auto Generate" readonly /></div>
+          <div class="input-group"><label><i class="fas fa-tag"></i> ROLE_NAME</label><input type="text" id="roleName" oninput="this.value=this.value.toUpperCase()" /></div>
+          <div class="input-group full-width"><label><i class="fas fa-align-left"></i> DESCRIPTION</label><input type="text" id="roleDescription" placeholder="Deskripsi role" /></div>
+          <div class="input-group full-width" style="margin-top:0.5rem;">
+            <div class="action-buttons">
+              <button class="btn-secondary" onclick="saveRole()"><i class="fas fa-save"></i> Simpan</button>
+              <button class="btn-secondary" onclick="resetRoleForm()"><i class="fas fa-undo"></i> Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="divider-light"></div>
+        <h4 class="table-heading"><i class="fas fa-list"></i> Daftar Role</h4>
+        <div class="service-table-container">
+          <table class="service-table">
+            <thead><tr><th>ROLE_ID</th><th>ROLE_NAME</th><th>DESCRIPTION</th><th>Aksi</th></tr></thead>
+            <tbody id="roleTableBody"><tr><td colspan="4" class="text-center text-muted">Memuat data...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB USER ROLE -->
+      <div id="tabUserRole" class="tab-panel">
+        <div class="section-title"><i class="fas fa-user-tag"></i> USER ROLE</div>
+        <div class="notice-box" style="margin-bottom:1rem;">
+          <strong>Catatan:</strong> User dapat memiliki beberapa role. User Role hanya menghubungkan user ke role;
+          atur menu dan level akses setiap role di tab <strong>ROLE PERMISSION</strong>. Izin dari semua role
+          akan digabung saat login. Setelah perubahan, user perlu logout lalu login kembali agar izin terbaru dimuat.
+        </div>
+        <div class="form-grid">
+          <div class="input-group"><label><i class="fas fa-user-circle"></i> USER</label><select id="urUserId"><option value="">Pilih User</option></select></div>
+          <div class="input-group"><label><i class="fas fa-user-shield"></i> ROLE</label><select id="urRoleId"><option value="">Pilih Role</option></select></div>
+          <div class="input-group full-width" style="margin-top:0.5rem;">
+            <div class="action-buttons">
+              <button class="btn-secondary" onclick="saveUserRole()"><i class="fas fa-save"></i> Simpan</button>
+              <button class="btn-secondary" onclick="resetUserRoleForm()"><i class="fas fa-undo"></i> Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="divider-light"></div>
+        <h4 class="table-heading"><i class="fas fa-list"></i> Daftar User Role</h4>
+        <div class="service-table-container">
+          <table class="service-table">
+            <thead><tr><th>USER_ID</th><th>USERNAME</th><th>ROLE_ID</th><th>ROLE_NAME</th><th>Aksi</th></tr></thead>
+            <tbody id="urTableBody"><tr><td colspan="5" class="text-center text-muted">Memuat data...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB ROLE PERMISSION -->
+      <div id="tabRolePermission" class="tab-panel">
+        <div class="section-title"><i class="fas fa-lock"></i> ROLE PERMISSION</div>
+        <div class="notice-box" style="margin-bottom:1rem;">
+          Pilih role, menu yang akan dibuka, dan level akses. Perubahan izin berlaku setelah user logout lalu login kembali.
+        </div>
+        <div class="form-grid">
+          <div class="input-group"><label><i class="fas fa-user-shield"></i> ROLE</label><select id="rpRole"><option value="">Pilih Role</option></select></div>
+          <div class="input-group"><label><i class="fas fa-bars"></i> MENU</label>
+            <select id="rpMenu">
+              <option value="">-- Pilih Menu --</option>
+              <option value="owner">Owner</option>
+              <option value="pjt">PJT</option>
+              <option value="manager_qc">Manager QC</option>
+              <option value="finance">Finance</option>
+              <option value="inventory">Inventory</option>
+              <option value="production">Production</option>
+              <option value="calibration">Calibration / QC</option>
+              <option value="service">Service</option>
+              <option value="rnd">RND</option>
+              <option value="purchasing">Purchasing</option>
+              <option value="import">Import</option>
+              <option value="setting">Setting</option>
+            </select>
+          </div>
+          <div class="input-group"><label><i class="fas fa-check-circle"></i> ACCESS</label>
+            <select id="rpAccess">
+              <option value="READ">READ</option>
+              <option value="WRITE">WRITE</option>
+              <option value="UPDATE">UPDATE</option>
+              <option value="DELETE">DELETE</option>
+              <option value="FULL">FULL</option>
+              <option value="NONE">NONE</option>
+            </select>
+          </div>
+          <div class="input-group full-width" style="margin-top:0.5rem;">
+            <div class="action-buttons">
+              <button class="btn-secondary" onclick="saveRolePermission()"><i class="fas fa-save"></i> Simpan</button>
+              <button class="btn-secondary" onclick="resetRolePermissionForm()"><i class="fas fa-undo"></i> Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="divider-light"></div>
+        <h4 class="table-heading"><i class="fas fa-list"></i> Daftar Role Permission</h4>
+        <div class="service-table-container">
+          <table class="service-table">
+            <thead><tr><th>ROLE</th><th>MENU</th><th>ACCESS</th><th>Aksi</th></tr></thead>
+            <tbody id="rpTableBody"><tr><td colspan="4" class="text-center text-muted">Memuat data...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="msgContainer"></div>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Memuat Data...</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="MASTERNAB.js"></script>
+</body>
+</html>

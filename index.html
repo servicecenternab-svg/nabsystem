@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>Login · NAB ERP SYSTEM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        linear-gradient(135deg, rgba(11, 17, 32, 0.88), rgba(15, 23, 42, 0.94)),
+        url('Screenshot 2026-08-28 103046.jpg') center/cover no-repeat fixed;
+      color: #E9EDF2;
+      padding: 1.5rem;
+      min-height: 100vh;
+      min-height: 100dvh; /* fix iOS address bar */
+      display: flex;
+      flex-direction: column;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .main-container {
+      max-width: 1850px;
+      margin: 0 auto;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ================= HEADER ================= */
+    .header-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+      padding-bottom: 1.2rem;
+      backdrop-filter: blur(8px);
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .custom-logo {
+      height: 68px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-text {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #3B82F6;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .badges-wrap {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .badge-status {
+      background: rgba(6, 182, 212, 0.12);
+      padding: 8px 20px;
+      border-radius: 40px;
+      font-size: .9rem;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: #A5F3FC;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    /* ================= LOGIN WRAPPER ================= */
+    .login-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 2.8rem 2.5rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.75), 0 0 30px rgba(59, 130, 246, 0.15);
+    }
+    .login-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 4px;
+      background: linear-gradient(90deg, #F59E0B, #3B82F6, #06B6D4);
+    }
+    .login-header { text-align: center; margin-bottom: 1.8rem; }
+    .login-header .icon-badge {
+      width: 75px;
+      height: 75px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.2rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+    .login-header .icon-badge i { font-size: 2.2rem; color: #3B82F6; }
+    .login-header h2 { font-size: 1.75rem; font-weight: 800; color: #F8FAFC; margin-bottom: 0.4rem; }
+    .login-header p { font-size: 0.88rem; color: #94A3B8; }
+
+    /* ================= ERROR ================= */
+    .error-notification {
+      display: none;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #FCA5A5;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      margin-bottom: 1.5rem;
+      align-items: center;
+      gap: 12px;
+      animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    .error-notification i { font-size: 1.2rem; color: #EF4444; flex-shrink: 0; }
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-1px, 0, 0); }
+      20%, 80% { transform: translate3d(2px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+      40%, 60% { transform: translate3d(4px, 0, 0); }
+    }
+
+    /* ================= FORM ================= */
+    .form-group { margin-bottom: 1.4rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #CBD5E1;
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.3px;
+    }
+    .input-wrapper { position: relative; display: flex; align-items: center; }
+    .input-wrapper i.input-icon {
+      position: absolute;
+      left: 16px;
+      font-size: 1.1rem;
+      color: #64748B;
+      transition: color 0.3s;
+      pointer-events: none;
+    }
+    .input-wrapper input {
+      width: 100%;
+      padding: 0.85rem 1rem 0.85rem 3rem;
+      background: rgba(11, 17, 32, 0.7);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      border-radius: 12px;
+      color: #F8FAFC;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: all 0.3s ease;
+      min-height: 48px; /* tap-target */
+    }
+    .input-wrapper input:focus {
+      border-color: #3B82F6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+      background: rgba(15, 23, 42, 0.9);
+    }
+    .input-wrapper input:focus ~ i.input-icon { color: #3B82F6; }
+
+    .form-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      margin-bottom: 1.8rem;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .remember-me {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #94A3B8;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .remember-me input {
+      accent-color: #3B82F6;
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+    .forgot-link {
+      color: #60A5FA;
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+      padding: 8px 4px;
+      display: inline-block;
+    }
+    .forgot-link:hover { color: #93C5FD; text-decoration: underline; }
+
+    .btn-login {
+      width: 100%;
+      padding: 0.95rem;
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      border: 1px solid #3B82F6;
+      border-radius: 12px;
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 52px;
+    }
+    .btn-login:hover { background: linear-gradient(135deg, #1D4ED8, #1E40AF); transform: translateY(-2px); }
+    .btn-login:active { transform: translateY(0); }
+    .btn-login:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .login-footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.78rem;
+      color: #64748B;
+      border-top: 1px solid rgba(51, 65, 85, 0.4);
+      padding-top: 1.2rem;
+      line-height: 1.5;
+    }
+
+    /* ================================================================
+       RESPONSIVE — TABLET (≤ 1024px)
+       ================================================================ */
+    @media (max-width: 1024px) {
+      body { padding: 1rem; }
+      .custom-logo { height: 54px; }
+      .brand-text { font-size: 1.35rem; letter-spacing: 1px; }
+      .badge-status { font-size: 0.8rem; padding: 6px 14px; }
+      .login-card { padding: 2.2rem 2rem; }
+    }
+
+    /* ================================================================
+       RESPONSIVE — MOBILE (≤ 640px)
+       ================================================================ */
+    @media (max-width: 640px) {
+      body {
+        padding: 0.75rem;
+        /* Fixed background bikin lag & glitch di iOS → matikan */
+        background-attachment: scroll;
+      }
+
+      /* -------- HEADER: stack & center -------- */
+      .header-section {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding-bottom: 0.85rem;
+        margin-bottom: 1rem;
+        text-align: center;
+      }
+      .brand-wrap {
+        flex-direction: column;
+        gap: 8px;
+        justify-content: center;
+      }
+      .custom-logo { height: 48px; }
+      .brand-text {
+        font-size: 1.05rem;
+        letter-spacing: 0.8px;
+      }
+      .badges-wrap {
+        justify-content: center;
+        gap: 6px;
+      }
+      .badge-status {
+        font-size: 0.68rem;
+        padding: 5px 10px;
+        gap: 6px;
+      }
+      .badge-status i { font-size: 0.75rem; }
+
+      /* -------- LOGIN WRAPPER: padding minimal -------- */
+      .login-wrapper { padding: 0.5rem 0; }
+
+      /* -------- LOGIN CARD: full width, padding rapat -------- */
+      .login-card {
+        padding: 1.75rem 1.35rem;
+        border-radius: 18px;
+        max-width: 100%;
+      }
+      .login-header { margin-bottom: 1.4rem; }
+      .login-header .icon-badge {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        margin-bottom: 0.9rem;
+      }
+      .login-header .icon-badge i { font-size: 1.7rem; }
+      .login-header h2 { font-size: 1.35rem; }
+      .login-header p { font-size: 0.8rem; }
+
+      /* -------- INPUT: cegah iOS auto-zoom -------- */
+      .input-wrapper input {
+        font-size: 16px !important; /* WAJIB ≥16px untuk iOS */
+        padding: 0.8rem 1rem 0.8rem 2.75rem;
+        min-height: 50px;
+      }
+      .input-wrapper i.input-icon {
+        left: 14px;
+        font-size: 1rem;
+      }
+      .form-group label { font-size: 0.8rem; }
+      .form-group { margin-bottom: 1.15rem; }
+
+      /* -------- OPTIONS: stack ke bawah -------- */
+      .form-options {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        margin-bottom: 1.4rem;
+        font-size: 0.8rem;
+      }
+      .remember-me { min-height: 36px; }
+      .forgot-link { padding: 6px 0; }
+
+      /* -------- TOMBOL: full tap-target -------- */
+      .btn-login {
+        font-size: 0.92rem;
+        padding: 0.9rem;
+        min-height: 52px;
+      }
+
+      /* -------- FOOTER -------- */
+      .login-footer {
+        margin-top: 1.4rem;
+        padding-top: 1rem;
+        font-size: 0.7rem;
+      }
+    }
+
+    /* ================================================================
+       RESPONSIVE — EXTRA SMALL (≤ 380px)
+       ================================================================ */
+    @media (max-width: 380px) {
+      .brand-text { font-size: 0.9rem; }
+      .custom-logo { height: 40px; }
+      .badge-status {
+        font-size: 0.62rem;
+        padding: 4px 8px;
+      }
+      .login-card { padding: 1.5rem 1.1rem; }
+      .login-header h2 { font-size: 1.2rem; }
+      .btn-login { font-size: 0.85rem; }
+    }
+
+    /* ================================================================
+       LANDSCAPE MOBILE (pendek, lebar) — biar tidak kepotong
+       ================================================================ */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body { padding: 0.5rem; }
+      .header-section {
+        padding-bottom: 0.5rem;
+        margin-bottom: 0.5rem;
+      }
+      .custom-logo { height: 36px; }
+      .brand-text { font-size: 1rem; }
+      .login-wrapper { padding: 0; }
+      .login-card { padding: 1.25rem; }
+      .login-header { margin-bottom: 0.75rem; }
+      .login-header .icon-badge {
+        width: 44px; height: 44px; margin-bottom: 0.5rem;
+      }
+      .login-header .icon-badge i { font-size: 1.3rem; }
+      .login-header h2 { font-size: 1.1rem; }
+      .form-group { margin-bottom: 0.75rem; }
+      .form-options { margin-bottom: 0.9rem; }
+      .login-footer { margin-top: 0.75rem; padding-top: 0.6rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="main-container">
+  <header class="header-section">
+    <div class="brand-wrap">
+      <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" onerror="this.style.display='none'" />
+      <span class="brand-text">NAB ERP SYSTEM</span>
+    </div>
+    <div class="badges-wrap">
+      <div class="badge-status"><i class="fas fa-lock" style="color:#06B6D4;"></i> Secure Authentication Gateway</div>
+      <div class="badge-status"><i class="fas fa-network-wired"></i> System Online</div>
+    </div>
+  </header>
+
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="icon-badge"><i class="fas fa-user-shield"></i></div>
+        <h2>Portal Masuk System</h2>
+        <p>Masukkan kredensial untuk mengakses sistem ERP</p>
+      </div>
+
+      <div id="errorNotification" class="error-notification">
+        <i class="fas fa-circle-exclamation"></i>
+        <span id="errorMessage">Invalid credentials.</span>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="username">Username / ID Karyawan</label>
+          <div class="input-wrapper">
+            <input type="text" id="username" placeholder="Masukkan ID atau Username" autocomplete="username" />
+            <i class="fas fa-user input-icon"></i>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Kata Sandi (Password)</label>
+          <div class="input-wrapper">
+            <input type="password" id="password" placeholder="••••••••••••" autocomplete="current-password" />
+            <i class="fas fa-key input-icon"></i>
+          </div>
+        </div>
+
+        <div class="form-options">
+          <label class="remember-me">
+            <input type="checkbox" id="remember" checked />
+            <span>Ingat Saya</span>
+          </label>
+          <a href="#" class="forgot-link" onclick="alert('Hubungi Administrator (IT) untuk reset password.');return false;">Lupa Password?</a>
+        </div>
+
+        <button type="submit" class="btn-login" id="btnLoginSubmit">
+          <span>MASUK KE SISTEM</span>
+          <i class="fas fa-right-to-bracket"></i>
+        </button>
+      </form>
+
+      <div class="login-footer">
+        &copy; 2026 PT. Nusantara Alkesindo Berdikari ERP System.<br>
+        All Rights Reserved. High Security Protected.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://vwhqesnfmbkstivudyne.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const usernameEl = document.getElementById('username');
+  const passwordEl = document.getElementById('password');
+  const errorBox = document.getElementById('errorNotification');
+  const errorMsg = document.getElementById('errorMessage');
+  const btnSubmit = document.getElementById('btnLoginSubmit');
+
+  // Kalau sudah ada session → langsung ke mainmenu
+  const existing = localStorage.getItem('currentUser');
+  if (existing) {
+    try {
+      const u = JSON.parse(existing);
+      if (u && u.user_id) window.location.href = 'Mainmenu.html';
+    } catch (e) { localStorage.removeItem('currentUser'); }
+  }
+
+  function clearError() { errorBox.style.display = 'none'; }
+  usernameEl.addEventListener('input', clearError);
+  passwordEl.addEventListener('input', clearError);
+
+  function mergePermissions(permissionGroups) {
+    const priority = { NONE: 0, READ: 1, WRITE: 2, UPDATE: 2, DELETE: 2, FULL: 3 };
+    const merged = new Map();
+
+    permissionGroups.flat().forEach(permission => {
+      if (!permission || !permission.menu) return;
+      const menu = String(permission.menu).trim().toLowerCase();
+      const access = String(permission.access || 'NONE').trim().toUpperCase();
+      const normalizedAccess = Object.prototype.hasOwnProperty.call(priority, access) ? access : 'NONE';
+      const current = merged.get(menu);
+      if (!current || priority[normalizedAccess] > priority[current]) {
+        merged.set(menu, normalizedAccess);
+      }
+    });
+
+    return Array.from(merged, ([menu, access]) => ({ menu, access }));
+  }
+
+  async function loadAssignedRoleAccess(user) {
+    const { data: mappings, error: roleError } = await sb.from('user_role')
+      .select('role_id, master_role!inner(role_name)')
+      .eq('user_id', user.user_id);
+    if (roleError) throw new Error('Gagal memuat role user: ' + roleError.message);
+
+    const assignedRoles = mappings || [];
+    const roleIds = [...new Set(assignedRoles.map(row => row.role_id).filter(Boolean))];
+    const roles = [
+      ...(Array.isArray(user.roles) ? user.roles : []),
+      ...assignedRoles.map(row => row.master_role && row.master_role.role_name).filter(Boolean)
+    ];
+
+    let rolePermissions = [];
+    if (roleIds.length) {
+      const { data, error } = await sb.from('role_permission')
+        .select('menu, access')
+        .in('role_id', roleIds);
+      if (error) throw new Error('Gagal memuat permission role: ' + error.message);
+      rolePermissions = data || [];
+    }
+
+    return {
+      roles: [...new Set(roles)],
+      permissions: mergePermissions([user.permissions || [], rolePermissions])
+    };
+  }
+
+  async function handleLogin(event) {
+    event.preventDefault();
+    const usernameInput = usernameEl.value.trim();
+    const passwordInput = passwordEl.value.trim();
+
+    errorBox.style.display = 'none';
+
+    if (!usernameInput || !passwordInput) {
+      errorMsg.textContent = 'Username dan Password wajib diisi.';
+      errorBox.style.display = 'flex';
+      return;
+    }
+
+    btnSubmit.disabled = true;
+    btnSubmit.innerHTML = `<span>MEMPROSES LOGIN...</span> <i class="fas fa-spinner fa-spin"></i>`;
+
+    try {
+      const { data, error } = await sb.rpc('fn_login', {
+        p_username: usernameInput,
+        p_password: passwordInput
+      });
+
+      if (error) throw error;
+
+      if (!data || !data.success) {
+        errorMsg.textContent = (data && data.message) || 'Access denied: invalid credentials.';
+        errorBox.style.display = 'flex';
+        return;
+      }
+
+      const assignedAccess = await loadAssignedRoleAccess(data.user);
+
+      // Simpan session
+      const session = {
+        user_id:     data.user.user_id,
+        username:    data.user.username,
+        employee_id: data.user.employee_id,
+        full_name:   data.user.full_name,
+        email:       data.user.email,
+        department:  data.user.department,
+        role:        data.user.role,
+        roles:       assignedAccess.roles,
+        permissions: assignedAccess.permissions,
+        login_at:    new Date().toISOString()
+      };
+
+      localStorage.setItem('currentUser', JSON.stringify(session));
+      localStorage.setItem('userRole', session.role);
+
+      // Redirect ke Mainmenu
+      window.location.href = 'Mainmenu.html';
+
+    } catch (err) {
+      console.error(err);
+      errorMsg.textContent = 'System error: ' + (err.message || 'Tidak bisa konek ke server.');
+      errorBox.style.display = 'flex';
+    } finally {
+      btnSubmit.disabled = false;
+      btnSubmit.innerHTML = `<span>MASUK KE SISTEM</span> <i class="fas fa-right-to-bracket"></i>`;
+    }
+  }
+</script>
+
+</body>
+</html>

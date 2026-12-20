@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KPI Report — NAB Service Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --primary: #1E40AF;
+      --primary-light: #3B82F6;
+      --success: #16A34A;
+      --success-light: #22C55E;
+      --warn: #F59E0B;
+      --danger: #DC2626;
+      --gray-50: #F8FAFC;
+      --gray-100: #F1F5F9;
+      --gray-200: #E2E8F0;
+      --gray-600: #475569;
+      --gray-700: #334155;
+      --gray-800: #1E293B;
+      --gray-900: #0F172A;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #E5E7EB;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      line-height: 1.45;
+    }
+
+    .report-page {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+
+    /* ============ HEADER ============ */
+    .report-header {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      color: #ffffff;
+      padding: 30px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand-logo img {
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 12px;
+      padding: 6px;
+    }
+    .brand-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .brand-tag {
+      font-size: 0.75rem;
+      opacity: 0.7;
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+    }
+    .report-title-block { text-align: right; }
+    .report-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .report-period {
+      font-size: 0.85rem;
+      opacity: 0.85;
+      margin-top: 6px;
+    }
+
+    /* ============ META BAR ============ */
+    .meta-bar {
+      background: #F1F5F9;
+      padding: 14px 40px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #E2E8F0;
+      font-size: 0.8rem;
+    }
+    .meta-item { color: var(--gray-600); }
+    .meta-item strong { color: var(--gray-800); font-weight: 700; }
+
+    /* ============ CONTENT ============ */
+    .content {
+      padding: 30px 40px;
+    }
+
+    /* ============ SECTION ============ */
+    .section {
+      margin-bottom: 28px;
+    }
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gray-800);
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--primary);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title i { color: var(--primary); }
+
+    /* ============ TEAM SUMMARY CARDS ============ */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .summary-card {
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--gray-50);
+    }
+    .summary-card .label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gray-600);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .summary-card .value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--gray-900);
+      line-height: 1;
+    }
+    .summary-card .sub {
+      font-size: 0.7rem;
+      color: var(--gray-600);
+      margin-top: 6px;
+    }
+    .summary-card.good { border-left: 4px solid var(--success); }
+    .summary-card.warn { border-left: 4px solid var(--warn); }
+    .summary-card.danger { border-left: 4px solid var(--danger); }
+    .summary-card.info { border-left: 4px solid var(--primary); }
+
+    /* ============ TABLE ============ */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    table.data-table thead th {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 10px 8px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    table.data-table thead th.center { text-align: center; }
+    table.data-table tbody td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--gray-200);
+      vertical-align: middle;
+    }
+    table.data-table tbody tr:nth-child(even) { background: var(--gray-50); }
+    table.data-table tbody tr:hover { background: #EFF6FF; }
+
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-weight: 700;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+    .grade-A { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .grade-B { background: linear-gradient(135deg, #3B82F6, #2563EB); }
+    .grade-C { background: linear-gradient(135deg, #F59E0B, #D97706); }
+    .grade-D { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+    .score-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .score-A { background: #DCFCE7; color: #166534; }
+    .score-B { background: #DBEAFE; color: #1E40AF; }
+    .score-C { background: #FEF3C7; color: #92400E; }
+    .score-D { background: #FEE2E2; color: #991B1B; }
+
+    .medal-1 { color: #F59E0B; }
+    .medal-2 { color: #94A3B8; }
+    .medal-3 { color: #B45309; }
+
+    /* ============ TECH CARD (single mode) ============ */
+    .tech-profile {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 20px;
+      background: var(--gray-50);
+      border-radius: 16px;
+      border: 1px solid var(--gray-200);
+      margin-bottom: 20px;
+    }
+    .tech-avatar-lg {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+    .tech-info { flex: 1; }
+    .tech-name-lg {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--gray-900);
+    }
+    .tech-meta {
+      font-size: 0.8rem;
+      color: var(--gray-600);
+      margin-top: 4px;
+    }
+    .tech-score-lg {
+      text-align: center;
+    }
+    .tech-score-value {
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--primary);
+    }
+    .tech-score-label {
+      font-size: 0.7rem;
+      color: var(--gray-600);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    /* ============ KPI GRID ============ */
+    .kpi-grid-report {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-item {
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fff;
+    }
+    .kpi-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+    .kpi-item-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--gray-600);
+    }
+    .kpi-item-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--gray-900);
+    }
+    .kpi-item-score {
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .kpi-item-score.good { color: var(--success); }
+    .kpi-item-score.warn { color: var(--warn); }
+    .kpi-item-score.bad  { color: var(--danger); }
+
+    .kpi-bar {
+      height: 6px;
+      background: var(--gray-200);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .kpi-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.3s;
+    }
+    .kpi-bar-fill.good { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .kpi-bar-fill.warn { background: linear-gradient(90deg, #F59E0B, #FCD34D); }
+    .kpi-bar-fill.bad  { background: linear-gradient(90deg, #ef4444, #FCA5A5); }
+
+    /* ============ REKOMENDASI ============ */
+    .recommendation-box {
+      background: linear-gradient(135deg, #FFFBEB, #FEF3C7);
+      border-left: 4px solid var(--warn);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-top: 16px;
+    }
+    .recommendation-box.good {
+      background: linear-gradient(135deg, #F0FDF4, #DCFCE7);
+      border-left-color: var(--success);
+    }
+    .recommendation-title {
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .recommendation-title i { color: var(--warn); }
+    .recommendation-box.good .recommendation-title i { color: var(--success); }
+    .recommendation-text {
+      font-size: 0.85rem;
+      color: var(--gray-700);
+      line-height: 1.6;
+    }
+    .recommendation-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0 0 0;
+    }
+    .recommendation-list li {
+      padding-left: 20px;
+      position: relative;
+      margin-bottom: 4px;
+      font-size: 0.82rem;
+      color: var(--gray-700);
+    }
+    .recommendation-list li::before {
+      content: '→';
+      position: absolute;
+      left: 0;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* ============ FOOTER ============ */
+    .report-footer {
+      background: var(--gray-50);
+      padding: 20px 40px;
+      border-top: 1px solid var(--gray-200);
+      font-size: 0.75rem;
+      color: var(--gray-600);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* ============ ACTION BAR ============ */
+    .action-bar {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      gap: 12px;
+      z-index: 100;
+    }
+    .action-btn {
+      border: none;
+      padding: 12px 20px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      transition: transform 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+    .action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+    .action-btn-print { background: var(--danger); color: #fff; }
+    .action-btn-close { background: var(--gray-800); color: #fff; }
+
+    /* ============ LOADING ============ */
+    #loadingOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255,255,255,0.95);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      font-family: 'Inter', sans-serif;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    #loadingOverlay .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid #E5E7EB;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: #FEE2E2;
+      color: #991B1B;
+      padding: 20px 30px;
+      border-radius: 14px;
+      margin: 30px 40px;
+      font-size: 0.9rem;
+      border-left: 4px solid var(--danger);
+    }
+
+    /* ============ PRINT ============ */
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    @media print {
+      html, body {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+      }
+      body { display: block; }
+      .report-page {
+        width: 100% !important;
+        min-height: auto !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      .action-bar { display: none !important; }
+      #loadingOverlay { display: none !important; }
+      .report-header, .meta-bar, .summary-card, .kpi-item, .recommendation-box {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      table.data-table thead th {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .grade-badge, .score-badge {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <div>Memuat data KPI...</div>
+</div>
+
+<div class="report-page" id="reportPage">
+  <!-- Content akan di-inject oleh JS -->
+</div>
+
+<div class="action-bar">
+  <button class="action-btn action-btn-print" onclick="printReport()">
+    <i class="fas fa-print"></i> Print / PDF
+  </button>
+  <button class="action-btn action-btn-close" onclick="window.close()">
+    <i class="fas fa-times"></i> Tutup
+  </button>
+</div>
+
+<script>
+// ================================================================
+// KONFIGURASI SUPABASE
+// ================================================================
+const SUPABASE_URL = "https://vwhqesnfmbkstivudyne.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ================================================================
+// STATE
+// ================================================================
+let reportData = null;
+
+// ================================================================
+// URL PARAMS
+// ================================================================
+function getURLParams() {
+  const p = new URLSearchParams(window.location.search);
+  return {
+    mode: p.get('mode') || 'team',
+    teknisi: p.get('teknisi') || '',
+    start: p.get('start') || '',
+    end: p.get('end') || ''
+  };
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function parseDateSafe(dateStr) {
+  if (!dateStr) return null;
+  const str = String(dateStr).trim();
+  if (!str) return null;
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const d = new Date(parseInt(isoMatch[1]), parseInt(isoMatch[2]) - 1, parseInt(isoMatch[3]));
+    if (!isNaN(d.getTime())) return d;
+  }
+  const d = new Date(str);
+  if (!isNaN(d.getTime())) return d;
+  return null;
+}
+
+function resolveEstimasiDate(serviceRow) {
+  if (!serviceRow) return null;
+  const raw = serviceRow.estimasi;
+  if (raw === null || raw === undefined) return null;
+  const str = String(raw).trim();
+  if (!str) return null;
+  if (/^\d+(\.\d+)?$/.test(str)) {
+    const days = parseFloat(str);
+    if (isNaN(days) || days < 0) return null;
+    const tgl = parseDateSafe(serviceRow.tanggal);
+    if (!tgl) return null;
+    const target = new Date(tgl);
+    target.setDate(target.getDate() + Math.round(days));
+    target.setHours(0, 0, 0, 0);
+    return target;
+  }
+  return parseDateSafe(str);
+}
+
+function formatDateID(v) {
+  if (!v) return '-';
+  const d = parseDateSafe(v);
+  if (!d) return String(v);
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+// ================================================================
+// KPI COMPUTE
+// ================================================================
+const KPI_WEIGHTS = {
+  totalSelesai:    15,
+  avgHariKerja:    20,
+  onTimeRate:      15,
+  firstPassRate:   20,
+  avgQCAttempts:   10,
+  failureRate:     10,
+  serviceAktif:     5,
+  avgSelisih:       5
+};
+
+function normalizeTeknisiName(name) {
+  if (!name) return 'Tidak Diketahui';
+  const t = String(name).trim();
+  if (!t) return 'Tidak Diketahui';
+  return t;
+}
+
+function computeKPIMetrics(data) {
+  const services = data.services || [];
+  const qcByService = data.qcByService || {};
+  const activeCount = data.activeCount || 0;
+
+  const selesaiServices = services.filter(s => s.status === 'Selesai');
+  const failedServices = services.filter(s => s.status === 'Gagal');
+  const totalSelesai = selesaiServices.length;
+
+  // KPI 2: Avg Hari Kerja
+  const withBothDates = selesaiServices.filter(s => s.tanggal && s.tgl_selesai_perbaikan);
+  let avgHariKerja = 0;
+  if (withBothDates.length > 0) {
+    const durations = withBothDates.map(s => {
+      const start = parseDateSafe(s.tanggal);
+      const end = parseDateSafe(s.tgl_selesai_perbaikan);
+      if (!start || !end) return null;
+      const totalDays = Math.ceil((end - start) / (24 * 60 * 60 * 1000));
+      const pauseDays = Number(s.total_pause_days) || 0;
+      return Math.max(1, totalDays - pauseDays);
+    }).filter(v => v !== null && !isNaN(v) && isFinite(v));
+    if (durations.length > 0) {
+      avgHariKerja = durations.reduce((a, b) => a + b, 0) / durations.length;
+    }
+  }
+
+  // KPI 3 & 8
+  const estimasiPairs = selesaiServices.map(s => {
+    const estDate = resolveEstimasiDate(s);
+    const selesaiDate = parseDateSafe(s.tgl_selesai_perbaikan);
+    if (!estDate || !selesaiDate) return null;
+    return {
+      estimasi: estDate,
+      selesai: selesaiDate,
+      selisihHari: (selesaiDate - estDate) / (24 * 60 * 60 * 1000)
+    };
+  }).filter(p => p !== null && !isNaN(p.selisihHari) && isFinite(p.selisihHari));
+
+  let onTimeRate = 0;
+  if (estimasiPairs.length > 0) {
+    const onTimeCount = estimasiPairs.filter(p => p.selesai <= p.estimasi).length;
+    onTimeRate = (onTimeCount / estimasiPairs.length) * 100;
+  }
+
+  let avgSelisih = 0;
+  if (estimasiPairs.length > 0) {
+    avgSelisih = estimasiPairs.reduce((a, p) => a + p.selisihHari, 0) / estimasiPairs.length;
+  }
+
+  // KPI 4: First Pass Rate
+  let totalQCServices = 0;
+  let firstPassCount = 0;
+  Object.values(qcByService).forEach(qcs => {
+    if (!qcs || qcs.length === 0) return;
+    totalQCServices++;
+    const sorted = [...qcs].sort((a, b) => (Number(a.qc_count) || 1) - (Number(b.qc_count) || 1));
+    if (sorted[0].status === 'pass') firstPassCount++;
+  });
+  const firstPassRate = totalQCServices > 0 ? (firstPassCount / totalQCServices) * 100 : 0;
+
+  // KPI 5: Avg QC Attempts
+  const attemptsArray = Object.values(qcByService)
+    .filter(qcs => qcs && qcs.length > 0)
+    .map(qcs => qcs.length);
+  const avgQCAttempts = attemptsArray.length > 0
+    ? attemptsArray.reduce((a, b) => a + b, 0) / attemptsArray.length
+    : 0;
+
+  // KPI 6: Failure Rate
+  const failureRate = services.length > 0 ? (failedServices.length / services.length) * 100 : 0;
+
+  // Kategori breakdown
+  const katCount = {};
+  services.forEach(s => {
+    const kat = s.kategori_alat || 'Tidak Terkategori';
+    katCount[kat] = (katCount[kat] || 0) + 1;
+  });
+
+  return {
+    totalSelesai,
+    avgHariKerja,
+    onTimeRate,
+    firstPassRate,
+    avgQCAttempts,
+    failureRate,
+    serviceAktif: activeCount,
+    avgSelisih,
+    totalServicesPeriod: services.length,
+    totalQC: totalQCServices,
+    totalEstimasiValid: estimasiPairs.length,
+    kategoriCount: katCount
+  };
+}
+
+function scoreVolume(n) {
+  if (n === 0) return 0;
+  if (n >= 50) return 100;
+  if (n >= 30) return 90;
+  if (n >= 20) return 80;
+  if (n >= 10) return 65;
+  if (n >= 5)  return 50;
+  return 30;
+}
+function scoreKecepatan(avg) {
+  if (avg === 0) return 0;
+  if (avg <= 2)  return 100;
+  if (avg <= 3)  return 95;
+  if (avg <= 5)  return 85;
+  if (avg <= 7)  return 75;
+  if (avg <= 10) return 60;
+  if (avg <= 14) return 45;
+  return 30;
+}
+function scoreOnTime(rate) {
+  if (rate >= 95) return 100;
+  if (rate >= 90) return 95;
+  if (rate >= 80) return 85;
+  if (rate >= 70) return 75;
+  if (rate >= 50) return 60;
+  return 30;
+}
+function scoreFirstPass(rate) {
+  if (rate >= 95) return 100;
+  if (rate >= 90) return 95;
+  if (rate >= 80) return 85;
+  if (rate >= 70) return 75;
+  if (rate >= 50) return 55;
+  return 30;
+}
+function scoreQCAttempts(avg) {
+  if (avg === 0) return 100;
+  if (avg <= 1.0) return 100;
+  if (avg <= 1.2) return 95;
+  if (avg <= 1.5) return 85;
+  if (avg <= 1.8) return 75;
+  if (avg <= 2.2) return 60;
+  return 30;
+}
+function scoreFailureRate(rate) {
+  if (rate <= 1)  return 100;
+  if (rate <= 3)  return 95;
+  if (rate <= 5)  return 85;
+  if (rate <= 10) return 70;
+  if (rate <= 15) return 50;
+  return 30;
+}
+function scoreServiceAktif(n) {
+  if (n === 0)  return 100;
+  if (n <= 2)   return 95;
+  if (n <= 5)   return 85;
+  if (n <= 8)   return 70;
+  if (n <= 12)  return 55;
+  return 40;
+}
+function scoreSelisih(avg) {
+  if (isNaN(avg) || !isFinite(avg)) return 35;
+  const abs = Math.abs(avg);
+  if (abs <= 1)  return 100;
+  if (abs <= 2)  return 90;
+  if (abs <= 3)  return 80;
+  if (abs <= 5)  return 65;
+  if (abs <= 7)  return 50;
+  return 35;
+}
+
+function scoreKPIMetrics(m) {
+  return {
+    totalSelesai:    scoreVolume(m.totalSelesai),
+    avgHariKerja:    scoreKecepatan(m.avgHariKerja),
+    onTimeRate:      scoreOnTime(m.onTimeRate),
+    firstPassRate:   scoreFirstPass(m.firstPassRate),
+    avgQCAttempts:   scoreQCAttempts(m.avgQCAttempts),
+    failureRate:     scoreFailureRate(m.failureRate),
+    serviceAktif:    scoreServiceAktif(m.serviceAktif),
+    avgSelisih:      scoreSelisih(m.avgSelisih)
+  };
+}
+
+function computeWeightedScore(scores) {
+  let total = 0;
+  let totalWeight = 0;
+  Object.entries(KPI_WEIGHTS).forEach(([key, weight]) => {
+    if (scores[key] !== undefined) {
+      total += scores[key] * weight;
+      totalWeight += weight;
+    }
+  });
+  return totalWeight > 0 ? total / totalWeight : 0;
+}
+
+function gradeFromScore(score) {
+  if (score >= 90) return { grade: 'A', label: 'Excellent', color: '#22c55e' };
+  if (score >= 80) return { grade: 'B', label: 'Good', color: '#60A5FA' };
+  if (score >= 70) return { grade: 'C', label: 'Fair', color: '#F59E0B' };
+  return { grade: 'D', label: 'Needs Improvement', color: '#ef4444' };
+}
+
+// ================================================================
+// REKOMENDASI OTOMATIS
+// ================================================================
+function generateRecommendation(metrics, scores) {
+  const issues = [];
+  const strengths = [];
+
+  if (scores.totalSelesai < 50) issues.push({ k: 'Volume Service', msg: 'Jumlah service masih sedikit, tingkatkan throughput untuk skor lebih baik.' });
+  else if (scores.totalSelesai >= 85) strengths.push('Volume service sangat baik');
+
+  if (scores.avgHariKerja < 60 && metrics.avgHariKerja > 0) issues.push({ k: 'Kecepatan', msg: `Rata-rata ${metrics.avgHariKerja.toFixed(1)} hari per service. Cek apakah ada hambatan internal.` });
+  else if (scores.avgHariKerja >= 85) strengths.push('Kecepatan pengerjaan efisien');
+
+  if (scores.onTimeRate < 70 && metrics.totalEstimasiValid > 0) issues.push({ k: 'On-Time', msg: `On-time rate ${metrics.onTimeRate.toFixed(0)}%. Perbaiki akurasi estimasi awal.` });
+  else if (scores.onTimeRate >= 90) strengths.push('Kepatuhan estimasi sangat baik');
+
+  if (scores.firstPassRate < 70 && metrics.totalQC > 0) issues.push({ k: 'Kualitas', msg: `First-pass rate ${metrics.firstPassRate.toFixed(0)}%. Lakukan self-check sebelum kirim QC.` });
+  else if (scores.firstPassRate >= 90) strengths.push('Kualitas pengerjaan excellent');
+
+  if (scores.avgQCAttempts < 70) issues.push({ k: 'QC Attempts', msg: `Rata-rata ${metrics.avgQCAttempts.toFixed(2)}x QC. Target ideal 1.00x.` });
+
+  if (scores.failureRate < 70) issues.push({ k: 'Failure Rate', msg: `Failure rate ${metrics.failureRate.toFixed(1)}%. Perlu evaluasi penyebab gagal perbaikan.` });
+  else if (metrics.failureRate <= 2) strengths.push('Failure rate sangat rendah');
+
+  if (Math.abs(metrics.avgSelisih) > 3 && metrics.totalEstimasiValid > 0) {
+    const dir = metrics.avgSelisih > 0 ? 'lebih lambat' : 'lebih cepat';
+    issues.push({ k: 'Akurasi Estimasi', msg: `Estimasi rata-rata ${Math.abs(metrics.avgSelisih).toFixed(1)} hari ${dir} dari rencana.` });
+  }
+
+  return { issues, strengths };
+}
+
+// ================================================================
+// FETCH & BUILD DATA
+// ================================================================
+async function buildReportData(params) {
+  const { start, end, mode, teknisi } = params;
+
+  let svcQuery = sb.from('service').select('*').gte('tanggal', start).lte('tanggal', end);
+  const { data: services, error: errSvc } = await svcQuery;
+  if (errSvc) throw errSvc;
+
+  if (!services || services.length === 0) {
+    throw new Error('Tidak ada data service pada periode ini.');
+  }
+
+  const { data: activeServices } = await sb.from('service')
+    .select('no_service, teknisi, status')
+    .neq('status', 'Selesai')
+    .neq('status', 'Gagal');
+
+  const noServiceList = services.map(s => s.no_service).filter(Boolean);
+  let qcData = [];
+  if (noServiceList.length > 0) {
+    const { data: qc } = await sb.from('qc_requests')
+      .select('no_service, qc_count, status, request_date')
+      .in('no_service', noServiceList);
+    qcData = qc || [];
+  }
+
+  // Group QC by service
+  const qcByService = {};
+  qcData.forEach(qc => {
+    if (!qcByService[qc.no_service]) qcByService[qc.no_service] = [];
+    qcByService[qc.no_service].push(qc);
+  });
+
+  // Group service by teknisi
+  const grouped = {};
+  services.forEach(s => {
+    const t = normalizeTeknisiName(s.teknisi);
+    if (!grouped[t]) grouped[t] = { services: [], qcByService: {}, activeCount: 0 };
+    grouped[t].services.push(s);
+    if (qcByService[s.no_service]) {
+      grouped[t].qcByService[s.no_service] = qcByService[s.no_service];
+    }
+  });
+
+  (activeServices || []).forEach(a => {
+    const t = normalizeTeknisiName(a.teknisi);
+    if (grouped[t]) grouped[t].activeCount++;
+    else grouped[t] = { services: [], qcByService: {}, activeCount: 1 };
+  });
+
+  // Compute KPI per teknisi
+  const kpiList = Object.entries(grouped).map(([nama, data]) => {
+    const metrics = computeKPIMetrics(data);
+    const scores = scoreKPIMetrics(metrics);
+    const totalScore = computeWeightedScore(scores);
+    return {
+      teknisi: nama,
+      metrics,
+      scores,
+      totalScore,
+      grade: gradeFromScore(totalScore)
+    };
+  });
+
+  kpiList.sort((a, b) => b.totalScore - a.totalScore);
+
+  return {
+    mode,
+    teknisi,
+    period: { start, end },
+    kpiList,
+    servicesCount: services.length
+  };
+}
+
+// ================================================================
+// RENDER — TEAM MODE
+// ================================================================
+function renderTeamReport(data) {
+  const { kpiList, period, servicesCount } = data;
+
+  const totalTeknisi = kpiList.length;
+  const avgScore = kpiList.reduce((a, k) => a + k.totalScore, 0) / totalTeknisi;
+  const totalSelesai = kpiList.reduce((a, k) => a + k.metrics.totalSelesai, 0);
+  const totalAktif = kpiList.reduce((a, k) => a + k.metrics.serviceAktif, 0);
+  const best = kpiList[0];
+
+  let leaderboardRows = '';
+  kpiList.forEach((k, idx) => {
+    const rank = idx + 1;
+    const medalIcon = rank === 1 ? '<i class="fas fa-trophy medal-1"></i>'
+                    : rank === 2 ? '<i class="fas fa-medal medal-2"></i>'
+                    : rank === 3 ? '<i class="fas fa-award medal-3"></i>'
+                    : `#${rank}`;
+
+    const m = k.metrics;
+    const g = k.grade;
+
+    leaderboardRows += `
+      <tr>
+        <td style="text-align:center;font-weight:700;">${medalIcon}</td>
+        <td><strong>${escapeHtml(k.teknisi)}</strong></td>
+        <td style="text-align:center;">
+          <span class="grade-badge grade-${g.grade}">${g.grade}</span>
+        </td>
+        <td style="text-align:center;">${m.totalSelesai}</td>
+        <td style="text-align:center;">${m.avgHariKerja > 0 ? m.avgHariKerja.toFixed(1) + ' h' : '-'}</td>
+        <td style="text-align:center;">${m.totalEstimasiValid > 0 ? m.onTimeRate.toFixed(0) + '%' : '-'}</td>
+        <td style="text-align:center;">${m.totalQC > 0 ? m.firstPassRate.toFixed(0) + '%' : '-'}</td>
+        <td style="text-align:center;">${m.totalQC > 0 && m.avgQCAttempts > 0 ? m.avgQCAttempts.toFixed(2) : '-'}</td>
+        <td style="text-align:center;">${m.failureRate.toFixed(1)}%</td>
+        <td style="text-align:center;">${m.serviceAktif}</td>
+        <td style="text-align:center;">
+          <span class="score-badge score-${g.grade}">${k.totalScore.toFixed(1)}</span>
+        </td>
+      </tr>
+    `;
+  });
+
+  // Rangkuman per kategori
+  const kategoriSummary = {};
+  kpiList.forEach(k => {
+    Object.entries(k.metrics.kategoriCount || {}).forEach(([kat, cnt]) => {
+      kategoriSummary[kat] = (kategoriSummary[kat] || 0) + cnt;
+    });
+  });
+
+  let kategoriRows = '';
+  Object.entries(kategoriSummary).sort((a, b) => b[1] - a[1]).forEach(([kat, cnt]) => {
+    kategoriRows += `
+      <tr>
+        <td><strong>${escapeHtml(kat)}</strong></td>
+        <td style="text-align:center;">${cnt}</td>
+        <td style="text-align:center;">${((cnt / servicesCount) * 100).toFixed(1)}%</td>
+      </tr>
+    `;
+  });
+
+  document.getElementById('reportPage').innerHTML = `
+    <div class="report-header">
+      <div class="brand-logo">
+        <img src="logo-nab.png" alt="NAB Logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-name">NAB Service Center</div>
+          <div class="brand-tag">precision · reliability · excellence</div>
+        </div>
+      </div>
+      <div class="report-title-block">
+        <div class="report-title">LAPORAN KPI TEKNISI</div>
+        <div class="report-period">
+          Periode: ${formatDateID(period.start)} — ${formatDateID(period.end)}
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item"><strong>Mode:</strong> Ringkasan Tim</div>
+      <div class="meta-item"><strong>Total Teknisi:</strong> ${totalTeknisi}</div>
+      <div class="meta-item"><strong>Total Service:</strong> ${servicesCount}</div>
+      <div class="meta-item"><strong>Dicetak:</strong> ${new Date().toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+
+    <div class="content">
+      <!-- RINGKASAN -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-pie"></i> Ringkasan Tim
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card info">
+            <div class="label">Total Teknisi</div>
+            <div class="value">${totalTeknisi}</div>
+            <div class="sub">Aktif dalam periode</div>
+          </div>
+          <div class="summary-card good">
+            <div class="label">Service Selesai</div>
+            <div class="value" style="color:#16A34A;">${totalSelesai}</div>
+            <div class="sub">Total diselesaikan</div>
+          </div>
+          <div class="summary-card warn">
+            <div class="label">Service Aktif</div>
+            <div class="value" style="color:#D97706;">${totalAktif}</div>
+            <div class="sub">Sedang dikerjakan</div>
+          </div>
+          <div class="summary-card info">
+            <div class="label">Rata-rata Skor</div>
+            <div class="value" style="color:#1E40AF;">${avgScore.toFixed(1)}</div>
+            <div class="sub">Dari 100 poin</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP PERFORMER -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-trophy"></i> Top Performer
+        </div>
+        <div class="recommendation-box good">
+          <div class="recommendation-title">
+            <i class="fas fa-crown"></i> ${escapeHtml(best.teknisi)} — Grade ${best.grade.grade} (${best.grade.label})
+          </div>
+          <div class="recommendation-text">
+            Teknisi dengan skor tertinggi pada periode ini: <strong>${best.totalScore.toFixed(1)}/100</strong>.
+            Menyelesaikan <strong>${best.metrics.totalSelesai} service</strong> dengan kecepatan rata-rata
+            <strong>${best.metrics.avgHariKerja > 0 ? best.metrics.avgHariKerja.toFixed(1) + ' hari' : '-'}</strong> per service.
+          </div>
+        </div>
+      </div>
+
+      <!-- LEADERBOARD -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-ranking-star"></i> Peringkat Teknisi
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="center">Rank</th>
+              <th>Teknisi</th>
+              <th class="center">Grade</th>
+              <th class="center">Selesai</th>
+              <th class="center">Kecepatan</th>
+              <th class="center">On-Time</th>
+              <th class="center">Pass#1</th>
+              <th class="center">QC Att.</th>
+              <th class="center">Fail%</th>
+              <th class="center">Aktif</th>
+              <th class="center">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${leaderboardRows}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- KATEGORI BREAKDOWN -->
+      ${kategoriRows ? `
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-tags"></i> Distribusi Kategori Alat
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kategori Alat</th>
+              <th class="center">Jumlah Service</th>
+              <th class="center">Persentase</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${kategoriRows}
+          </tbody>
+        </table>
+      </div>
+      ` : ''}
+    </div>
+
+    <div class="report-footer">
+      <div>Dicetak otomatis oleh NAB Service Center KPI System</div>
+      <div>Dokumen ini bersifat internal</div>
+    </div>
+  `;
+}
+
+// ================================================================
+// RENDER — SINGLE MODE
+// ================================================================
+function renderSingleReport(data) {
+  const { kpiList, teknisi, period, servicesCount } = data;
+
+  const k = kpiList.find(x => x.teknisi === teknisi);
+  if (!k) {
+    throw new Error(`Data teknisi "${teknisi}" tidak ditemukan pada periode ini.`);
+  }
+
+  const m = k.metrics;
+  const s = k.scores;
+  const g = k.grade;
+  const rec = generateRecommendation(m, s);
+
+  const kpiItems = [
+    { key: 'totalSelesai',  label: '📦 Volume Service',       value: m.totalSelesai,                                                                            num: m.totalSelesai },
+    { key: 'avgHariKerja',  label: '⏱️ Hari Kerja Aktif',     value: m.avgHariKerja > 0 ? m.avgHariKerja.toFixed(1) + ' hari' : '-',                            num: m.avgHariKerja },
+    { key: 'onTimeRate',    label: '🎯 On-Time Rate',          value: m.totalEstimasiValid > 0 ? m.onTimeRate.toFixed(1) + '%' : '-',                            num: m.onTimeRate },
+    { key: 'firstPassRate', label: '✅ First Pass Rate',       value: m.totalQC > 0 ? m.firstPassRate.toFixed(1) + '%' : '-',                                    num: m.firstPassRate },
+    { key: 'avgQCAttempts', label: '🔄 Avg QC Attempts',       value: m.totalQC > 0 && m.avgQCAttempts > 0 ? m.avgQCAttempts.toFixed(2) + 'x' : '-',             num: m.avgQCAttempts },
+    { key: 'failureRate',   label: '❌ Failure Rate',          value: m.failureRate.toFixed(1) + '%',                                                            num: m.failureRate },
+    { key: 'serviceAktif',  label: '⚡ Service Aktif',         value: m.serviceAktif + ' unit',                                                                  num: m.serviceAktif },
+    { key: 'avgSelisih',    label: '📅 Selisih Estimasi',      value: (m.totalEstimasiValid === 0 || isNaN(m.avgSelisih)) ? '-' : ((m.avgSelisih >= 0 ? '+' : '') + m.avgSelisih.toFixed(1) + ' hari'), num: m.avgSelisih }
+  ];
+
+  let kpiHtml = '';
+  kpiItems.forEach(item => {
+    const score = s[item.key];
+    const cls = score >= 85 ? 'good' : score >= 70 ? 'warn' : 'bad';
+    kpiHtml += `
+      <div class="kpi-item">
+        <div class="kpi-item-header">
+          <div>
+            <div class="kpi-item-label">${item.label}</div>
+            <div class="kpi-item-value">${item.value}</div>
+          </div>
+          <div class="kpi-item-score ${cls}">${score}/100</div>
+        </div>
+        <div class="kpi-bar">
+          <div class="kpi-bar-fill ${cls}" style="width:${score}%;"></div>
+        </div>
+      </div>
+    `;
+  });
+
+  // Kategori breakdown
+  const katEntries = Object.entries(m.kategoriCount || {}).sort((a, b) => b[1] - a[1]);
+  let kategoriHtml = '';
+  if (katEntries.length > 0) {
+    kategoriHtml = `
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-tags"></i> Kategori Alat yang Dikerjakan
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kategori Alat</th>
+              <th class="center">Jumlah</th>
+              <th class="center">Persentase</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${katEntries.map(([kat, cnt]) => `
+              <tr>
+                <td><strong>${escapeHtml(kat)}</strong></td>
+                <td style="text-align:center;">${cnt}</td>
+                <td style="text-align:center;">${((cnt / m.totalServicesPeriod) * 100).toFixed(1)}%</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // Rekomendasi
+  let rekomendasiHtml = '';
+  if (rec.issues.length === 0 && rec.strengths.length > 0) {
+    rekomendasiHtml = `
+      <div class="recommendation-box good">
+        <div class="recommendation-title"><i class="fas fa-star"></i> Performa Excellent</div>
+        <div class="recommendation-text">
+          Semua KPI berada di zona baik. Pertahankan konsistensi.
+          <ul class="recommendation-list">
+            ${rec.strengths.map(s_ => `<li>${escapeHtml(s_)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+  } else if (rec.issues.length > 0) {
+    rekomendasiHtml = `
+      <div class="recommendation-box">
+        <div class="recommendation-title"><i class="fas fa-lightbulb"></i> Area yang Perlu Ditingkatkan</div>
+        <div class="recommendation-text">
+          Fokus perbaikan pada KPI berikut:
+          <ul class="recommendation-list">
+            ${rec.issues.map(i => `<li><strong>${escapeHtml(i.k)}:</strong> ${escapeHtml(i.msg)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+
+    if (rec.strengths.length > 0) {
+      rekomendasiHtml += `
+        <div class="recommendation-box good" style="margin-top:12px;">
+          <div class="recommendation-title"><i class="fas fa-check-circle"></i> Kekuatan yang Perlu Dipertahankan</div>
+          <div class="recommendation-text">
+            <ul class="recommendation-list">
+              ${rec.strengths.map(s_ => `<li>${escapeHtml(s_)}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  document.getElementById('reportPage').innerHTML = `
+    <div class="report-header">
+      <div class="brand-logo">
+        <img src="logo-nab.png" alt="NAB Logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-name">NAB Service Center</div>
+          <div class="brand-tag">precision · reliability · excellence</div>
+        </div>
+      </div>
+      <div class="report-title-block">
+        <div class="report-title">RAPOR KPI TEKNISI</div>
+        <div class="report-period">
+          Periode: ${formatDateID(period.start)} — ${formatDateID(period.end)}
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item"><strong>Nama:</strong> ${escapeHtml(teknisi)}</div>
+      <div class="meta-item"><strong>Total Service:</strong> ${m.totalServicesPeriod}</div>
+      <div class="meta-item"><strong>Grade:</strong> ${g.grade} (${g.label})</div>
+      <div class="meta-item"><strong>Dicetak:</strong> ${new Date().toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+
+    <div class="content">
+      <!-- PROFILE -->
+      <div class="tech-profile">
+        <div class="tech-avatar-lg">${escapeHtml(teknisi.charAt(0).toUpperCase())}</div>
+        <div class="tech-info">
+          <div class="tech-name-lg">${escapeHtml(teknisi)}</div>
+          <div class="tech-meta">
+            ${m.totalServicesPeriod} service · ${m.totalQC} QC · Grade ${g.grade} (${g.label})
+          </div>
+        </div>
+        <div class="tech-score-lg">
+          <div class="tech-score-value" style="color:${g.color};">${k.totalScore.toFixed(1)}</div>
+          <div class="tech-score-label">Total Score</div>
+        </div>
+      </div>
+
+      <!-- KPI DETAIL -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-bar"></i> Detail KPI
+        </div>
+        <div class="kpi-grid-report">
+          ${kpiHtml}
+        </div>
+      </div>
+
+      ${kategoriHtml}
+
+      <!-- REKOMENDASI -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-clipboard-check"></i> Analisis & Rekomendasi
+        </div>
+        ${rekomendasiHtml}
+      </div>
+
+      <!-- BOBOT INFO -->
+      <div style="font-size:0.7rem;color:#64748B;padding:12px;background:#F8FAFC;border-radius:8px;margin-top:12px;">
+        <i class="fas fa-info-circle"></i>
+        <strong>Bobot skor:</strong> Volume 15% · Kecepatan 20% · On-Time 15% · First-Pass 20% · QC-Attempts 10% · Failure 10% · Aktif 5% · Selisih 5%
+      </div>
+    </div>
+
+    <div class="report-footer">
+      <div>Dicetak otomatis oleh NAB Service Center KPI System</div>
+      <div>Dokumen ini bersifat internal</div>
+    </div>
+  `;
+}
+
+// ================================================================
+// PRINT
+// ================================================================
+function printReport() {
+  const params = getURLParams();
+  const title = params.mode === 'single'
+    ? `Rapor_KPI_${params.teknisi}_${params.start}_${params.end}`
+    : `Rapor_KPI_Tim_${params.start}_${params.end}`;
+  document.title = title.replace(/[^a-zA-Z0-9_-]/g, '_');
+  setTimeout(() => window.print(), 100);
+}
+
+// ================================================================
+// INIT
+// ================================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  const params = getURLParams();
+
+  if (!params.start || !params.end) {
+    document.getElementById('reportPage').innerHTML = `
+      <div class="error-box">
+        <i class="fas fa-exclamation-triangle"></i>
+        Parameter periode tidak ditemukan. Buka halaman ini dari tombol <strong>Cetak Rapor</strong> di tab KPI Teknisi.
+      </div>`;
+    document.getElementById('loadingOverlay').style.display = 'none';
+    return;
+  }
+
+  try {
+    const data = await buildReportData(params);
+    reportData = data;
+
+    if (params.mode === 'single') {
+      renderSingleReport(data);
+      document.title = `Rapor KPI — ${params.teknisi}`;
+    } else {
+      renderTeamReport(data);
+      document.title = `Rapor KPI Tim — ${params.start} s/d ${params.end}`;
+    }
+
+    document.getElementById('loadingOverlay').style.display = 'none';
+  } catch (err) {
+    console.error('[KPIReport] Error:', err);
+    document.getElementById('reportPage').innerHTML = `
+      <div class="error-box">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>Error:</strong> ${escapeHtml(err.message)}
+      </div>`;
+    document.getElementById('loadingOverlay').style.display = 'none';
+  }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>NAB Service Center | Professional Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+  <script src="auth.js" defer></script>
+</head>
+<body>
+<div class="dashboard-container">
+  <div class="header-section">
+    <div class="brand">
+      <div class="brand-main">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" id="navLogo" onerror="this.style.display='none'">
+        <div class="title-wrapper">
+          <h1>NAB Service Center</h1>
+          <div class="tagline">precision · reliability · excellence</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:15px;align-items:center;flex-wrap:wrap;">
+      <div id="welcomeUser" class="badge-status">
+        <i class="fas fa-user"></i>
+        Selamat datang
+      </div>
+      <div class="badge-status">
+        <i class="fas fa-shield-alt"></i>
+        Secure Portal · Protected By Fery
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card-elegant">
+    <div class="form-header">
+      <i class="fas fa-clipboard-list"></i>
+      <h3>Form Layanan Teknis & Perbaikan</h3>
+    </div>
+
+    <!-- TAB NAVIGATION dengan tooltip dan scroll horizontal -->
+    <div class="tabs-container" title="Geser ke kanan untuk melihat tab lainnya (QC, Sparepart, dll)">
+      <ul class="tabs" id="tabHeaders">
+        <li class="tab-item active" data-tab="tabDashboard"><i class="fas fa-chart-pie"></i> Dashboard</li>
+        <li class="tab-item" data-tab="tabCustomer"><i class="fas fa-users"></i> Data Customer & Alat</li>
+        <li class="tab-item" data-tab="tabRepair"><i class="fas fa-wrench"></i> Perbaikan</li>
+        <li class="tab-item" data-tab="tabQC"><i class="fas fa-check-double"></i> QC</li>
+        <li class="tab-item" data-tab="tabSparepart"><i class="fas fa-microchip"></i> Sparepart</li>
+        <li class="tab-item" data-tab="tabAction"><i class="fas fa-list-check"></i> Action</li>
+      </ul>
+    </div>
+
+    <div class="form-body">
+      <iframe name="hidden_iframe" style="display:none;"></iframe>
+      
+      <form id="formNAB" method="POST" target="hidden_iframe" action="https://script.google.com/macros/s/AKfycbxMlpzVNua-qL6e9LZN0lnzt2YjjJYEdlU9XF8DmM2aozgrcAJGNNMoLf-7f0iDPU10/exec" onsubmit="return handleSubmit(event)">
+        
+        <!-- TAB DASHBOARD -->
+        <div id="tabDashboard" class="tab-panel active-panel">
+          <div style="margin-bottom:20px;">
+            <h3 style="display:flex;align-items:center;gap:10px;">
+              <i class="fas fa-bell"></i>
+              LIST REQUEST SERVICE              
+            </h3>
+          </div>
+          <div id="requestServiceContainer" class="service-table-container">
+            <div style="text-align:center;padding:2rem;">
+              Memuat request service...
+            </div>
+          </div>
+
+          <div class="section-block"></div>
+          <div class="section-block"></div>
+          <div class="input-group"></div>
+          <div class="filter-section"></div>
+          <div style="margin-top: 20px;">
+            <h4><i class="fas fa-tools"></i> Service Aktif</h4>
+            <div class="grid-pro" style="margin-top:10px;">
+              <div class="input-group">
+                <label><i class="far fa-calendar-alt"></i> Bulan Dari</label>
+                <input type="month" id="filterMonthStart">
+              </div>
+              <div class="input-group">
+                <label><i class="far fa-calendar-alt"></i> Bulan Sampai</label>
+                <input type="month" id="filterMonthEnd">
+              </div>
+              <div class="input-group">
+                <label><i class="fas fa-hashtag"></i> Kode Service</label>
+                <input type="text" id="filterNoService" placeholder="Masukkan No Service">
+              </div>
+              <div class="input-group">
+                <label>Status</label>
+                <select id="filterStatus">
+                  <option value="">Semua</option>
+                  <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+                  <option value="Tunggu Sparepart">Tunggu Sparepart</option>
+                  <option value="Selesai">Selesai</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>&nbsp;</label>
+                <button type="button" class="btn-secondary" onclick="applyFilter()">
+                  <i class="fas fa-filter"></i> Terapkan Filter
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <div class="section-block"></div>
+          <div id="activeServicesContainer" class="service-table-container">
+            <div style="text-align:center;padding:2rem;">Memuat data service...</div>
+          </div>
+          <div class="input-group"></div>
+          <div class="section-block"></div>
+          <div class="input-group full-width">
+            <label><i class="fas fa-chart-simple"></i> Dashboard menampilkan data realtime dari Data Center.</label>
+          </div>
+        </div>
+
+        <!-- TAB CUSTOMER -->
+        <div id="tabCustomer" class="tab-panel">
+          <div class="grid-pro">
+            <div class="input-group"><label><i class="far fa-calendar-alt"></i> Tanggal Layanan</label><input name="tanggal" type="date" required></div>
+            <div class="input-group"><label><i class="fas fa-user-tie"></i> Customer / Perusahaan</label><input name="customer" placeholder="Nama customer / instansi" required></div>
+            <div class="input-group"><label><i class="fas fa-id-card"></i> Contact Person</label><input name="contact" placeholder="Nama kontak"></div>
+            <div class="input-group"><label><i class="fas fa-phone-alt"></i> Phone / WA</label><input name="phone" placeholder="Nomor telepon"></div>
+            <div class="input-group"><label><i class="fas fa-envelope"></i> Email</label><input name="email" placeholder="Email customer"></div>
+            <div class="input-group"><label><i class="fas fa-tools"></i> Nama Alat / Perangkat</label><input name="alat" placeholder="Contoh: Patient Monitor, Infusion Pump"></div>
+            <div class="input-group"><label><i class="fas fa-tools"></i> Tipe Alat</label><input name="tipe_alat" placeholder="Contoh: Patient Monitor, Infusion Pump"></div>
+            <div class="input-group"><label><i class="fas fa-barcode"></i> Serial Number</label><input name="sn" placeholder="Serial Number"></div>
+            <div class="input-group"><label><i class="fas fa-award"></i> Status Garansi</label><select name="garansi"><option value="Garansi">Garansi</option><option value="Tidak Garansi">Tidak Garansi</option></select></div>
+            <div class="full-width input-group"><label><i class="fas fa-stethoscope"></i> Keluhan / Deskripsi Kerusakan</label><textarea name="keluhan" placeholder="Jelaskan gejala atau keluhan secara detail..."></textarea></div>
+          </div>
+        </div>
+
+        <!-- TAB PERBAIKAN -->
+        <div id="tabRepair" class="tab-panel">
+          <div class="grid-pro">
+            <div class="input-group"><label><i class="fas fa-user-cog"></i> Teknisi Penanggung Jawab</label><input name="teknisi" id="teknisiField" placeholder="Nama teknisi"></div>
+            <div class="input-group"><label><i class="fas fa-chart-line"></i> Analisa Awal</label><input name="analisa" placeholder="Diagnosa / analisa teknis"></div>
+            <div class="input-group"><label><i class="far fa-clock"></i> Estimasi Penyelesaian</label><input name="estimasi" placeholder="Misal: 2 hari / 1 minggu"></div>
+            <div class="input-group"><label><i class="fas fa-chart-simple"></i> Status Terkini</label><select name="status"><option value="Dalam Perbaikan">Dalam Perbaikan</option><option value="Proses QC">Proses QC</option><option value="Tunggu Sparepart">Tunggu Sparepart</option><option value="Selesai">Selesai</option><option value="Gagal">Tidak Dapat Diperbaiki</option></select></div>
+          </div>
+          <div class="grid-pro" style="margin-top:1rem;">
+            <div class="input-group">
+              <label><i class="far fa-calendar-check"></i> Tanggal Selesai Perbaikan</label>
+              <input type="date" name="tgl_selesai_perbaikan">
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> Hasil Perbaikan</label>
+              <textarea name="hasil_perbaikan" placeholder="Tuliskan hasil akhir perbaikan alat..." rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB QC -->
+        <div id="tabQC" class="tab-panel">
+          <h3 style="margin-bottom:10px;">
+            <i class="fas fa-paper-plane"></i>
+            REQUEST QC
+          </h3>
+
+          <div class="grid-pro">
+            <div class="input-group">
+              <label>Request Date</label>
+              <input type="date" name="request_date">
+            </div>
+
+            <div class="input-group">
+              <label>Request By</label>
+              <input type="text" name="request_by" placeholder="Nama Teknisi">
+            </div>
+
+            <div class="input-group full-width">
+              <label>Catatan Teknisi</label>
+              <textarea name="request_note" rows="3" placeholder="Catatan sebelum QC..."></textarea>
+            </div>
+
+            <div class="input-group">
+              <label>&nbsp;</label>
+              <button type="button" class="btn-secondary" onclick="requestQC()">
+                <i class="fas fa-paper-plane"></i>
+                Kirim Request QC
+              </button>
+            </div>
+
+          </div>
+          <div class="divider-light"></div>
+          <h3 style="margin-bottom:10px;">
+            <i class="fas fa-clipboard-check"></i>
+            INFORMASI QC
+          </h3>
+
+          <div class="grid-pro">
+            <div class="input-group">
+              <label>QC Count</label>
+              <input type="text" name="qc_count" readonly>
+            </div>
+
+            <div class="input-group">
+              <label>QC Status</label>
+              <input type="text" name="qc_status" readonly>
+            </div>
+
+            <div class="input-group">
+              <label>QC Schedule</label>
+              <input type="text" name="qc_schedule" readonly>
+            </div>
+
+            <div class="input-group">
+              <label>QC Technician</label>
+              <input type="text" name="qc_technician" readonly>
+            </div>
+
+            <div class="input-group">
+              <label>QC Date</label>
+              <input type="date" name="qc_date" readonly>
+            </div>
+
+            <div class="input-group full-width">
+              <label>QC Result</label>
+              <textarea name="qc_result" rows="3" readonly></textarea> 
+            </div>
+
+            <div class="input-group full-width">
+              <label>QC Note</label>
+              <textarea name="qc_note" rows="3" readonly></textarea>
+            </div>
+          </div>
+
+          <div class="divider-light"></div>
+          <h3 style="margin-bottom:10px;">
+            <i class="fas fa-history"></i>
+            HISTORY QC
+          </h3>
+
+          <div id="historyQCContainer" class="service-table-container" >
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>QC Ke</th>
+                  <th>Request Date</th>
+                  <th>Status</th>
+                  <th>Schedule</th>
+                  <th>QC Technician</th>
+                  <th>QC Result</th>
+                  <th>QC Note</th>
+                  <th>QC Date</th>
+
+                </tr>
+              </thead>
+
+              <tbody id="historyQCTableBody">
+                <tr>
+                   <td colspan="8" style="text-align:center;padding:1rem;">
+                     Belum ada history QC.
+                   </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+
+        </div>                        
+        
+
+        <!-- TAB SPAREPART -->
+        <div id="tabSparepart" class="tab-panel">
+          <h3 style="margin-bottom:10px;">
+           <i class="fas fa-microchip"></i>
+           Sparepart
+         </h3>
+         <div class="grid-pro">
+         <div class="input-group">
+           <label>Tanggal</label>
+           <input type="date" id="spTanggal">
+         </div>
+         <div class="input-group">
+           <label>Part No</label>
+           <input type="text" id="spPartNo">
+         </div>
+         <div class="input-group">
+           <label>Deskripsi</label>
+           <input type="text" id="spDeskripsi">
+         </div>
+         <div class="input-group">
+           <label>SN</label>
+           <input type="text" id="spSN">
+         </div>
+         <div class="input-group">
+           <label>Qty</label>
+           <input type="number" id="spQty" min="1" value="1">
+         </div>
+         <div class="full-width" style="display:flex; justify-content:flex-end;">
+           <button type="button" class="btn-secondary" onclick="addSparepart()">
+             <i class="fas fa-plus"></i>
+             Add Sparepart
+           </button>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom:10px;">
+         <i class="fas fa-cart-plus"></i>
+         Input Sparepart
+       </h3>
+       <div id="inputSparepartList" class="service-table-container">
+         <table class="service-table">
+           <thead>
+             <tr>
+               <th>Tanggal</th>
+               <th>Part No</th>
+               <th>Deskripsi</th>
+               <th>SN</th>
+               <th>Qty</th>
+               <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="inputSparepartBody">
+              <tr>
+               <td colspan="6" style="text-align:center; padding:1rem; color:#6B7280;">
+                 Belum ada input sparepart.
+                </td>
+              </tr>
+           </tbody>
+         </table>
+       </div>
+       <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+         <button type="button" class="btn-secondary" onclick="kirimSparepart()">
+           <i class="fas fa-paper-plane"></i>
+           Kirim Sparepart
+         </button>
+       </div>
+       <div class="divider-light"></div>
+       <div class="section-block"></div>
+       <h3 class="section-title section">
+         <i class="fas fa-history"></i>
+         History Sparepart
+       </h3>
+       <div id="historySparepartList" class="service-table-container" style="margin-bottom:50px;">
+         <table class="service-table">
+           <thead>
+             <tr>
+               <th>Tanggal Transaksi</th>
+               <th>No Service</th>
+               <th>Part No</th>
+               <th>Deskripsi</th>
+               <th>SN Sparepart</th>
+               <th>Qty</th>
+               <th>Aksi</th>               
+              </tr>
+           </thead>
+           <tbody id="historySparepartBody">
+              <tr>
+               <td colspan="7" style="text-align:center; padding:1rem; color:#6B7280;">
+                 Belum ada history sparepart.
+                </td>
+              </tr>
+           </tbody>
+         </table>
+        </div>
+
+        <h3 class="section-title section">
+         <i class="fas fa-box"></i>
+          Peminjaman Unit Baru ke QC
+        </h3>
+       <div class="grid-pro">
+         <div class="input-group">
+           <label><i class="far fa-calendar-alt"></i> Tanggal Peminjaman</label>
+           <input type="date" name="tanggal_pinjam_unit">
+         </div>
+         <div class="input-group">
+           <label>&nbsp;</label>
+           <button type="button" class="btn-secondary btn-auto" onclick="kirimPeminjamanUnit()">
+             <i class="fas fa-paper-plane"></i> Kirim Peminjaman Unit
+           </button>
+         </div>
+        </div>
+      </div>
+
+        <!-- TAB ACTION -->
+        <div id="tabAction" class="tab-panel">
+           <div class="grid-pro">
+             <div class="input-group">
+               <label>
+                 <i class="fas fa-calendar-day"></i>
+                 Tanggal Action
+               </label>
+               <input type="date" id="actionDate">
+             </div>
+             <div class="input-group">
+               <label>
+                 <i class="fas fa-pen-alt"></i>
+                 Deskripsi
+               </label>
+               <input type="text" id="actionDesc" placeholder="Uraian tindakan perbaikan / pengecekan">
+             </div>
+             <div class="input-group">
+               <label>
+                 <i class="fas fa-chart-simple"></i>
+                 Hasil
+                </label>
+                <input type="text" id="actionResult" placeholder="Hasil tindakan (berhasil, perlu ulang, dll)">
+             </div>
+             <div class="full-width" style="display:flex;justify-content:flex-end;">
+               <button type="button" class="btn-secondary" id="addActionBtn">
+                 <i class="fas fa-plus-circle"></i>
+                 Tambah Action
+                </button>
+              </div>
+           </div>
+           <div class="divider-light"></div>
+           <h3 style="margin-bottom:10px;">
+             <i class="fas fa-clock-rotate-left"></i>
+             History Action
+           </h3>
+           <div id="historyListContainer" class="service-table-container">
+             <table class="service-table">
+               <thead>
+                 <tr>
+                  <th>No Service</th>
+                  <th>Tanggal Action</th>
+                  <th>Deskripsi</th>
+                  <th>Hasil</th>
+                 </tr>
+               </thead>
+               <tbody id="historyActionTableBody">
+                 <tr>
+                   <td colspan="4" style="text-align:center;padding:1rem;">Belum ada action.</td>
+                 </tr>
+               </tbody>
+             </table>
+            </div>
+          </div>
+        </div>
+
+        <input type="hidden" name="action_history" id="actionHistoryField" value="[]">
+        <input type="hidden" name="noService" id="noServiceField">
+        <input type="hidden" id="requestIdField" name="request_id">
+
+        <div class="divider-light"></div>
+        <div class="section-block"></div>
+
+        <!-- Tombol bawah -->
+        <div style="display:flex; gap:20px; flex-wrap:wrap; padding: 0 20px; justify-content: flex-start;">
+         <button type="submit" class="btn-secondary">
+           <i class="fas fa-paper-plane"></i> Simpan & Proses Data
+         </button>
+         <button type="button" class="btn-secondary" onclick="printServiceReport()">
+           <i class="fas fa-print"></i> Cetak Laporan
+         </button>
+         <button type="button" class="btn-secondary" onclick="printActionHistory()">
+           <i class="fas fa-clock"></i> Cetak History Action
+         </button>
+         <button type="button" class="btn-secondary" onclick="clearAllData()">
+           <i class="fas fa-eraser"></i> Clear Data
+         </button>
+        </div>
+      </form>
+      
+      <div id="msgContainer" style="min-height: 70px;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; z-index:9999; font-size:20px; color:white; backdrop-filter: blur(3px);">
+  <i class="fas fa-spinner fa-pulse"></i> &nbsp; Memuat data...
+</div>
+
+
+
+
+
+
+
+</body>
+</html>

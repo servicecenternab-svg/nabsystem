@@ -1,0 +1,1833 @@
+// ==================== FALLBACK UNTUK getLoginUser ====================
+if (typeof getLoginUser !== 'function') {
+  window.getLoginUser = function() {
+    try {
+      const user = localStorage.getItem('nabUser') || localStorage.getItem('user');
+      if (user) return JSON.parse(user);
+      const sessionUser = sessionStorage.getItem('user');
+      if (sessionUser) return JSON.parse(sessionUser);
+    } catch(e) {}
+    return null;
+  };
+}
+
+// ==================== KONFIGURASI ====================
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby1HsTPlOB6WLsrPq8V9_VzrO_ZFO-T5N0BJ8nadmATk0ONrRE3fFmuPz5dMPKcXiDA/exec';
+const REQUEST_API_URL = 'https://script.google.com/macros/s/AKfycbwnrhwG63EP2469cS98DWXuft_Z7_mNvyS5IY3IG1I1IdaZsFmYX87UnnDt91OLzYem/exec';
+const MASTER_API_URL = 'https://script.google.com/macros/s/AKfycbzbJK4J9U2vkd9OHEe2GE9pcyPaFGUVLosyUsGVIj8tx7dZ8uosZlEg0FSva63nBZ0/exec';
+
+document.getElementById('formNAB').action = APPS_SCRIPT_URL;
+
+// Data storage (yang sudah ada)
+let actionsArray = [];
+let isSubmitting = false;
+let serviceRecords = [];
+let sparepartInputArray = [];
+let sparepartHistoryArray = [];
+
+// Data untuk Stock Out
+let stockOutData = [];
+let manufacturerData = [];
+let productData = [];
+let itemData = [];
+
+// Variabel untuk menyimpan stok awal
+let stokAwal = 0;
+// Variabel untuk total out kumulatif
+let totalOutKumulatif = 0;
+
+// ==================== DATA STOCK OUT LIST (TAMBAHAN) ====================
+let stockOutList = [];
+let isEditingStockOut = false;
+let editIndexStockOut = -1;
+
+// ==================== FUNGSI LAMA (TIDAK DIUBAH) ====================
+function loadLocalData() {
+  const storedActions = localStorage.getItem('nabActions');
+  if (storedActions) {
+    try {
+      actionsArray = JSON.parse(storedActions);
+      if (!Array.isArray(actionsArray)) actionsArray = [];
+    } catch(e) { actionsArray = []; }
+  } else { actionsArray = []; }
+  updateHiddenField();
+  renderHistory();
+}
+
+function saveServiceRecord(serviceData) {
+  const record = { id: Date.now(), timestamp: new Date().toISOString(), ...serviceData, action_history: actionsArray };
+  serviceRecords.unshift(record);
+  if (serviceRecords.length > 50) serviceRecords.pop();
+  localStorage.setItem('serviceRecords', JSON.stringify(serviceRecords));
+}
+
+async function fetchActiveServices(monthStart = "", monthEnd = "", status = "", noService = "") {
+  try {
+    document.getElementById("loadingOverlay").style.display = "flex";
+    const response = await fetch(`${APPS_SCRIPT_URL}?action=getActiveServices&monthStart=${monthStart}&monthEnd=${monthEnd}&status=${status}&noService=${noService}`);
+    const result = await response.json();
+    if (!result.success) {
+      showMessage("❌ Gagal mengambil data service", "error");
+      return;
+    }
+    let services = result.data || [];
+    if (monthStart) {
+      services = services.filter(s => {
+        const d = new Date(s.tanggal);
+        const ym = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2);
+        return ym >= monthStart;
+      });
+    }
+    if (monthEnd) {
+      services = services.filter(s => {
+        const d = new Date(s.tanggal);
+        const ym = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2);
+        return ym <= monthEnd;
+      });
+    }
+    if (status) services = services.filter(s => s.status === status);
+    if (noService) services = services.filter(s => String(s.noService).toLowerCase().includes(noService.toLowerCase()));
+    renderActiveServicesTable(services);
+  } catch (err) {
+    console.error(err);
+    showMessage("❌ Error mengambil data service", "error");
+  } finally {
+    document.getElementById("loadingOverlay").style.display = "none";
+  }
+}
+
+function renderActiveServicesTable(services) {
+  const container = document.getElementById('activeServicesContainer');
+  if (!services || services.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:2rem;">Tidak ada service aktif.</div>';
+    return;
+  }
+  let html = `<table class="service-table"><thead><tr>
+    <th>Tanggal</th><th>Request ID</th><th>No Service</th><th>Customer</th><th>Alat</th>
+    <th>SN</th><th>Garansi</th><th>Keluhan</th><th>Teknisi</th><th>Estimasi</th><th>Status</th><th>Indikator</th>
+  </tr></thead><tbody>`;
+  services.forEach(s => {
+    let formattedDate = '';
+    try { formattedDate = new Date(s.tanggal).toLocaleDateString('id-ID'); } catch { formattedDate = s.tanggal; }
+    const estimasi = s.estimasi || '';
+    const indicatorColor = getIndicatorColor(estimasi, s.tanggal);
+    html += `<tr class="service-row" data-noservice="${escapeHtml(s.noService)}">
+      <td>${formattedDate}</td>
+      <td>${s.request_id ? `<span class="request-badge">${escapeHtml(s.request_id)}</span>` : '-'}</td>
+      <td><strong>${escapeHtml(s.noService)}</strong></td>
+      <td>${escapeHtml(s.customer)}</td>
+      <td>${escapeHtml(s.alat)}</td>
+      <td>${escapeHtml(s.sn)}</td>
+      <td>${escapeHtml(s.garansi)}</td>
+      <td>${escapeHtml(s.keluhan)}</td>
+      <td>${escapeHtml(s.teknisi)}</td>
+      <td>${escapeHtml(estimasi)}</td>
+      <td>${escapeHtml(s.status)}</td>
+      <td><span class="indicator ${indicatorColor} ${indicatorColor !== 'indicator-green' ? 'blink' : ''}"></span></td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+  document.querySelectorAll(".service-row").forEach(row => {
+    row.addEventListener("click", () => handleServiceClick(row.getAttribute("data-noservice")));
+  });
+}
+
+function getIndicatorColor(estimasiText, tanggalService) {
+  if (!estimasiText || !tanggalService) return "indicator-red";
+  const deadline = getDeadlineDate(tanggalService, estimasiText);
+  if (!deadline) return "indicator-red";
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  deadline.setHours(0,0,0,0);
+  const diff = Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
+  if (diff < 0) return "indicator-red";
+  if (diff <= 1) return "indicator-yellow";
+  return "indicator-green";
+}
+
+function renderHistory() {
+  const tbody = document.getElementById("historyActionTableBody");
+  if (!tbody) return;
+  if (actionsArray.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:1rem;">Belum ada action.</td></tr>`;
+    return;
+  }
+  const noService = document.getElementById("noServiceField").value || "-";
+  let html = "";
+  actionsArray.forEach(action => {
+    html += `<tr><td>${escapeHtml(noService)}</td><td>${escapeHtml(action.date)}</td><td>${escapeHtml(action.description)}</td><td>${escapeHtml(action.result)}</td></tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+function updateHiddenField() {
+  document.getElementById('actionHistoryField').value = JSON.stringify(actionsArray);
+  localStorage.setItem('nabActions', JSON.stringify(actionsArray));
+}
+
+function addAction() {
+  const date = document.getElementById('actionDate').value;
+  const description = document.getElementById('actionDesc').value.trim();
+  const result = document.getElementById('actionResult').value.trim();
+  if (!date) { showMessage('Harap isi tanggal action.', 'error'); return; }
+  if (!description) { showMessage('Harap isi deskripsi action.', 'error'); return; }
+  if (!result) { showMessage('Harap isi hasil action.', 'error'); return; }
+  actionsArray.push({ date, description, result });
+  updateHiddenField();
+  renderHistory();
+  document.getElementById('actionDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('actionDesc').value = '';
+  document.getElementById('actionResult').value = '';
+  showMessage('Action berhasil ditambahkan ke history.', 'success');
+}
+
+// Tab switching
+const tabHeaders = document.querySelectorAll('.tab-item');
+const panels = {
+  tabDashboard: document.getElementById('tabDashboard'),
+  tabCustomer: document.getElementById('tabCustomer'),
+  tabRepair: document.getElementById('tabRepair'),
+  tabQC: document.getElementById('tabQC'),
+  tabSparepart: document.getElementById('tabSparepart'),
+  tabAction: document.getElementById('tabAction')
+};
+
+function switchTab(activeTabId) {
+  Object.values(panels).forEach(panel => { if(panel) panel.classList.remove('active-panel'); });
+  tabHeaders.forEach(tab => tab.classList.remove('active'));
+  if (panels[activeTabId]) panels[activeTabId].classList.add('active-panel');
+  const activeHeader = document.querySelector(`.tab-item[data-tab="${activeTabId}"]`);
+  if (activeHeader) activeHeader.classList.add('active');
+  if (activeTabId === 'tabDashboard') {
+    fetchActiveServices();
+    loadRequestService();
+  }
+}
+
+tabHeaders.forEach(tab => {
+  tab.addEventListener('click', function() {
+    const tabId = this.getAttribute('data-tab');
+    if (tabId && panels[tabId]) switchTab(tabId);
+  });
+});
+
+// Handle submit
+async function handleSubmit(event) {
+  event.preventDefault();
+  if (isSubmitting) return false;
+  isSubmitting = true;
+  try {
+    const form = document.getElementById("formNAB");
+    const customer = form.customer?.value?.trim();
+    const tanggal = form.tanggal?.value;
+    if (!customer || !tanggal) {
+      showMessage('⚠️ Customer dan tanggal wajib diisi', 'error');
+      return false;
+    }
+    updateHiddenField();
+    const formData = new FormData(form);
+    const data = {};
+    formData.forEach((value, key) => { data[key] = value; });
+    data.action = "saveService";
+    data.action_history = JSON.stringify(actionsArray);
+    data.spareparts = JSON.stringify(sparepartInputArray);
+    showMessage('<i class="fas fa-spinner fa-pulse"></i> Menyimpan data...', 'loading');
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(data)
+    });
+    if (!response.ok) throw new Error("HTTP Error " + response.status);
+    const text = await response.text();
+    let result = {};
+    try { result = JSON.parse(text); } catch(err) { throw new Error("Response bukan JSON valid"); }
+    if (result.success) {
+      const noService = result.noService || data.noService || "";
+      document.getElementById("noServiceField").value = noService;
+      showMessage(`✅ Service berhasil disimpan (${noService})`, "success");
+      actionsArray = [];
+      updateHiddenField();
+      renderHistory();
+      sparepartInputArray = [];
+      renderInputSparepart();
+      form.reset();
+      form.tanggal.value = new Date().toISOString().split("T")[0];
+      document.getElementById("noServiceField").value = noService;
+      fetchActiveServices();
+    } else {
+      throw new Error(result.error || "Gagal simpan");
+    }
+  } catch(err) {
+    console.error(err);
+    showMessage("❌ " + err.message, "error");
+  } finally {
+    isSubmitting = false;
+  }
+  return false;
+}
+
+function showMessage(html, type) {
+  const container = document.getElementById("msgContainer");
+  if (!container) return;
+  const msgDiv = document.createElement("div");
+  msgDiv.className = `toast-message ${type}`;
+  msgDiv.innerHTML = html;
+  container.innerHTML = "";
+  container.appendChild(msgDiv);
+  if (type !== 'loading') {
+    setTimeout(() => {
+      if (container.firstChild === msgDiv) {
+        msgDiv.style.opacity = "0";
+        setTimeout(() => { if (container.firstChild === msgDiv) container.innerHTML = ""; }, 800);
+      }
+    }, 8000);
+  }
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  str = String(str);
+  return str.replace(/[&<>]/g, function(m) {
+    if (m === '&') return '&amp;';
+    if (m === '<') return '&lt;';
+    if (m === '>') return '&gt;';
+    return m;
+  });
+}
+
+function formatDateForInput(dateValue) {
+  if (!dateValue) return "";
+  try {
+    const d = new Date(dateValue);
+    const yyyy = d.getFullYear();
+    const mm = ("0" + (d.getMonth() + 1)).slice(-2);
+    const dd = ("0" + d.getDate()).slice(-2);
+    return `${yyyy}-${mm}-${dd}`;
+  } catch { return ""; }
+}
+
+function formatJam(jamValue) {
+  if (!jamValue) return "";
+  try {
+    const date = new Date(jamValue);
+    return date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  } catch(err) { return jamValue; }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const todayInput = document.querySelector("input[name='tanggal']");
+  if (todayInput && !todayInput.value) todayInput.value = new Date().toISOString().split('T')[0];
+  const actionDate = document.getElementById('actionDate');
+  if (actionDate) actionDate.value = new Date().toISOString().split('T')[0];
+  loadLocalData();
+  const user = getLoginUser ? getLoginUser() : null;
+  if (user) {
+    const teknisiField = document.querySelector('[name="teknisi"]');
+    if (teknisiField) teknisiField.value = user.namaLengkap || "";
+    const requestByField = document.querySelector('[name="request_by"]');
+    if (requestByField) requestByField.value = user.namaLengkap || "";
+    document.getElementById("welcomeUser").innerHTML = `<i class="fas fa-user"></i> Selamat datang, ${user.nama}(${user.role})`;
+  }
+  const addBtn = document.getElementById('addActionBtn');
+  if (addBtn) addBtn.addEventListener('click', addAction);
+  fetchActiveServices();
+  loadRequestService();
+  showMessage('<i class="fas fa-info-circle"></i> Dashboard menampilkan service aktif dari Data Center.', 'success');
+  setTimeout(() => { const c = document.getElementById("msgContainer"); if(c) c.innerHTML = ""; }, 3500);
+
+  // Inisialisasi Stock Out
+  initStockOut();
+});
+
+async function handleServiceClick(noService) {
+  try {
+    document.getElementById("noServiceField").value = noService;
+    document.getElementById("loadingOverlay").style.display = "flex";
+    showMessage(`<i class="fas fa-spinner fa-pulse"></i> Memuat data service ${noService}...`, "loading");
+    const detailResponse = await fetch(`${APPS_SCRIPT_URL}?action=getServiceDetail&noService=${encodeURIComponent(noService)}`);
+    const detailResult = await detailResponse.json();
+    if (!detailResult.success) {
+      showMessage("❌ Gagal memuat detail service", "error");
+      return;
+    }
+    const d = detailResult.data;
+    const form = document.getElementById("formNAB");
+    form.tanggal.value = formatDateForInput(d.tanggal);
+    form.customer.value = d.customer || "";
+    form.contact.value = d.contact || "";
+    form.phone.value = d.phone || "";
+    form.email.value = d.email || "";
+    form.alat.value = d.alat || "";
+    form.tipe_alat.value = d.tipe || "";
+    form.sn.value = d.sn || "";
+    form.garansi.value = d.garansi || "Garansi";
+    form.keluhan.value = d.keluhan || "";
+    form.teknisi.value = d.teknisi || "";
+    form.analisa.value = d.analisa || "";
+    form.estimasi.value = d.estimasi || "";
+    form.status.value = d.status || "Dalam Perbaikan";
+    form.hasil_perbaikan.value = d.hasil_perbaikan || "";
+    form.tgl_selesai_perbaikan.value = formatDateForInput(d.tgl_selesai_perbaikan);
+    const actionResponse = await fetch(`${APPS_SCRIPT_URL}?action=getServiceActions&noService=${encodeURIComponent(noService)}`);
+    const actionResult = await actionResponse.json();
+    if (actionResult.success) {
+      actionsArray = actionResult.data || [];
+      updateHiddenField();
+      renderHistory();
+    }
+    await loadSparepartByService(noService);
+    await loadQCHistory(noService);
+    switchTab("tabCustomer");
+    showMessage(`<i class="fas fa-check-circle"></i> Service <b>${noService}</b> berhasil dimuat`, "success");
+  } catch (err) {
+    console.error(err);
+    showMessage("❌ Error memuat data service", "error");
+  } finally {
+    document.getElementById("loadingOverlay").style.display = "none";
+  }
+}
+
+function applyFilter() {
+  const monthStart = document.getElementById("filterMonthStart").value;
+  const monthEnd = document.getElementById("filterMonthEnd").value;
+  const status = document.getElementById("filterStatus").value;
+  const noService = document.getElementById("filterNoService").value;
+  fetchActiveServices(monthStart, monthEnd, status, noService);
+}
+
+function printServiceReport() {
+  const noService = document.getElementById("noServiceField").value;
+  if (!noService) { showMessage("⚠️ Pilih service terlebih dahulu.", "error"); return; }
+  window.open(`servicereport.html?noService=${encodeURIComponent(noService)}`, "_blank");
+}
+
+function printActionHistory() {
+  const noService = document.getElementById("noServiceField").value;
+  if (!noService) { showMessage("⚠️ Pilih service terlebih dahulu.", "error"); return; }
+  window.open(`actionhistory.html?noService=${encodeURIComponent(noService)}`, "_blank");
+}
+
+async function requestQC() {
+  try {
+    const noService = document.getElementById("noServiceField").value;
+    if (!noService) { alert("No Service belum dipilih"); return; }
+    document.getElementById("loadingOverlay").style.display = "flex";
+    const payload = {
+      action: "requestQC",
+      noService: noService,
+      request_by: document.querySelector('[name="request_by"]').value || "",
+      technician_note: document.querySelector('[name="request_note"]').value || ""
+    };
+    await fetch(APPS_SCRIPT_URL, {
+      method: "POST",   
+      mode: "no-cors",      
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(payload)              
+    });
+    document.getElementById("loadingOverlay").style.display = "none";
+    alert("Permintaan QC berhasil dikirim");
+    loadQCHistory(noService);
+  } catch(err) {
+    document.getElementById("loadingOverlay").style.display = "none";
+    console.error(err);
+    alert("Terjadi Error:\n" + err);
+  }
+}
+
+async function loadQCHistory(noService) {
+  try {
+    const res = await fetch(APPS_SCRIPT_URL + "?action=getQCHistory" + "&noService=" + encodeURIComponent(noService));
+    const result = await res.json();
+    if (result.success) renderQCHistory(result.data || []);
+  } catch(err) { console.error(err); }
+}
+
+function renderQCHistory(data) {
+  const tbody = document.getElementById("historyQCTableBody");
+  if (!tbody) return;
+  if (!data || data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:1rem;">Belum ada history QC.</td></tr>`;
+    return;
+  }
+  let html = "";
+  data.forEach(row => {
+    html += `<tr>
+      <td>${row.qc_count || ""}</td>
+      <td>${row.request_date || ""}</td>
+      <td>${row.qc_status || ""}</td>
+      <td>${row.qc_schedule || ""}</td>
+      <td>${row.qc_technician || ""}</td>
+      <td>${row.qc_result || ""}</td>
+      <td>${row.qc_note || ""}</td>
+      <td>${row.qc_date || ""}</td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+function clearAllData() {
+  if (!confirm("Yakin ingin menghapus semua data pada form?")) return;
+  const form = document.getElementById("formNAB");
+  form.reset();
+  document.getElementById("noServiceField").value = "";
+  actionsArray = [];
+  updateHiddenField();
+  renderHistory();
+  sparepartInputArray = [];
+  sparepartHistoryArray = [];
+  renderInputSparepart();
+  stockOutList = [];
+  renderStockOutTable();
+  const historyBody = document.getElementById("historySparepartBody");
+  if (historyBody) {
+    historyBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1rem; color:#6B7280;">Belum ada history sparepart.</td></tr>`;
+  }
+  const todayInput = document.querySelector("input[name='tanggal']");
+  if (todayInput) todayInput.value = new Date().toISOString().split('T')[0];
+  const actionDate = document.getElementById('actionDate');
+  if (actionDate) actionDate.value = new Date().toISOString().split('T')[0];
+  localStorage.removeItem('nabActions');
+  switchTab("tabDashboard");
+  showMessage('<i class="fas fa-eraser"></i> Semua data berhasil dibersihkan.', 'success');
+}
+
+function addSparepart() {
+  let tanggal = document.getElementById("spTanggal").value;
+  if (!tanggal) tanggal = new Date().toISOString().split("T")[0];
+  const partNo = document.getElementById("spPartNo").value.trim();
+  const deskripsi = document.getElementById("spDeskripsi").value.trim();
+  const sn = document.getElementById("spSN").value.trim();
+  const qty = parseInt(document.getElementById("spQty").value || 1);
+  if (!partNo) { showMessage("⚠️ Part No wajib diisi", "error"); return; }
+  sparepartInputArray.push({ tanggal_transaksi: tanggal, part_no: partNo, deskripsi: deskripsi, sn_sparepart: sn, qty: qty });
+  renderInputSparepart();
+  document.getElementById("spTanggal").value = "";
+  document.getElementById("spPartNo").value = "";
+  document.getElementById("spDeskripsi").value = "";
+  document.getElementById("spSN").value = "";
+  document.getElementById("spQty").value = 1;
+  showMessage("✅ Sparepart berhasil ditambahkan ke input list", "success");
+}
+
+function deleteInputSparepart(index) {
+  if (index >= 0 && index < sparepartInputArray.length) {
+    sparepartInputArray.splice(index, 1);
+    renderInputSparepart();
+    showMessage("✅ Sparepart dihapus dari daftar input", "success");
+  }
+}
+
+function renderInputSparepart() {
+  const tbody = document.getElementById("inputSparepartBody");
+  tbody.innerHTML = "";
+  if (!Array.isArray(sparepartInputArray) || sparepartInputArray.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1rem;">Belum ada input sparepart.</td></tr>`;
+    return;
+  }
+  let html = "";
+  sparepartInputArray.forEach((sp, index) => {
+    html += `<tr>
+      <td>${sp.tanggal_transaksi || ""}</td>
+      <td>${sp.part_no || ""}</td>
+      <td>${sp.deskripsi || ""}</td>
+      <td>${sp.sn_sparepart || ""}</td>
+      <td>${sp.qty || 1}</td>
+      <td><button type="button" onclick="deleteInputSparepart(${index})" class="delete-action"><i class="fas fa-trash-alt"></i></button></td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+async function deleteSparepart(index) {
+  if (!confirm("Hapus sparepart ini?")) return;
+  const sp = sparepartHistoryArray[index];
+  try {
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        action: "deleteSparepart",
+        noService: document.getElementById("noServiceField").value,
+        part_no: sp.part_no
+      })
+    });
+    const result = await response.json();
+    if (!result.success) throw new Error(result.error);
+    sparepartHistoryArray.splice(index, 1);
+    renderHistorySparepart();
+    showMessage("🗑️ Sparepart berhasil dihapus", "success");
+  } catch (err) {
+    showMessage("❌ " + err.message, "error");
+  }
+}
+
+async function loadSparepartByService(noService) {
+  try {
+    const response = await fetch(`${APPS_SCRIPT_URL}?action=getSparepartByService&noService=${encodeURIComponent(noService)}`);
+    const result = await response.json();
+    if (!result.success) {
+      showMessage("❌ Gagal load sparepart", "error");
+      return;
+    }
+    sparepartHistoryArray = [];
+    result.data.forEach(sp => {
+      sparepartHistoryArray.push({
+        tanggal_transaksi: sp.tanggal_transaksi,
+        noService: noService,
+        part_no: sp.part_no,
+        deskripsi: sp.deskripsi,
+        sn_sparepart: sp.sn_sparepart,
+        qty: sp.qty || 1
+      });
+    });
+    renderHistorySparepart();
+  } catch (err) {
+    console.error(err);
+    showMessage("❌ Error load sparepart", "error");
+  }
+}
+
+async function kirimSparepart() {
+  const noService = document.getElementById("noServiceField").value;
+  if (!noService) { showMessage("⚠️ Pilih service terlebih dahulu.", "error"); return; }
+  if (!Array.isArray(sparepartInputArray) || sparepartInputArray.length === 0) {
+    showMessage("⚠️ Belum ada sparepart input.", "error");
+    return;
+  }
+  try {
+    showMessage('<i class="fas fa-spinner fa-pulse"></i> Mengirim sparepart...', 'loading');
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        action: "saveSparepart",
+        noService: noService,
+        spareparts: JSON.stringify(sparepartInputArray)
+      })
+    });
+    const result = await response.json();
+    if (result.success) {
+      showMessage("✅ Sparepart berhasil disimpan", "success");
+      sparepartInputArray = [];
+      renderInputSparepart();
+      sparepartHistoryArray = [];
+      renderHistorySparepart();
+      await loadSparepartByService(noService);
+    } else {
+      showMessage("❌ " + result.error, "error");
+    }
+  } catch (err) {
+    console.error(err);
+    showMessage("❌ Gagal kirim sparepart", "error");
+  }
+}
+
+function renderHistorySparepart() {
+  const tbody = document.getElementById("historySparepartBody");
+  if (!tbody) return;
+  if (!Array.isArray(sparepartHistoryArray) || sparepartHistoryArray.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1rem;">Belum ada history sparepart.</td></tr>`;
+    return;
+  }
+  let html = "";
+  sparepartHistoryArray.forEach((sp, index) => {
+    html += `<tr>
+      <td>${sp.tanggal_transaksi || ""}</td>
+      <td>${sp.noService || ""}</td>
+      <td>${sp.part_no || ""}</td>
+      <td>${sp.deskripsi || ""}</td>
+      <td>${sp.sn_sparepart || ""}</td>
+      <td>${sp.qty || 1}</td>
+      <td><button type="button" onclick="deleteSparepart(${index})" class="delete-action"><i class="fas fa-trash-alt"></i></button></td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+async function loadRequestService() {
+  try {
+    const container = document.getElementById("requestServiceContainer");
+    container.innerHTML = `<div style="padding:1rem;">Memuat request service...</div>`;
+    const response = await fetch(`${REQUEST_API_URL}?action=getRequestService`, { method: "GET", mode: "cors" });
+    const text = await response.text();
+    const result = JSON.parse(text);
+    if (!result.success) {
+      container.innerHTML = `<div style="color:red;padding:1rem;">${result.error || "Gagal load request"}</div>`;
+      return;
+    }
+    renderRequestService(result.data || []);
+  } catch(err) {
+    console.error("REQUEST ERROR:", err);
+    document.getElementById("requestServiceContainer").innerHTML = `<div style="color:red;padding:1rem;">Error load request service</div>`;
+  }
+}
+
+function renderRequestService(data) {
+  const container = document.getElementById("requestServiceContainer");
+  if (!data || data.length === 0) {
+    container.innerHTML = `<div style="text-align:center;padding:2rem;">Tidak ada request service.</div>`;
+    return;
+  }
+  let html = `<table class="service-table"><thead><tr>
+    <th>Request ID</th><th>Tanggal</th><th>Jam</th><th>Nama Alat</th><th>Tipe</th><th>Serial Number</th>
+    <th>Kerusakan</th><th>Instansi</th><th>Divisi</th><th>Pemohon</th><th>TLP</th><th>Prioritas</th><th>Status</th><th>Aksi</th>
+  </tr></thead><tbody>`;
+  data.forEach((row) => {
+    const status = (row.STATUS || "").trim().toUpperCase();
+    html += `<tr>
+      <td><strong>${row.REQUEST_ID || ""}</strong></td>
+      <td>${row.TANGGAL_REQUEST || ""}</td>
+      <td>${formatJam(row.JAM_REQUEST)}</td>
+      <td>${row.NAMA_ALAT || ""}</td>
+      <td>${row.TIPE || ""}</td>
+      <td>${row.SERIAL_NUMBER || ""}</td>
+      <td>${row.KERUSAKAN || ""}</td>
+      <td>${row.INSTANSI || ""}</td>
+      <td>${row.DIVISI || ""}</td>
+      <td>${row.NAMA_PEMOHON || ""}</td>
+      <td>${row.TLP || ""}</td>
+      <td>${row.PRIORITAS || ""}</td>
+      <td>${row.STATUS === "TERKONFIRMASI" ? "ACCEPTED" : (row.STATUS || "PENDING")}</td>
+      <td>
+        ${row.STATUS === "REQUEST" ? `<button type="button" class="btn-danger" onclick="konfirmasiRequest('${row.REQUEST_ID}')"><i class="fas fa-check"></i> CONFIRM</button>` :
+        `<button type="button" class="btn-confirm" disabled><i class="fas fa-lock"></i> ACCEPTED</button>`}
+      </td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+async function konfirmasiRequest(requestId) {
+  try {
+    showMessage('<i class="fas fa-spinner fa-pulse"></i> Memuat data request...', 'loading');
+    const lockResponse = await fetch(REQUEST_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ action: "lockRequest", request_id: requestId })
+    });
+    const lockResult = await lockResponse.json();
+    if (!lockResult.success) {
+      showMessage("❌ Request sedang diproses teknisi lain", "error");
+      return;
+    }
+    const response = await fetch(`${REQUEST_API_URL}?action=getRequestService`);
+    const result = await response.json();
+    if (!result.success) { showMessage("❌ Gagal mengambil data request", "error"); return; }
+    const requestData = result.data.find(r => r.REQUEST_ID === requestId);
+    if (!requestData) { showMessage("❌ Data request tidak ditemukan", "error"); return; }
+    const form = document.getElementById("formNAB");
+    form.tanggal.value = convertDate(requestData.TANGGAL_REQUEST);
+    form.customer.value = requestData.INSTANSI || "";
+    form.contact.value = requestData.NAMA_PEMOHON || "";
+    form.phone.value = requestData.TLP || "";
+    form.alat.value = requestData.NAMA_ALAT || "";
+    form.tipe_alat.value = requestData.TIPE || "";
+    form.sn.value = requestData.SERIAL_NUMBER || "";
+    form.keluhan.value = requestData.KERUSAKAN || "";
+    form.status.value = "Dalam Perbaikan";
+    form.analisa.value = "";
+    form.estimasi.value = "";
+    form.teknisi.value = "";
+    document.getElementById("noServiceField").value = "";
+    document.getElementById("requestIdField").value = requestId;
+    switchTab("tabCustomer");
+    await loadRequestService();
+    showMessage(`✅ Request ${requestId} berhasil dimuat`, "success");
+  } catch(err) {
+    console.error(err);
+    showMessage("❌ Gagal memuat request", "error");
+  }
+}
+
+function convertDate(dateStr) {
+  if (!dateStr) return "";
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return "";
+  return `${parts[2]}-${parts[1]}-${parts[0]}`;
+}
+
+async function kirimPeminjamanUnit() {
+  const noService = document.getElementById("noServiceField").value;
+  if (!noService) { showMessage("⚠️ Pilih service terlebih dahulu.", "error"); return; }
+  const tanggalPinjam = document.querySelector("input[name='tanggal_pinjam_unit']").value;
+  if (!tanggalPinjam) { showMessage("⚠️ Isi tanggal peminjaman.", "error"); return; }
+  try {
+    showMessage('<i class="fas fa-spinner fa-pulse"></i> Mengirim peminjaman unit...', 'loading');
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        action: "kirimPeminjamanUnit",
+        noService: noService,
+        tanggal_pinjam_unit: tanggalPinjam
+      })
+    });
+    const result = await response.json();
+    if (result.success) {
+      showMessage("✅ Peminjaman unit berhasil dikirim", "success");
+    } else {
+      showMessage("❌ " + (result.error || "Gagal kirim"), "error");
+    }
+  } catch(err) {
+    console.error(err);
+    showMessage("❌ Error kirim peminjaman unit", "error");
+  }
+}
+
+function addWorkDays(startDate, workDays) {
+  const date = new Date(startDate);
+  let addedDays = 0;
+  while (addedDays < workDays) {
+    date.setDate(date.getDate() + 1);
+    const day = date.getDay();
+    if (day !== 0 && day !== 6) addedDays++;
+  }
+  return date;
+}
+
+function getDeadlineDate(tanggalService, estimasiText) {
+  if (!tanggalService || !estimasiText) return null;
+  let days = parseInt(estimasiText);
+  if (isNaN(days)) days = 0;
+  const start = new Date(tanggalService);
+  return addWorkDays(start, days);
+}
+
+// ==================== FUNGSI STOCK OUT (DIPERBAIKI) ====================
+
+// Inisialisasi Stock Out
+function initStockOut() {
+  document.getElementById('soTransactionDate').value = new Date().toISOString().split('T')[0];
+  loadStockOutMasterData();
+  
+  document.getElementById('soProduct').addEventListener('change', function() {
+    const productId = this.value;
+    const product = productData.find(p => p.PRODUCT_ID === productId);
+    const modelSelect = document.getElementById('soModel');
+    if (product && product.MODEL) {
+      modelSelect.value = product.MODEL;
+    } else {
+      modelSelect.value = '';
+    }
+    refreshSoItemDropdown();
+  });
+  
+  document.getElementById('soCategory').addEventListener('change', refreshSoItemDropdown);
+  document.getElementById('soItemCode').addEventListener('change', onSoItemCodeChange);
+  
+  // Event listener untuk QTY_OUT -> update stok dan total out
+  document.getElementById('soQtyOut').addEventListener('input', updateSisaStokDanTotalOut);
+  
+  // Load history dari server
+  loadStockOutHistory();
+  
+  // Render tabel sementara (kosong)
+  renderStockOutTable();
+}
+
+// Fungsi update sisa stok dan total out
+function updateSisaStokDanTotalOut() {
+  const qtyOut = parseFloat(document.getElementById('soQtyOut').value) || 0;
+  const sisa = stokAwal - qtyOut;
+  const fieldStock = document.getElementById('soTotalStock');
+  fieldStock.value = sisa >= 0 ? sisa : 0;
+  
+  // Total Out = totalOutKumulatif + QTY_OUT
+  const totalOut = totalOutKumulatif + qtyOut;
+  document.getElementById('soTotalOut').value = totalOut;
+  
+  // Update warna indikator stok
+  if (sisa <= 0) {
+    fieldStock.className = 'stock-out';
+    fieldStock.style.color = '#ef4444';
+  } else if (sisa <= 5) {
+    fieldStock.className = 'stock-low';
+    fieldStock.style.color = '#f59e0b';
+  } else {
+    fieldStock.className = 'stock-available';
+    fieldStock.style.color = '#22c55e';
+  }
+}
+
+// Fungsi untuk mengambil Total Stock dari inventory berdasarkan ITEM_CODE
+async function fetchTotalStockByItemCode(itemCode) {
+  if (!itemCode) return 0;
+  try {
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        action: 'getTotalStockByItemCode',
+        itemCode: itemCode
+      })
+    });
+    const result = await response.json();
+    console.log('fetchTotalStockByItemCode response:', result);
+    if (result.success && result.data && result.data.totalStock !== undefined) {
+      return result.data.totalStock;
+    }
+    return 0;
+  } catch (err) {
+    console.error('Error fetching total stock:', err);
+    return 0;
+  }
+}
+
+// Fungsi saat ITEM_CODE dipilih
+async function onSoItemCodeChange() {
+  const select = document.getElementById('soItemCode');
+  const selectedValue = select.value;
+  const selectedOption = select.options[select.selectedIndex];
+  if (!selectedOption || !selectedOption.value) {
+    clearSoItemDetails();
+    return;
+  }
+  // Isi detail
+  document.getElementById('soItemId').value = selectedOption.dataset.itemId || '';
+  document.getElementById('soItemName').value = selectedOption.dataset.itemName || '';
+  document.getElementById('soUnit').value = selectedOption.dataset.unit || '';
+  
+  const category = selectedOption.dataset.category || '';
+  if (category) {
+    document.getElementById('soCategory').value = category;
+  }
+  const manuf = selectedOption.dataset.manufacturerId || '';
+  if (manuf) {
+    document.getElementById('soManufacturer').value = manuf;
+  }
+  
+  const productId = selectedOption.dataset.productId || '';
+  if (productId) {
+    document.getElementById('soProduct').value = productId;
+    refreshSoItemDropdown(selectedValue);
+    document.getElementById('soItemCode').value = selectedValue;
+    const event = new Event('change', { bubbles: true });
+    document.getElementById('soProduct').dispatchEvent(event);
+  }
+  
+  // ==== AMBIL TOTAL STOK DARI SHEET TOTAL ====
+  const itemCode = selectedValue;
+  if (itemCode) {
+    stokAwal = await fetchTotalStockByItemCode(itemCode);
+    // Reset total out kumulatif
+    totalOutKumulatif = 0;
+    document.getElementById('soTotalOut').value = 0;
+    // Set field stok dengan stok awal
+    const totalStockField = document.getElementById('soTotalStock');
+    totalStockField.value = stokAwal;
+    
+    // Reset QTY_OUT ke 0 agar perhitungan ulang
+    document.getElementById('soQtyOut').value = '';
+    document.getElementById('soUnitCost').value = '';
+    document.getElementById('soTotalCost').value = '';
+    
+    // Update warna indikator
+    if (stokAwal <= 0) {
+      totalStockField.className = 'stock-out';
+      totalStockField.style.color = '#ef4444';
+    } else if (stokAwal <= 5) {
+      totalStockField.className = 'stock-low';
+      totalStockField.style.color = '#f59e0b';
+    } else {
+      totalStockField.className = 'stock-available';
+      totalStockField.style.color = '#22c55e';
+    }
+  }
+}
+
+// Refresh dropdown ITEM_CODE dengan opsi mempertahankan nilai
+function refreshSoItemDropdown(preserveValue) {
+  const productId = document.getElementById('soProduct').value;
+  const category = document.getElementById('soCategory').value;
+  const select = document.getElementById('soItemCode');
+  
+  let filtered = itemData;
+  if (productId) {
+    filtered = filtered.filter(item => item.PRODUCT_ID === productId);
+  }
+  if (category) {
+    filtered = filtered.filter(item => item.CATEGORY === category);
+  }
+  
+  if (filtered.length === 0 && itemData.length > 0) {
+    filtered = itemData;
+  }
+  
+  const oldValue = preserveValue !== undefined ? preserveValue : select.value;
+  
+  select.innerHTML = '<option value="">-- Pilih Item --</option>';
+  if (filtered.length === 0) {
+    select.innerHTML += '<option value="" disabled>Belum ada item</option>';
+    clearSoItemDetails();
+    return;
+  }
+  
+  filtered.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.ITEM_CODE;
+    opt.dataset.itemId = item.ITEM_ID;
+    opt.dataset.itemName = item.ITEM_NAME;
+    opt.dataset.unit = item.UNIT;
+    opt.dataset.category = item.CATEGORY;
+    opt.dataset.manufacturerId = item.MANUFACTURER_ID;
+    opt.dataset.productId = item.PRODUCT_ID;
+    opt.textContent = `${item.ITEM_CODE} - ${item.ITEM_NAME}`;
+    select.appendChild(opt);
+  });
+  
+  if (oldValue) {
+    select.value = oldValue;
+    if (select.value !== oldValue) {
+      clearSoItemDetails();
+    }
+  } else {
+    clearSoItemDetails();
+  }
+}
+
+function clearSoItemDetails() {
+  document.getElementById('soItemId').value = '';
+  document.getElementById('soItemName').value = '';
+  document.getElementById('soUnit').value = '';
+  document.getElementById('soTotalStock').value = '0';
+  document.getElementById('soTotalStock').className = '';
+  document.getElementById('soTotalOut').value = '0';
+  stokAwal = 0;
+  totalOutKumulatif = 0;
+}
+
+// Hitung TOTAL_COST
+function hitungTotalCost() {
+  const qty = parseFloat(document.getElementById('soQtyOut').value) || 0;
+  const cost = parseFloat(document.getElementById('soUnitCost').value) || 0;
+  const total = qty * cost;
+  document.getElementById('soTotalCost').value = total.toFixed(2);
+}
+
+// Ambil data master (Manufacturer, Product, Item)
+async function loadStockOutMasterData() {
+  try {
+    // Load Manufacturer
+    const manufRes = await fetch(MASTER_API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({ action: 'getManufacturers' })
+    });
+    const manufResult = await manufRes.json();
+    if (manufResult.success && manufResult.data) {
+      manufacturerData = manufResult.data;
+      const selectManuf = document.getElementById('soManufacturer');
+      selectManuf.innerHTML = '<option value="">-- Pilih Manufacturer --</option>';
+      manufacturerData.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.MANUFACTURER_ID;
+        opt.textContent = item.MANUFACTURER_NAME;
+        selectManuf.appendChild(opt);
+      });
+    }
+    
+    // Load Product
+    const prodRes = await fetch(MASTER_API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({ action: 'getProducts' })
+    });
+    const prodResult = await prodRes.json();
+    if (prodResult.success && prodResult.data) {
+      productData = prodResult.data;
+      const selectProduct = document.getElementById('soProduct');
+      selectProduct.innerHTML = '<option value="">-- Pilih Product --</option>';
+      productData.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.PRODUCT_ID;
+        opt.textContent = item.PRODUCT_NAME;
+        selectProduct.appendChild(opt);
+      });
+      
+      const modelSelect = document.getElementById('soModel');
+      const modelSet = new Set();
+      productData.forEach(p => { if (p.MODEL) modelSet.add(p.MODEL.trim()); });
+      modelSelect.innerHTML = '<option value="">-- Pilih Model --</option>';
+      Array.from(modelSet).sort().forEach(model => {
+        const opt = document.createElement('option');
+        opt.value = model;
+        opt.textContent = model;
+        modelSelect.appendChild(opt);
+      });
+    }
+    
+    // Load Item
+    const itemRes = await fetch(MASTER_API_URL, {
+      method: 'POST',
+      body: new URLSearchParams({ action: 'getItems' })
+    });
+    const itemResult = await itemRes.json();
+    if (itemResult.success && itemResult.data) {
+      itemData = itemResult.data;
+      console.log('✅ Item data dimuat:', itemData.length);
+      refreshSoItemDropdown();
+    } else {
+      console.warn('⚠️ Gagal memuat item data atau data kosong.');
+    }
+  } catch (err) {
+    console.error('Error load master data for Stock Out:', err);
+    showMessage('❌ Gagal memuat data master untuk Stock Out', 'error');
+  }
+}
+
+// ==================== FUNGSI ADD DATA & SAVE ALL ====================
+
+// Fungsi Add Data - langsung simpan ke server
+async function addStockOutAndSave() {
+  // Validasi dan ambil data dari form
+  const id = document.getElementById('soId').value.trim() || '';
+  const transactionType = document.getElementById('soTransactionType').value;
+  const transactionDate = document.getElementById('soTransactionDate').value;
+  const category = document.getElementById('soCategory').value;
+  const manufacturer = document.getElementById('soManufacturer').value;
+  const product = document.getElementById('soProduct').value;
+  const model = document.getElementById('soModel').value;
+  const itemId = document.getElementById('soItemId').value.trim();
+  const itemCode = document.getElementById('soItemCode').value;
+  const itemName = document.getElementById('soItemName').value.trim().toUpperCase();
+  const unit = document.getElementById('soUnit').value.trim().toUpperCase();
+  const qtyOut = document.getElementById('soQtyOut').value;
+  const unitCost = document.getElementById('soUnitCost').value;
+  const totalCost = document.getElementById('soTotalCost').value;
+  const poNumber = document.getElementById('soPoNumber').value.trim().toUpperCase();
+  const lotNumber = document.getElementById('soLotNumber').value.trim().toUpperCase();
+  const expiredDate = document.getElementById('soExpiredDate').value;
+  const remark = document.getElementById('soRemark').value.trim();
+  const createdBy = document.getElementById('soCreatedBy').value.trim();
+  const createdDate = document.getElementById('soCreatedDate').value || new Date().toISOString();
+  const updatedDate = document.getElementById('soUpdatedDate').value || new Date().toISOString();
+
+  // Validasi
+  if (!itemCode || !itemName || !qtyOut) {
+    showMessage('⚠️ ITEM_CODE, ITEM_NAME, dan QTY_OUT wajib diisi!', 'error');
+    return;
+  }
+
+  const qtyOutNum = parseFloat(qtyOut);
+  if (qtyOutNum <= 0) {
+    showMessage('⚠️ QTY_OUT harus lebih dari 0!', 'error');
+    return;
+  }
+
+  // Cek stok cukup
+  const currentStock = parseFloat(document.getElementById('soTotalStock').value) || 0;
+  if (qtyOutNum > currentStock) {
+    showMessage(`⚠️ Stok tidak mencukupi! Stok tersedia: ${currentStock}`, 'error');
+    return;
+  }
+
+  // Buat payload untuk API
+  const payload = {
+    action: 'saveStockOut',
+    id: id || `SOUT-${Date.now()}`,
+    transactionType,
+    transactionDate,
+    category,
+    manufacturer,
+    product,
+    itemId,
+    itemCode,
+    itemName,
+    unit,
+    qtyOut: qtyOutNum,
+    unitCost: parseFloat(unitCost) || 0,
+    totalCost: parseFloat(totalCost) || 0,
+    poNumber,
+    lotNumber,
+    expiredDate,
+    remark,
+    createdBy,
+    createdDate,
+    updatedDate
+  };
+
+  // Tampilkan loading
+  showLoading();
+
+  try {
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(payload)
+    });
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage('✅ Data Stock Out berhasil disimpan!', 'success');
+      // Reset form
+      resetStockOutForm();
+      // Refresh history
+      loadStockOutHistory();
+      // Reset stok dan total out
+      stokAwal = 0;
+      totalOutKumulatif = 0;
+      document.getElementById('soTotalStock').value = '0';
+      document.getElementById('soTotalOut').value = '0';
+    } else {
+      showMessage(`❌ Gagal menyimpan: ${result.error || 'Terjadi kesalahan'}`, 'error');
+    }
+  } catch (err) {
+    console.error(err);
+    showMessage(`❌ Error: ${err.message}`, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+// Simpan semua data Stock Out dari list sementara ke server
+async function saveAllStockOut() {
+  if (stockOutList.length === 0) {
+    showMessage('⚠️ Belum ada data Stock Out yang akan disimpan!', 'error');
+    return;
+  }
+
+  showLoading();
+  
+  try {
+    let successCount = 0;
+    let failCount = 0;
+    const errors = [];
+
+    for (let i = 0; i < stockOutList.length; i++) {
+      const item = stockOutList[i];
+      
+      const payload = {
+        action: 'saveStockOut',
+        id: item.id,
+        transactionType: item.transactionType,
+        transactionDate: item.transactionDate,
+        category: item.category,
+        manufacturer: item.manufacturer,
+        product: item.product,
+        itemId: item.itemId,
+        itemCode: item.itemCode,
+        itemName: item.itemName,
+        unit: item.unit,
+        qtyOut: item.qtyOut,
+        unitCost: item.unitCost,
+        totalCost: item.totalCost,
+        poNumber: item.poNumber,
+        lotNumber: item.lotNumber,
+        expiredDate: item.expiredDate,
+        remark: item.remark,
+        createdBy: item.createdBy,
+        createdDate: item.createdDate,
+        updatedDate: item.updatedDate
+      };
+
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(payload)
+        });
+        const result = await response.json();
+        
+        if (result.success) {
+          successCount++;
+        } else {
+          failCount++;
+          errors.push(`❌ ${item.itemCode}: ${result.error || 'Gagal simpan'}`);
+        }
+      } catch (err) {
+        failCount++;
+        errors.push(`❌ ${item.itemCode}: ${err.message}`);
+      }
+    }
+
+    if (successCount > 0) {
+      showMessage(`✅ ${successCount} data berhasil disimpan! ${failCount > 0 ? `⚠️ ${failCount} gagal.` : ''}`, 'success');
+      
+      if (failCount === 0) {
+        stockOutList = [];
+        renderStockOutTable();
+        // Reset mode edit
+        isEditingStockOut = false;
+        editIndexStockOut = -1;
+        const addBtn = document.querySelector('button[onclick="addStockOutToList()"]');
+        if (addBtn) {
+          addBtn.innerHTML = '<i class="fas fa-plus"></i> Add Data';
+          addBtn.style.background = '';
+          addBtn.style.borderColor = '';
+          addBtn.style.color = '';
+        }
+        loadStockOutHistory();
+      } else {
+        errors.forEach(err => showMessage(err, 'error'));
+      }
+    } else {
+      showMessage(`❌ Gagal menyimpan semua data!`, 'error');
+      errors.forEach(err => showMessage(err, 'error'));
+    }
+  } catch (err) {
+    console.error(err);
+    showMessage(`❌ Error: ${err.message}`, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+// Fungsi saveStockOut (kompatibilitas - tidak digunakan)
+async function saveStockOut() {
+  // Kosongkan atau panggil addStockOutAndSave
+  addStockOutAndSave();
+}
+
+// Reset form Stock Out
+function resetStockOutForm() {
+  document.getElementById('soId').value = '';
+  document.getElementById('soTransactionType').value = 'SERVICE';
+  document.getElementById('soTransactionDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('soManufacturer').value = '';
+  document.getElementById('soProduct').value = '';
+  document.getElementById('soModel').value = '';
+  document.getElementById('soCategory').value = 'RAW MATERIAL';
+  document.getElementById('soItemCode').value = '';
+  document.getElementById('soItemId').value = '';
+  document.getElementById('soItemName').value = '';
+  document.getElementById('soUnit').value = '';
+  document.getElementById('soTotalStock').value = '0';
+  document.getElementById('soTotalStock').className = '';
+  document.getElementById('soTotalOut').value = '0';
+  document.getElementById('soQtyOut').value = '';
+  document.getElementById('soUnitCost').value = '';
+  document.getElementById('soTotalCost').value = '';
+  document.getElementById('soPoNumber').value = '';
+  document.getElementById('soLotNumber').value = '';
+  document.getElementById('soExpiredDate').value = '';
+  document.getElementById('soRemark').value = '';
+  document.getElementById('soCreatedBy').value = 'SYSTEM';
+  document.getElementById('soCreatedDate').value = '';
+  document.getElementById('soUpdatedDate').value = '';
+  stokAwal = 0;
+  totalOutKumulatif = 0;
+  clearSoItemDetails();
+  refreshSoItemDropdown();
+  
+  // Reset mode edit
+  if (isEditingStockOut) {
+    isEditingStockOut = false;
+    editIndexStockOut = -1;
+    const addBtn = document.querySelector('button[onclick="addStockOutToList()"]');
+    if (addBtn) {
+      addBtn.innerHTML = '<i class="fas fa-plus"></i> Add Data';
+      addBtn.style.background = '';
+      addBtn.style.borderColor = '';
+      addBtn.style.color = '';
+    }
+  }
+}
+
+// Load history Stock Out dari server
+async function loadStockOutHistory() {
+  try {
+    const response = await fetch(APPS_SCRIPT_URL + '?action=getStockOut');
+    const result = await response.json();
+    const tbody = document.getElementById('soHistoryBody');
+    if (!result.success || !result.data || result.data.length === 0) {
+      stockOutData = [];
+      tbody.innerHTML = `<tr><td colspan="22" class="text-center text-muted">Belum ada data Stock Out.</td></tr>`;
+      return;
+    }
+    stockOutData = result.data;
+    let html = '';
+    result.data.forEach(row => {
+      html += `<tr>
+        <td>${row.STOCKOUT_ID || ''}</td>
+        <td>${row.TRANSACTION_TYPE || ''}</td>
+        <td>${row.TRANSACTION_DATE || ''}</td>
+        <td>${row.CATEGORY || ''}</td>
+        <td>${row.MANUFACTURER_ID || ''}</td>
+        <td>${row.PRODUCT_ID || ''}</td>
+        <td>${row.MODEL || ''}</td>
+        <td>${row.ITEM_ID || ''}</td>
+        <td>${row.ITEM_CODE || ''}</td>
+        <td>${row.ITEM_NAME || ''}</td>
+        <td>${row.UNIT || ''}</td>
+        <td>${row.QTY_OUT || ''}</td>
+        <td>${row.UNIT_COST || ''}</td>
+        <td>${row.TOTAL_COST || ''}</td>
+        <td>${row.PO_NUMBER || ''}</td>
+        <td>${row.LOT_NUMBER || ''}</td>
+        <td>${row.EXPIRED_DATE || ''}</td>
+        <td>${row.REMARK || ''}</td>
+        <td>${row.CREATED_BY || ''}</td>
+        <td>${row.CREATED_DATE || ''}</td>
+        <td>${row.UPDATED_DATE || ''}</td>
+        <td>
+          <button class="btn-success" onclick="editStockOut('${row.STOCKOUT_ID}')"><i class="fas fa-edit"></i></button>
+          <button class="btn-danger" onclick="deleteStockOut('${row.STOCKOUT_ID}')"><i class="fas fa-trash"></i></button>
+        </td>
+      </tr>`;
+    });
+    tbody.innerHTML = html;
+  } catch (err) {
+    console.error('Error loadStockOutHistory:', err);
+  }
+}
+
+// Edit Stock Out (dari history server)
+function editStockOut(id) {
+  const item = stockOutData.find(x => x.STOCKOUT_ID === id);
+  if (!item) { showMessage('Data tidak ditemukan', 'error'); return; }
+  
+  document.getElementById('soId').value = item.STOCKOUT_ID || '';
+  document.getElementById('soTransactionType').value = item.TRANSACTION_TYPE || 'SERVICE';
+  document.getElementById('soTransactionDate').value = item.TRANSACTION_DATE || '';
+  document.getElementById('soManufacturer').value = item.MANUFACTURER_ID || '';
+  document.getElementById('soProduct').value = item.PRODUCT_ID || '';
+  document.getElementById('soModel').value = item.MODEL || '';
+  document.getElementById('soCategory').value = item.CATEGORY || 'RAW MATERIAL';
+  document.getElementById('soItemCode').value = item.ITEM_CODE || '';
+  document.getElementById('soItemId').value = item.ITEM_ID || '';
+  document.getElementById('soItemName').value = item.ITEM_NAME || '';
+  document.getElementById('soUnit').value = item.UNIT || '';
+  document.getElementById('soTotalStock').value = '0';
+  document.getElementById('soTotalOut').value = item.QTY_OUT || '0';
+  document.getElementById('soQtyOut').value = item.QTY_OUT || '';
+  document.getElementById('soUnitCost').value = item.UNIT_COST || '';
+  document.getElementById('soTotalCost').value = item.TOTAL_COST || '';
+  document.getElementById('soPoNumber').value = item.PO_NUMBER || '';
+  document.getElementById('soLotNumber').value = item.LOT_NUMBER || '';
+  document.getElementById('soExpiredDate').value = item.EXPIRED_DATE || '';
+  document.getElementById('soRemark').value = item.REMARK || '';
+  document.getElementById('soCreatedBy').value = item.CREATED_BY || 'SYSTEM';
+  document.getElementById('soCreatedDate').value = item.CREATED_DATE || '';
+  document.getElementById('soUpdatedDate').value = item.UPDATED_DATE || '';
+  
+  refreshSoItemDropdown();
+  switchTab('tabSparepart');
+  showMessage(`📝 Edit data Stock Out: ${id}`, 'success');
+}
+
+// Delete Stock Out (dari history server)
+async function deleteStockOut(id) {
+  if (!confirm(`Hapus Stock Out ${id}?`)) return;
+  try {
+    showLoading();
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ action: 'deleteStockOut', id })
+    });
+    const result = await response.json();
+    if (result.success) {
+      showMessage('🗑️ Stock Out dihapus', 'success');
+      loadStockOutHistory();
+      resetStockOutForm();
+    } else {
+      showMessage('❌ ' + (result.error || 'Gagal hapus'), 'error');
+    }
+  } catch (err) {
+    console.error(err);
+    showMessage('❌ Error hapus Stock Out', 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+// Render tabel Stock Out dari list (sementara)
+function renderStockOutTable() {
+  const tbody = document.getElementById('soTableBody');
+  const countSpan = document.getElementById('stockOutCount');
+  
+  if (!tbody) return;
+  
+  if (stockOutList.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="22" class="text-center text-muted">Belum ada data Stock Out sementara.</td></tr>`;
+    if (countSpan) countSpan.textContent = 'Total: 0';
+    return;
+  }
+
+  let html = '';
+  stockOutList.forEach((item, index) => {
+    html += `<tr>
+      <td>${escapeHtml(item.id)}</td>
+      <td>${escapeHtml(item.transactionType)}</td>
+      <td>${escapeHtml(item.transactionDate)}</td>
+      <td>${escapeHtml(item.category)}</td>
+      <td>${escapeHtml(item.manufacturer)}</td>
+      <td>${escapeHtml(item.product)}</td>
+      <td>${escapeHtml(item.model)}</td>
+      <td>${escapeHtml(item.itemId)}</td>
+      <td>${escapeHtml(item.itemCode)}</td>
+      <td>${escapeHtml(item.itemName)}</td>
+      <td>${escapeHtml(item.unit)}</td>
+      <td>${escapeHtml(item.qtyOut)}</td>
+      <td>${escapeHtml(item.unitCost)}</td>
+      <td>${escapeHtml(item.totalCost)}</td>
+      <td>${escapeHtml(item.poNumber)}</td>
+      <td>${escapeHtml(item.lotNumber)}</td>
+      <td>${escapeHtml(item.expiredDate)}</td>
+      <td>${escapeHtml(item.remark)}</td>
+      <td>${escapeHtml(item.createdBy)}</td>
+      <td>${escapeHtml(item.createdDate)}</td>
+      <td>${escapeHtml(item.updatedDate)}</td>
+      <td>
+        <button class="btn-success" onclick="editStockOutItem(${index})" style="margin-right:4px;">
+          <i class="fas fa-edit"></i>
+        </button>
+        <button class="btn-danger" onclick="deleteStockOutItem(${index})">
+          <i class="fas fa-trash"></i>
+        </button>
+      </td>
+    </tr>`;
+  });
+
+  tbody.innerHTML = html;
+  if (countSpan) countSpan.textContent = `Total: ${stockOutList.length}`;
+}
+
+// Edit data di list (sementara)
+function editStockOutItem(index) {
+  // ... (kode editStockOutItem yang sama seperti sebelumnya)
+}
+
+// Hapus data dari list (sementara)
+function deleteStockOutItem(index) {
+  // ... (kode deleteStockOutItem yang sama seperti sebelumnya)
+}
+
+// Loading overlay
+function showLoading() {
+  document.getElementById('loadingOverlay').style.display = 'flex';
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').style.display = 'none';
+}
+
+// ================================================================
+// FUNGSI UNTUK LIST SEMENTARA (STOCK OUT LIST)
+// ================================================================
+
+// Tambahkan data ke list sementara (tidak langsung simpan ke server)
+function addStockOutToList() {
+    // Validasi
+    const itemCode = document.getElementById('soItemCode').value;
+    const itemName = document.getElementById('soItemName').value.trim().toUpperCase();
+    const qtyOut = document.getElementById('soQtyOut').value;
+
+    if (!itemCode || !itemName || !qtyOut) {
+        showMessage('⚠️ ITEM_CODE, ITEM_NAME, dan QTY_OUT wajib diisi!', 'error');
+        return;
+    }
+
+    const qtyOutNum = parseFloat(qtyOut);
+    if (qtyOutNum <= 0) {
+        showMessage('⚠️ QTY_OUT harus lebih dari 0!', 'error');
+        return;
+    }
+
+    // Cek stok cukup
+    const currentStock = parseFloat(document.getElementById('soTotalStock').value) || 0;
+    if (qtyOutNum > currentStock) {
+        showMessage(`⚠️ Stok tidak mencukupi! Stok tersedia: ${currentStock}`, 'error');
+        return;
+    }
+
+    // Ambil data dari form
+    const data = {
+        id: document.getElementById('soId').value.trim() || `SOUT-${Date.now()}`,
+        transactionType: document.getElementById('soTransactionType').value,
+        transactionDate: document.getElementById('soTransactionDate').value,
+        category: document.getElementById('soCategory').value,
+        manufacturer: document.getElementById('soManufacturer').value,
+        product: document.getElementById('soProduct').value,
+        model: document.getElementById('soModel').value,
+        itemId: document.getElementById('soItemId').value.trim(),
+        itemCode: itemCode,
+        itemName: itemName,
+        unit: document.getElementById('soUnit').value.trim().toUpperCase(),
+        qtyOut: qtyOutNum,
+        unitCost: parseFloat(document.getElementById('soUnitCost').value) || 0,
+        totalCost: parseFloat(document.getElementById('soTotalCost').value) || 0,
+        poNumber: document.getElementById('soPoNumber').value.trim().toUpperCase(),
+        lotNumber: document.getElementById('soLotNumber').value.trim().toUpperCase(),
+        expiredDate: document.getElementById('soExpiredDate').value,
+        remark: document.getElementById('soRemark').value.trim(),
+        createdBy: document.getElementById('soCreatedBy').value.trim() || 'SYSTEM',
+        createdDate: document.getElementById('soCreatedDate').value || new Date().toISOString(),
+        updatedDate: document.getElementById('soUpdatedDate').value || new Date().toISOString()
+    };
+
+    // Jika dalam mode edit, update data yang ada
+    if (isEditingStockOut && editIndexStockOut >= 0) {
+        stockOutList[editIndexStockOut] = data;
+        isEditingStockOut = false;
+        editIndexStockOut = -1;
+        // Ubah tombol Add kembali
+        const addBtn = document.querySelector('button[onclick="addStockOutToList()"]');
+        if (addBtn) {
+            addBtn.innerHTML = '<i class="fas fa-plus"></i> Add Data';
+            addBtn.style.background = '';
+            addBtn.style.borderColor = '';
+            addBtn.style.color = '';
+        }
+        showMessage('✅ Data berhasil diperbarui di daftar sementara', 'success');
+    } else {
+        // Tambahkan baru
+        stockOutList.push(data);
+        showMessage('✅ Data ditambahkan ke daftar sementara', 'success');
+    }
+
+    // Render ulang tabel dan reset form
+    renderStockOutTable();
+    resetStockOutForm();
+}
+
+// Edit data dari list sementara
+function editStockOutItem(index) {
+    if (index < 0 || index >= stockOutList.length) {
+        showMessage('Data tidak ditemukan', 'error');
+        return;
+    }
+
+    const item = stockOutList[index];
+    isEditingStockOut = true;
+    editIndexStockOut = index;
+
+    // Isi form dengan data yang dipilih
+    document.getElementById('soId').value = item.id || '';
+    document.getElementById('soTransactionType').value = item.transactionType || 'SERVICE';
+    document.getElementById('soTransactionDate').value = item.transactionDate || '';
+    document.getElementById('soManufacturer').value = item.manufacturer || '';
+    document.getElementById('soProduct').value = item.product || '';
+    document.getElementById('soModel').value = item.model || '';
+    document.getElementById('soCategory').value = item.category || 'RAW MATERIAL';
+    document.getElementById('soItemCode').value = item.itemCode || '';
+    document.getElementById('soItemId').value = item.itemId || '';
+    document.getElementById('soItemName').value = item.itemName || '';
+    document.getElementById('soUnit').value = item.unit || '';
+    document.getElementById('soTotalStock').value = '0'; // akan diisi ulang oleh onItemCodeChange
+    document.getElementById('soTotalOut').value = item.qtyOut || '0';
+    document.getElementById('soQtyOut').value = item.qtyOut || '';
+    document.getElementById('soUnitCost').value = item.unitCost || '';
+    document.getElementById('soTotalCost').value = item.totalCost || '';
+    document.getElementById('soPoNumber').value = item.poNumber || '';
+    document.getElementById('soLotNumber').value = item.lotNumber || '';
+    document.getElementById('soExpiredDate').value = item.expiredDate || '';
+    document.getElementById('soRemark').value = item.remark || '';
+    document.getElementById('soCreatedBy').value = item.createdBy || 'SYSTEM';
+    document.getElementById('soCreatedDate').value = item.createdDate || '';
+    document.getElementById('soUpdatedDate').value = item.updatedDate || '';
+
+    // Refresh dropdown item dan set value
+    refreshSoItemDropdown(item.itemCode);
+
+    // Ubah tombol Add menjadi Update
+    const addBtn = document.querySelector('button[onclick="addStockOutToList()"]');
+    if (addBtn) {
+        addBtn.innerHTML = '<i class="fas fa-save"></i> Update Data';
+        addBtn.style.background = 'rgba(59,130,246,0.3)';
+        addBtn.style.borderColor = '#3B82F6';
+        addBtn.style.color = '#93C5FD';
+    }
+
+    // Pindah ke tab Sparepart jika belum
+    switchTab('tabSparepart');
+    showMessage(`📝 Edit data ke-${index+1}`, 'success');
+}
+
+// Hapus data dari list sementara
+function deleteStockOutItem(index) {
+    if (index < 0 || index >= stockOutList.length) {
+        showMessage('Data tidak ditemukan', 'error');
+        return;
+    }
+    if (!confirm(`Hapus data item "${stockOutList[index].itemCode}" dari daftar sementara?`)) return;
+
+    stockOutList.splice(index, 1);
+    renderStockOutTable();
+    showMessage('🗑️ Data dihapus dari daftar sementara', 'success');
+
+    // Jika sedang dalam mode edit dan indeks yang dihapus adalah yang diedit, reset mode edit
+    if (isEditingStockOut && editIndexStockOut === index) {
+        isEditingStockOut = false;
+        editIndexStockOut = -1;
+        const addBtn = document.querySelector('button[onclick="addStockOutToList()"]');
+        if (addBtn) {
+            addBtn.innerHTML = '<i class="fas fa-plus"></i> Add Data';
+            addBtn.style.background = '';
+            addBtn.style.borderColor = '';
+            addBtn.style.color = '';
+        }
+    }
+}
+
+// Render tabel list sementara (gunakan soHistoryBody)
+function renderStockOutTable() {
+    const tbody = document.getElementById('soHistoryBody');
+    if (!tbody) return;
+
+    if (stockOutList.length === 0) {
+        // Jika tidak ada data di list, tampilkan data dari server (history)
+        // Tapi kita sudah punya loadStockOutHistory() yang akan mengisi jika list kosong.
+        // Biarkan loadStockOutHistory() yang menangani.
+        // Di sini kita hanya render list sementara jika ada.
+        // Untuk menampilkan keduanya (list sementara + history) kita bisa gabung, tapi lebih baik
+        // kita tampilkan list sementara di atas history atau kita ganti sesuai kebutuhan.
+        // Sesuai desain inventory.html, list sementara tidak ada, hanya history.
+        // Di service.html, kita hanya memiliki satu tabel history.
+        // Jadi kita gunakan tabel yang sama untuk menampilkan list sementara.
+        // Jika list kosong, kita panggil loadStockOutHistory() untuk menampilkan data dari server.
+        loadStockOutHistory();
+        return;
+    }
+
+    // Jika ada data di list sementara, tampilkan list tersebut
+    let html = '';
+    stockOutList.forEach((item, index) => {
+        html += `<tr>
+            <td>${escapeHtml(item.id)}</td>
+            <td>${escapeHtml(item.transactionType)}</td>
+            <td>${escapeHtml(item.transactionDate)}</td>
+            <td>${escapeHtml(item.category)}</td>
+            <td>${escapeHtml(item.manufacturer)}</td>
+            <td>${escapeHtml(item.product)}</td>
+            <td>${escapeHtml(item.model)}</td>
+            <td>${escapeHtml(item.itemId)}</td>
+            <td>${escapeHtml(item.itemCode)}</td>
+            <td>${escapeHtml(item.itemName)}</td>
+            <td>${escapeHtml(item.unit)}</td>
+            <td>${escapeHtml(item.qtyOut)}</td>
+            <td>${escapeHtml(item.unitCost)}</td>
+            <td>${escapeHtml(item.totalCost)}</td>
+            <td>${escapeHtml(item.poNumber)}</td>
+            <td>${escapeHtml(item.lotNumber)}</td>
+            <td>${escapeHtml(item.expiredDate)}</td>
+            <td>${escapeHtml(item.remark)}</td>
+            <td>${escapeHtml(item.createdBy)}</td>
+            <td>${escapeHtml(item.createdDate)}</td>
+            <td>${escapeHtml(item.updatedDate)}</td>
+            <td>
+                <button class="btn-success" onclick="editStockOutItem(${index})" style="margin-right:4px;">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn-danger" onclick="deleteStockOutItem(${index})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>`;
+    });
+    tbody.innerHTML = html;
+}
+
+// Override loadStockOutHistory agar ketika ada list sementara, tampilkan list tersebut,
+// dan ketika list kosong, tampilkan data dari server.
+// Fungsi ini sudah ada, tapi kita modifikasi sedikit.
+// Ganti fungsi loadStockOutHistory yang lama dengan yang baru ini.
+// Namun karena kita tidak bisa mengganti fungsi yang sudah didefinisikan, kita bisa override.
+// Cara paling aman: definisikan ulang fungsi ini di bagian akhir.
+// Tapi karena kita sudah punya fungsi dengan nama yang sama, kita akan timpa.
+// Untuk menghindari konflik, kita ganti nama fungsi history menjadi loadStockOutHistoryFromServer,
+// lalu kita panggil dari renderStockOutTable.
+// Saya akan modifikasi dengan cara menimpa (override) fungsi yang sudah ada.
+
+// Override loadStockOutHistory agar menampilkan data dari server hanya jika list kosong
+const originalLoadStockOutHistory = window.loadStockOutHistory || function() {};
+
+window.loadStockOutHistory = async function() {
+    // Jika ada data di list sementara, tampilkan list tersebut
+    if (stockOutList.length > 0) {
+        renderStockOutTable();
+        return;
+    }
+
+    // Jika list kosong, ambil dari server
+    try {
+        const response = await fetch(APPS_SCRIPT_URL + '?action=getStockOut');
+        const result = await response.json();
+        const tbody = document.getElementById('soHistoryBody');
+        if (!result.success || !result.data || result.data.length === 0) {
+            stockOutData = [];
+            tbody.innerHTML = `<tr><td colspan="22" class="text-center text-muted">Belum ada data Stock Out.</td></tr>`;
+            return;
+        }
+        stockOutData = result.data;
+        let html = '';
+        result.data.forEach(row => {
+            html += `<tr>
+                <td>${row.STOCKOUT_ID || ''}</td>
+                <td>${row.TRANSACTION_TYPE || ''}</td>
+                <td>${row.TRANSACTION_DATE || ''}</td>
+                <td>${row.CATEGORY || ''}</td>
+                <td>${row.MANUFACTURER_ID || ''}</td>
+                <td>${row.PRODUCT_ID || ''}</td>
+                <td>${row.MODEL || ''}</td>
+                <td>${row.ITEM_ID || ''}</td>
+                <td>${row.ITEM_CODE || ''}</td>
+                <td>${row.ITEM_NAME || ''}</td>
+                <td>${row.UNIT || ''}</td>
+                <td>${row.QTY_OUT || ''}</td>
+                <td>${row.UNIT_COST || ''}</td>
+                <td>${row.TOTAL_COST || ''}</td>
+                <td>${row.PO_NUMBER || ''}</td>
+                <td>${row.LOT_NUMBER || ''}</td>
+                <td>${row.EXPIRED_DATE || ''}</td>
+                <td>${row.REMARK || ''}</td>
+                <td>${row.CREATED_BY || ''}</td>
+                <td>${row.CREATED_DATE || ''}</td>
+                <td>${row.UPDATED_DATE || ''}</td>
+                <td>
+                    <button class="btn-success" onclick="editStockOut('${row.STOCKOUT_ID}')"><i class="fas fa-edit"></i></button>
+                    <button class="btn-danger" onclick="deleteStockOut('${row.STOCKOUT_ID}')"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>`;
+        });
+        tbody.innerHTML = html;
+    } catch (err) {
+        console.error('Error loadStockOutHistory:', err);
+    }
+};
+
+// ================================================================
+// EVENT LISTENER UNTUK STOCK OUT (TAMBAHAN)
+// ================================================================
+
+// Pastikan event listener untuk QTY_OUT dan UNIT_COST sudah terpasang
+// (sebenarnya sudah ada di akhir service.js, tapi kita pastikan)
+document.addEventListener('DOMContentLoaded', function() {
+    // Event listener untuk hitung total cost
+    const qtyOutInput = document.getElementById('soQtyOut');
+    const unitCostInput = document.getElementById('soUnitCost');
+    if (qtyOutInput) {
+        qtyOutInput.addEventListener('input', function() {
+            hitungTotalCost();
+            updateSisaStokDanTotalOut();
+        });
+    }
+    if (unitCostInput) {
+        unitCostInput.addEventListener('input', hitungTotalCost);
+    }
+
+    // Event listener untuk tombol Add Data di tab Sparepart
+    const addBtn = document.querySelector('button[onclick="addStockOutAndSave()"]');
+    if (addBtn) {
+        // Ubah onclick untuk menggunakan addStockOutToList (agar sesuai dengan inventory.html)
+        // Tapi di service.html tombol Add Data memanggil addStockOutAndSave() yang langsung simpan.
+        // Untuk konsistensi, kita ubah menjadi addStockOutToList() agar mirip dengan inventory.html.
+        // Namun jika Anda lebih suka langsung simpan, biarkan saja.
+        // Saya akan berikan opsi: ganti dengan addStockOutToList().
+        // Karena di inventory.html, tombol Add Data hanya menambahkan ke list sementara, baru disimpan dengan tombol "Simpan Semua".
+        // Di service.html, tombol "Add Data" saat ini memanggil addStockOutAndSave() (langsung simpan).
+        // Untuk menyamakan, kita ubah menjadi addStockOutToList().
+        addBtn.setAttribute('onclick', 'addStockOutToList()');
+        addBtn.innerHTML = '<i class="fas fa-plus"></i> Add Data';
+    }
+
+    // Tombol "Simpan Semua Stock Out" sudah ada dan memanggil saveAllStockOut()
+    // Pastikan fungsi saveAllStockOut() sudah didefinisikan (sudah ada di service.js)
+});
+
+
+
+// Event listeners
+document.getElementById('soQtyOut').addEventListener('input', hitungTotalCost);
+document.getElementById('soUnitCost').addEventListener('input', hitungTotalCost);
+
+// ==================== END STOCK OUT ====================

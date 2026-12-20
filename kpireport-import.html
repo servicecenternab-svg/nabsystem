@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KPI Report Import — NAB ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --primary: #1E40AF;
+      --primary-light: #3B82F6;
+      --success: #16A34A;
+      --success-light: #22C55E;
+      --warn: #F59E0B;
+      --danger: #DC2626;
+      --gray-50: #F8FAFC;
+      --gray-100: #F1F5F9;
+      --gray-200: #E2E8F0;
+      --gray-600: #475569;
+      --gray-700: #334155;
+      --gray-800: #1E293B;
+      --gray-900: #0F172A;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #E5E7EB;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      line-height: 1.45;
+    }
+
+    .report-page {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+
+    /* ============ HEADER ============ */
+    .report-header {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      color: #ffffff;
+      padding: 30px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .brand-logo { display: flex; align-items: center; gap: 16px; }
+    .brand-logo img {
+      width: 60px; height: 60px; object-fit: contain;
+      background: #fff; border-radius: 12px; padding: 6px;
+    }
+    .brand-name { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.3px; }
+    .brand-tag { font-size: 0.75rem; opacity: 0.7; margin-top: 2px; letter-spacing: 0.5px; }
+    .report-title-block { text-align: right; }
+    .report-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+    .report-period { font-size: 0.85rem; opacity: 0.85; margin-top: 6px; }
+
+    /* ============ META BAR ============ */
+    .meta-bar {
+      background: #F1F5F9;
+      padding: 14px 40px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #E2E8F0;
+      font-size: 0.8rem;
+    }
+    .meta-item { color: var(--gray-600); }
+    .meta-item strong { color: var(--gray-800); font-weight: 700; }
+
+    /* ============ CONTENT ============ */
+    .content { padding: 30px 40px; }
+
+    .section { margin-bottom: 28px; }
+    .section-title {
+      font-size: 1rem; font-weight: 700; color: var(--gray-800);
+      padding-bottom: 8px; border-bottom: 2px solid var(--primary);
+      margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+    }
+    .section-title i { color: var(--primary); }
+
+    /* ============ SUMMARY CARDS ============ */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .summary-card {
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--gray-50);
+    }
+    .summary-card .label {
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--gray-600); font-weight: 600; margin-bottom: 6px;
+    }
+    .summary-card .value {
+      font-size: 1.5rem; font-weight: 700; color: var(--gray-900); line-height: 1;
+    }
+    .summary-card .sub {
+      font-size: 0.7rem; color: var(--gray-600); margin-top: 6px;
+    }
+    .summary-card.good { border-left: 4px solid var(--success); }
+    .summary-card.warn { border-left: 4px solid var(--warn); }
+    .summary-card.danger { border-left: 4px solid var(--danger); }
+    .summary-card.info { border-left: 4px solid var(--primary); }
+
+    /* ============ TABLE ============ */
+    table.data-table {
+      width: 100%; border-collapse: collapse; font-size: 0.78rem;
+    }
+    table.data-table thead th {
+      background: var(--primary); color: #ffffff;
+      padding: 10px 8px; text-align: left;
+      font-weight: 600; font-size: 0.7rem;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    table.data-table thead th.center { text-align: center; }
+    table.data-table tbody td {
+      padding: 10px 8px; border-bottom: 1px solid var(--gray-200); vertical-align: middle;
+    }
+    table.data-table tbody tr:nth-child(even) { background: var(--gray-50); }
+    table.data-table tbody tr:hover { background: #EFF6FF; }
+    table.data-table td small.text-muted { color: #6B7280; }
+
+    .grade-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%;
+      font-weight: 700; color: #fff; font-size: 0.9rem;
+    }
+    .grade-A { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .grade-B { background: linear-gradient(135deg, #3B82F6, #2563EB); }
+    .grade-C { background: linear-gradient(135deg, #F59E0B, #D97706); }
+    .grade-D { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+    .score-badge {
+      display: inline-block; padding: 4px 12px; border-radius: 20px;
+      font-weight: 700; font-size: 0.85rem;
+    }
+    .score-A { background: #DCFCE7; color: #166534; }
+    .score-B { background: #DBEAFE; color: #1E40AF; }
+    .score-C { background: #FEF3C7; color: #92400E; }
+    .score-D { background: #FEE2E2; color: #991B1B; }
+
+    .badge-status {
+      display: inline-block; padding: 3px 9px; border-radius: 20px;
+      background: #E0E7FF; color: #3730A3; font-size: 0.65rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.3px;
+    }
+
+    .medal-1 { color: #F59E0B; }
+    .medal-2 { color: #94A3B8; }
+    .medal-3 { color: #B45309; }
+
+    /* ============ TECH CARD ============ */
+    .tech-profile {
+      display: flex; align-items: center; gap: 20px;
+      padding: 20px; background: var(--gray-50);
+      border-radius: 16px; border: 1px solid var(--gray-200);
+      margin-bottom: 20px;
+    }
+    .tech-avatar-lg {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: 2rem; flex-shrink: 0;
+    }
+    .tech-info { flex: 1; }
+    .tech-name-lg { font-size: 1.5rem; font-weight: 700; color: var(--gray-900); }
+    .tech-meta { font-size: 0.8rem; color: var(--gray-600); margin-top: 4px; }
+    .tech-score-lg { text-align: center; }
+    .tech-score-value { font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--primary); }
+    .tech-score-label {
+      font-size: 0.7rem; color: var(--gray-600);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;
+    }
+
+    /* ============ KPI GRID ============ */
+    .kpi-grid-report {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 12px; margin-bottom: 20px;
+    }
+    .kpi-item {
+      border: 1px solid var(--gray-200); border-radius: 10px;
+      padding: 12px 14px; background: #fff;
+    }
+    .kpi-item-header {
+      display: flex; justify-content: space-between;
+      align-items: baseline; margin-bottom: 8px;
+    }
+    .kpi-item-label {
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.3px; color: var(--gray-600);
+    }
+    .kpi-item-value { font-size: 1.1rem; font-weight: 700; color: var(--gray-900); }
+    .kpi-item-score { font-size: 0.75rem; font-weight: 700; }
+    .kpi-item-score.good { color: var(--success); }
+    .kpi-item-score.warn { color: var(--warn); }
+    .kpi-item-score.bad  { color: var(--danger); }
+
+    .kpi-bar { height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden; }
+    .kpi-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+    .kpi-bar-fill.good { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .kpi-bar-fill.warn { background: linear-gradient(90deg, #F59E0B, #FCD34D); }
+    .kpi-bar-fill.bad  { background: linear-gradient(90deg, #ef4444, #FCA5A5); }
+
+    /* ============ REKOMENDASI ============ */
+    .recommendation-box {
+      background: linear-gradient(135deg, #FFFBEB, #FEF3C7);
+      border-left: 4px solid var(--warn);
+      border-radius: 12px; padding: 16px 20px; margin-top: 16px;
+    }
+    .recommendation-box.good {
+      background: linear-gradient(135deg, #F0FDF4, #DCFCE7);
+      border-left-color: var(--success);
+    }
+    .recommendation-box.danger {
+      background: linear-gradient(135deg, #FEF2F2, #FEE2E2);
+      border-left-color: var(--danger);
+    }
+    .recommendation-title {
+      font-weight: 700; color: var(--gray-800);
+      margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+    }
+    .recommendation-title i { color: var(--warn); }
+    .recommendation-box.good .recommendation-title i { color: var(--success); }
+    .recommendation-box.danger .recommendation-title i { color: var(--danger); }
+    .recommendation-text { font-size: 0.85rem; color: var(--gray-700); line-height: 1.6; }
+    .recommendation-list { list-style: none; padding: 0; margin: 8px 0 0 0; }
+    .recommendation-list li {
+      padding-left: 20px; position: relative;
+      margin-bottom: 4px; font-size: 0.82rem; color: var(--gray-700);
+    }
+    .recommendation-list li::before {
+      content: '→'; position: absolute; left: 0;
+      color: var(--primary); font-weight: 700;
+    }
+
+    /* ============ FOOTER ============ */
+    .report-footer {
+      background: var(--gray-50); padding: 20px 40px;
+      border-top: 1px solid var(--gray-200);
+      font-size: 0.75rem; color: var(--gray-600);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+
+    /* ============ ACTION BAR ============ */
+    .action-bar {
+      position: fixed; bottom: 24px; right: 24px;
+      display: flex; gap: 12px; z-index: 100;
+    }
+    .action-btn {
+      border: none; padding: 12px 20px; border-radius: 40px;
+      font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      transition: transform 0.2s, box-shadow 0.2s; font-family: inherit;
+    }
+    .action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+    .action-btn-print { background: var(--danger); color: #fff; }
+    .action-btn-close { background: var(--gray-800); color: #fff; }
+
+    /* ============ LOADING ============ */
+    #loadingOverlay {
+      position: fixed; inset: 0; background: rgba(255,255,255,0.95);
+      z-index: 9999; display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 14px;
+      font-family: 'Inter', sans-serif; color: var(--primary); font-weight: 600;
+    }
+    #loadingOverlay .spinner {
+      width: 44px; height: 44px; border: 4px solid #E5E7EB;
+      border-top-color: var(--primary); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: #FEE2E2; color: #991B1B;
+      padding: 20px 30px; border-radius: 14px;
+      margin: 30px 40px; font-size: 0.9rem;
+      border-left: 4px solid var(--danger);
+    }
+
+    /* ============ PRINT ============ */
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      html, body {
+        width: 210mm; min-height: 297mm;
+        margin: 0 !important; padding: 0 !important;
+        background: #fff !important;
+      }
+      body { display: block; }
+      .report-page {
+        width: 100% !important; min-height: auto !important;
+        border-radius: 0 !important; box-shadow: none !important;
+      }
+      .action-bar { display: none !important; }
+      #loadingOverlay { display: none !important; }
+      .report-header, .meta-bar, .summary-card, .kpi-item, .recommendation-box {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      table.data-table thead th {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .grade-badge, .score-badge, .badge-status {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <div>Memuat data KPI Import &amp; Customs...</div>
+</div>
+
+<div class="report-page" id="reportPage">
+  <!-- Content di-inject oleh JS -->
+</div>
+
+<div class="action-bar">
+  <button class="action-btn action-btn-print" onclick="printReport()">
+    <i class="fas fa-print"></i> Print / PDF
+  </button>
+  <button class="action-btn action-btn-close" onclick="window.close()">
+    <i class="fas fa-times"></i> Tutup
+  </button>
+</div>
+
+<script>
+// ================================================================
+// KONFIGURASI SUPABASE
+// ================================================================
+const SUPABASE_URL = "https://vwhqesnfmbkstivudyne.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const TABLES = {
+  intlPo:      "import_international_po_followup",
+  operations:  "import_operations_monitoring",
+  customsDocs: "import_customs_documents",
+  pibDuties:   "import_pib_and_duties",
+  riskAlerts:  "import_risk_alerts"
+};
+
+// ================================================================
+// KPI WEIGHTS — Import & Customs Dept (total 100%)
+// ================================================================
+const KPI_WEIGHTS = {
+  etaAdherence:         25,  // Ketepatan kedatangan shipment
+  sppbTimeliness:       20,  // Kecepatan pengeluaran barang (SPPB)
+  docCompleteness:      20,  // Kelengkapan dokumen bea cukai
+  riskResolution:       15,  // Penyelesaian alert risiko
+  demurrageAvoidance:   20   // Bebas biaya demurrage/storage
+};
+
+// ================================================================
+// STATE
+// ================================================================
+let reportData = null;
+
+// ================================================================
+// URL PARAMS
+// ================================================================
+function getURLParams() {
+  const p = new URLSearchParams(window.location.search);
+  return {
+    mode:  (p.get('mode') || 'team').toLowerCase(),
+    po:    p.get('po') || '',
+    start: p.get('start') || '',
+    end:   p.get('end') || ''
+  };
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function parseDateSafe(dateStr) {
+  if (!dateStr) return null;
+  const str = String(dateStr).trim();
+  if (!str) return null;
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const d = new Date(parseInt(isoMatch[1]), parseInt(isoMatch[2]) - 1, parseInt(isoMatch[3]));
+    if (!isNaN(d.getTime())) return d;
+  }
+  const d = new Date(str);
+  if (!isNaN(d.getTime())) return d;
+  return null;
+}
+
+function safeNum(v, fallback = 0) {
+  const n = parseFloat(String(v ?? '').replace(/,/g, ''));
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function formatDateID(v) {
+  if (!v) return '-';
+  const d = parseDateSafe(v);
+  if (!d) return String(v);
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+function formatShortDate(v) {
+  if (!v) return '-';
+  const d = parseDateSafe(v);
+  if (!d) return String(v);
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: '2-digit' });
+}
+
+function formatNumber(v, decimals = 0) {
+  const n = safeNum(v, 0);
+  return n.toLocaleString('id-ID', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+function normalizeKey(s) {
+  return String(s || '').trim().toUpperCase();
+}
+
+// ================================================================
+// SCORING (Threshold-based, konsisten dengan modul QC)
+// ================================================================
+function scorePersen(pct) {
+  if (pct >= 95) return 100;
+  if (pct >= 90) return 95;
+  if (pct >= 80) return 85;
+  if (pct >= 70) return 75;
+  if (pct >= 50) return 60;
+  return 30;
+}
+
+function gradeFromScore(score) {
+  if (score >= 90) return { grade: 'A', label: 'Excellent', color: '#22c55e' };
+  if (score >= 80) return { grade: 'B', label: 'Good', color: '#60A5FA' };
+  if (score >= 70) return { grade: 'C', label: 'Fair', color: '#F59E0B' };
+  return { grade: 'D', label: 'Needs Improvement', color: '#ef4444' };
+}
+
+function computeWeightedScore(scores) {
+  let total = 0;
+  let totalWeight = 0;
+  Object.entries(KPI_WEIGHTS).forEach(([key, weight]) => {
+    if (scores[key] !== undefined && scores[key] !== null) {
+      total += scores[key] * weight;
+      totalWeight += weight;
+    }
+  });
+  return totalWeight > 0 ? total / totalWeight : 0;
+}
+
+// ================================================================
+// HITUNG METRIK IMPORT (department-level maupun per PO)
+// ================================================================
+function computeImportMetrics(data) {
+  const { pos = [], shipments = [], docs = [], pibs = [], alerts = [] } = data;
+
+  // 1. ETA ADHERENCE — shipment tiba ≤ ETA port
+  const withArrival = shipments.filter(s => s.eta_port_date && s.actual_arrival_date);
+  const onTimeArrivals = withArrival.filter(s => {
+    const eta = parseDateSafe(s.eta_port_date);
+    const ata = parseDateSafe(s.actual_arrival_date);
+    if (!eta || !ata) return false;
+    return ata.getTime() <= eta.getTime();
+  });
+  const etaAdherence = withArrival.length === 0
+    ? 100
+    : Math.round(onTimeArrivals.length / withArrival.length * 100);
+
+  // 2. SPPB TIMELINESS — release sebelum free_time_deadline
+  const withSppb = shipments.filter(s => s.sppb_release_date);
+  const onTimeSppb = withSppb.filter(s => {
+    const release = parseDateSafe(s.sppb_release_date);
+    if (!release) return false;
+    if (s.free_time_deadline) {
+      const freeTime = parseDateSafe(s.free_time_deadline);
+      if (freeTime) return release.getTime() <= freeTime.getTime();
+    }
+    // fallback: release ≤ 5 hari setelah ATA
+    if (s.actual_arrival_date) {
+      const ata = parseDateSafe(s.actual_arrival_date);
+      if (ata) return (release.getTime() - ata.getTime()) / 864e5 <= 5;
+    }
+    return true;
+  });
+  const sppbTimeliness = withSppb.length === 0
+    ? 100
+    : Math.round(onTimeSppb.length / withSppb.length * 100);
+
+  // 3. CUSTOMS DOC COMPLETENESS — % VERIFIED (exclude PENDING)
+  const relevantDocs = docs.filter(d => ['SUBMITTED', 'VERIFIED', 'REJECTED'].includes(String(d.doc_status || '').toUpperCase()));
+  const verifiedDocs = relevantDocs.filter(d => String(d.doc_status || '').toUpperCase() === 'VERIFIED');
+  const docCompleteness = relevantDocs.length === 0
+    ? 100
+    : Math.round(verifiedDocs.length / relevantDocs.length * 100);
+
+  // 4. RISK RESOLUTION — % alert resolved
+  const totalAlerts = alerts.length;
+  const resolvedAlerts = alerts.filter(a => a.is_resolved === true).length;
+  const activeAlerts = alerts.filter(a => a.is_resolved !== true).length;
+  const riskResolution = totalAlerts === 0
+    ? 100
+    : Math.round(resolvedAlerts / totalAlerts * 100);
+
+  // 5. DEMURRAGE AVOIDANCE — % PIB tanpa biaya demurrage
+  const zeroDemurragePibs = pibs.filter(p => safeNum(p.demurrage_storage_idr, 0) === 0);
+  const demurrageAvoidance = pibs.length === 0
+    ? 100
+    : Math.round(zeroDemurragePibs.length / pibs.length * 100);
+
+  // Statistik tambahan
+  const totalCustomsCost = pibs.reduce((sum, p) =>
+    sum +
+    safeNum(p.bea_masuk_idr, 0) +
+    safeNum(p.ppn_import_idr, 0) +
+    safeNum(p.pph22_import_idr, 0) +
+    safeNum(p.ppjk_handling_idr, 0) +
+    safeNum(p.demurrage_storage_idr, 0) +
+    safeNum(p.other_customs_cost_idr, 0), 0);
+  const totalDemurrage = pibs.reduce((sum, p) => sum + safeNum(p.demurrage_storage_idr, 0), 0);
+
+  const activeShipments = shipments.filter(s =>
+    !['SPPB_RELEASED', 'DELIVERED'].includes(String(s.operation_stage || '').toUpperCase())
+  ).length;
+
+  return {
+    etaAdherence,
+    sppbTimeliness,
+    docCompleteness,
+    riskResolution,
+    demurrageAvoidance,
+    // counts
+    shipmentsOnTime: onTimeArrivals.length,
+    shipmentsWithArrival: withArrival.length,
+    sppbOnTime: onTimeSppb.length,
+    sppbTotal: withSppb.length,
+    docsVerified: verifiedDocs.length,
+    docsRelevant: relevantDocs.length,
+    alertsResolved: resolvedAlerts,
+    alertsTotal: totalAlerts,
+    activeAlerts,
+    pibsZeroDemurrage: zeroDemurragePibs.length,
+    pibsTotal: pibs.length,
+    // stats
+    totalPOs: pos.length,
+    totalShipments: shipments.length,
+    activeShipments,
+    totalDocs: docs.length,
+    totalCustomsCost,
+    totalDemurrage
+  };
+}
+
+function scoreImportMetrics(m) {
+  return {
+    etaAdherence:       scorePersen(m.etaAdherence),
+    sppbTimeliness:     scorePersen(m.sppbTimeliness),
+    docCompleteness:    scorePersen(m.docCompleteness),
+    riskResolution:     scorePersen(m.riskResolution),
+    demurrageAvoidance: scorePersen(m.demurrageAvoidance)
+  };
+}
+
+// ================================================================
+// REKOMENDASI OTOMATIS
+// ================================================================
+function generateImportRecommendation(m, s) {
+  const issues = [];
+  const strengths = [];
+
+  if (s.etaAdherence < 70 && m.shipmentsWithArrival > 0) {
+    issues.push({
+      k: 'ETA Adherence',
+      msg: `Hanya ${m.etaAdherence}% shipment tiba tepat waktu (${m.shipmentsOnTime}/${m.shipmentsWithArrival}). Koordinasi ulang jadwal dengan vendor & forwarder.`
+    });
+  } else if (s.etaAdherence >= 90 && m.shipmentsWithArrival > 0) {
+    strengths.push('Ketepatan kedatangan shipment (ETA) baik');
+  }
+
+  if (s.sppbTimeliness < 70 && m.sppbTotal > 0) {
+    issues.push({
+      k: 'SPPB Timeliness',
+      msg: `${m.sppbTotal - m.sppbOnTime} shipment keluar setelah free time. Prioritaskan clearance dokumen untuk hindari demurrage.`
+    });
+  } else if (s.sppbTimeliness >= 90 && m.sppbTotal > 0) {
+    strengths.push('Pengeluaran barang (SPPB) cepat & tepat waktu');
+  }
+
+  if (s.docCompleteness < 90 && m.docsRelevant > 0) {
+    issues.push({
+      k: 'Customs Doc Completeness',
+      msg: `${m.docsRelevant - m.docsVerified} dokumen belum VERIFIED. Review checklist dokumen bea cukai.`
+    });
+  } else if (s.docCompleteness >= 95 && m.docsRelevant > 0) {
+    strengths.push('Dokumen bea cukai lengkap & terverifikasi');
+  }
+
+  if (s.riskResolution < 70 && m.alertsTotal > 0) {
+    issues.push({
+      k: 'Risk Resolution',
+      msg: `${m.alertsTotal - m.alertsResolved} alert belum diselesaikan. Eskalasi ke PPJK/vendor terkait.`
+    });
+  } else if (s.riskResolution >= 90 && m.alertsTotal > 0) {
+    strengths.push('Semua alert risiko terselesaikan');
+  }
+
+  if (s.demurrageAvoidance < 70 && m.pibsTotal > 0) {
+    issues.push({
+      k: 'Demurrage Avoidance',
+      msg: `Ada ${m.pibsTotal - m.pibsZeroDemurrage} PIB dengan biaya demurrage. Fokus pada percepatan clearance.`
+    });
+  } else if (s.demurrageAvoidance >= 95 && m.pibsTotal > 0) {
+    strengths.push('Nol biaya demurrage/storage — clearance efisien');
+  }
+
+  return { issues, strengths };
+}
+
+// ================================================================
+// FETCH & BUILD DATA
+// ================================================================
+async function buildReportData(params) {
+  const { start, end, mode, po: poParam } = params;
+
+  // Fetch semua data (Supabase akan return array kosong jika tabel tidak ada)
+  const [posRes, shipsRes, docsRes, pibsRes, alertsRes] = await Promise.all([
+    sb.from(TABLES.intlPo).select('*').order('eta_date', { ascending: true }),
+    sb.from(TABLES.operations).select('*').order('eta_port_date', { ascending: true }),
+    sb.from(TABLES.customsDocs).select('*').order('document_date', { ascending: false }),
+    sb.from(TABLES.pibDuties).select('*').order('pib_date', { ascending: false }),
+    sb.from(TABLES.riskAlerts).select('*').order('created_at', { ascending: false })
+  ]);
+
+  if (posRes.error) throw posRes.error;
+  if (shipsRes.error) throw shipsRes.error;
+  if (docsRes.error) throw docsRes.error;
+  if (pibsRes.error) throw pibsRes.error;
+  if (alertsRes.error) throw alertsRes.error;
+
+  const startMs = parseDateSafe(start)?.getTime();
+  const endMs = parseDateSafe(end) ? new Date(parseDateSafe(end).getTime() + 864e5 - 1).getTime() : null;
+
+  function inPeriod(row, fields) {
+    for (const f of fields) {
+      const d = parseDateSafe(row[f]);
+      if (d) {
+        const t = d.getTime();
+        if ((!startMs || t >= startMs) && (!endMs || t <= endMs)) return true;
+      }
+    }
+    return false;
+  }
+
+  let pos    = (posRes.data    || []).filter(p => inPeriod(p, ['eta_date', 'revised_eta_date', 'etd_date', 'created_at']));
+  let ships  = (shipsRes.data  || []).filter(s => inPeriod(s, ['eta_port_date', 'actual_arrival_date', 'sppb_release_date', 'created_at']));
+  let docs   = (docsRes.data   || []).filter(d => inPeriod(d, ['document_date', 'created_at']));
+  let pibs   = (pibsRes.data   || []).filter(p => inPeriod(p, ['pib_date']));
+  let alerts = (alertsRes.data || []).filter(a => inPeriod(a, ['due_date', 'created_at']));
+
+  // Jika single mode → fokus ke satu PO
+  if (mode === 'single') {
+    if (!poParam) throw new Error('Parameter "po" wajib diisi untuk mode single.');
+    const targetKey = normalizeKey(poParam);
+    const matchedPO = pos.find(p => normalizeKey(p.po_number) === targetKey);
+    if (!matchedPO) throw new Error(`PO "${poParam}" tidak ditemukan pada periode ini.`);
+
+    const matchPO = (row) => normalizeKey(row.po_number) === targetKey;
+    pos    = [matchedPO];
+    ships  = ships.filter(matchPO);
+    docs   = docs.filter(matchPO);
+    pibs   = pibs.filter(matchPO);
+    alerts = alerts.filter(a => normalizeKey(a.reference_code) === targetKey);
+  }
+
+  // Metrik department-wide (atau single-PO)
+  const metrics = computeImportMetrics({ pos, shipments: ships, docs, pibs, alerts });
+  const scores  = scoreImportMetrics(metrics);
+  const totalScore = computeWeightedScore(scores);
+  const grade = gradeFromScore(totalScore);
+
+  // Breakdown per PO (untuk team mode)
+  const poBreakdown = pos.map(po => {
+    const key = normalizeKey(po.po_number);
+    const poShips  = ships.filter(s => normalizeKey(s.po_number) === key);
+    const poDocs   = docs.filter(d => normalizeKey(d.po_number) === key);
+    const poPibs   = pibs.filter(p => normalizeKey(p.po_number) === key);
+    const poAlerts = alerts.filter(a => normalizeKey(a.reference_code) === key);
+
+    const poMetrics = computeImportMetrics({
+      pos: [po], shipments: poShips, docs: poDocs, pibs: poPibs, alerts: poAlerts
+    });
+
+    const hasData = poShips.length > 0 || poDocs.length > 0 || poPibs.length > 0;
+    let poScore = null;
+    let poGrade = null;
+    if (hasData) {
+      const poScores = scoreImportMetrics(poMetrics);
+      poScore = computeWeightedScore(poScores);
+      poGrade = gradeFromScore(poScore);
+    }
+    return { po, metrics: poMetrics, score: poScore, grade: poGrade, hasData };
+  });
+
+  poBreakdown.sort((a, b) => {
+    if (a.score === null && b.score === null) return 0;
+    if (a.score === null) return 1;
+    if (b.score === null) return -1;
+    return b.score - a.score;
+  });
+
+  return {
+    mode, po: poParam, period: { start, end },
+    pos, ships, docs, pibs, alerts,
+    metrics, scores, totalScore, grade,
+    poBreakdown
+  };
+}
+
+// ================================================================
+// RENDER — TEAM MODE (Departemen Import & Customs)
+// ================================================================
+function renderTeamReport(data) {
+  const {
+    metrics: m, scores: s, totalScore, grade,
+    poBreakdown, period, pos, ships, docs, pibs, alerts
+  } = data;
+
+  const totalPOs = pos.length;
+  const activeAlertsCount = alerts.filter(a => !a.is_resolved).length;
+  const activeShipments = m.activeShipments;
+  const totalCost = m.totalCustomsCost;
+
+  const best = poBreakdown.find(r => r.hasData && r.score !== null) || null;
+
+  // KPI items (5 kartu)
+  const kpiItems = [
+    {
+      key: 'etaAdherence',
+      label: '⏱️ ETA Adherence',
+      value: `${m.etaAdherence}%`,
+      sub: `${m.shipmentsOnTime}/${m.shipmentsWithArrival} shipment tepat waktu`,
+      target: 'Target ≥ 90% · Bobot 25%'
+    },
+    {
+      key: 'sppbTimeliness',
+      label: '📦 SPPB Timeliness',
+      value: `${m.sppbTimeliness}%`,
+      sub: `${m.sppbOnTime}/${m.sppbTotal} SPPB sebelum free time`,
+      target: 'Target ≥ 90% · Bobot 20%'
+    },
+    {
+      key: 'docCompleteness',
+      label: '📋 Customs Doc Completeness',
+      value: `${m.docCompleteness}%`,
+      sub: `${m.docsVerified}/${m.docsRelevant} dokumen VERIFIED`,
+      target: 'Target 100% · Bobot 20%'
+    },
+    {
+      key: 'riskResolution',
+      label: '⚠️ Risk Resolution',
+      value: `${m.riskResolution}%`,
+      sub: `${m.alertsResolved}/${m.alertsTotal} alert resolved`,
+      target: 'Target ≥ 90% · Bobot 15%'
+    },
+    {
+      key: 'demurrageAvoidance',
+      label: '🛡️ Demurrage Avoidance',
+      value: `${m.demurrageAvoidance}%`,
+      sub: `${m.pibsZeroDemurrage}/${m.pibsTotal} PIB tanpa demurrage`,
+      target: 'Target 100% · Bobot 20%'
+    }
+  ];
+
+  let kpiHtml = '';
+  kpiItems.forEach(item => {
+    const score = s[item.key];
+    const cls = score >= 85 ? 'good' : score >= 70 ? 'warn' : 'bad';
+    kpiHtml += `
+      <div class="kpi-item">
+        <div class="kpi-item-header">
+          <div>
+            <div class="kpi-item-label">${item.label}</div>
+            <div class="kpi-item-value">${item.value}</div>
+            <div style="font-size:0.65rem;color:#94A3B8;margin-top:4px;">${item.sub}</div>
+            <div style="font-size:0.6rem;color:#64748B;margin-top:2px;font-style:italic;">${item.target}</div>
+          </div>
+          <div class="kpi-item-score ${cls}">${score}/100</div>
+        </div>
+        <div class="kpi-bar">
+          <div class="kpi-bar-fill ${cls}" style="width:${score}%;"></div>
+        </div>
+      </div>
+    `;
+  });
+
+  // Detail per PO
+  let detailRows = '';
+  if (poBreakdown.length === 0) {
+    detailRows = `<tr><td colspan="9" style="text-align:center;color:#94A3B8;padding:20px;">Tidak ada PO pada periode ini</td></tr>`;
+  } else {
+    poBreakdown.forEach((row, idx) => {
+      const { po, metrics: pm, score: pscore, grade: pgrade, hasData } = row;
+      const rank = idx + 1;
+      const medalIcon = rank === 1 ? '<i class="fas fa-trophy medal-1"></i>'
+                       : rank === 2 ? '<i class="fas fa-medal medal-2"></i>'
+                       : rank === 3 ? '<i class="fas fa-award medal-3"></i>'
+                       : `#${rank}`;
+      const etaDisplay = formatShortDate(po.revised_eta_date || po.eta_date);
+      const costDisplay = `IDR ${formatNumber(pm.totalCustomsCost, 0)}`;
+      const statusLabel = po.po_status || 'OPEN';
+
+      detailRows += `
+        <tr>
+          <td style="text-align:center;font-weight:700;">${medalIcon}</td>
+          <td><strong>${escapeHtml(po.po_number)}</strong></td>
+          <td>
+            <strong>${escapeHtml(po.vendor_name || '-')}</strong><br>
+            <small class="text-muted">${escapeHtml(po.country || '-')}</small>
+          </td>
+          <td style="text-align:center;"><span class="badge-status">${escapeHtml(statusLabel)}</span></td>
+          <td style="text-align:center;">${etaDisplay}</td>
+          <td style="text-align:center;">${pm.shipmentsWithArrival}</td>
+          <td style="text-align:center;">${costDisplay}</td>
+          <td style="text-align:center;">${pm.activeAlerts}</td>
+          <td style="text-align:center;">
+            ${hasData && pscore !== null
+              ? `<span class="score-badge score-${pgrade.grade}">${pscore.toFixed(1)}</span>`
+              : `<span style="color:#94A3B8;font-size:0.7rem;">N/A</span>`}
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  // Rekomendasi
+  const rec = generateImportRecommendation(m, s);
+  let rekomendasiHtml = '';
+
+  if (rec.issues.length === 0 && rec.strengths.length > 0) {
+    rekomendasiHtml = `
+      <div class="recommendation-box good">
+        <div class="recommendation-title"><i class="fas fa-star"></i> Performa Departemen Excellent</div>
+        <div class="recommendation-text">
+          Semua KPI departemen Import & Customs berada di zona baik. Pertahankan konsistensi.
+          <ul class="recommendation-list">
+            ${rec.strengths.map(x => `<li>${escapeHtml(x)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+  } else if (rec.issues.length > 0) {
+    rekomendasiHtml = `
+      <div class="recommendation-box ${rec.issues.length >= 3 ? 'danger' : ''}">
+        <div class="recommendation-title"><i class="fas fa-lightbulb"></i> Area yang Perlu Ditingkatkan</div>
+        <div class="recommendation-text">
+          Fokus perbaikan pada KPI berikut:
+          <ul class="recommendation-list">
+            ${rec.issues.map(i => `<li><strong>${escapeHtml(i.k)}:</strong> ${escapeHtml(i.msg)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+    if (rec.strengths.length > 0) {
+      rekomendasiHtml += `
+        <div class="recommendation-box good" style="margin-top:12px;">
+          <div class="recommendation-title"><i class="fas fa-check-circle"></i> Kekuatan yang Perlu Dipertahankan</div>
+          <div class="recommendation-text">
+            <ul class="recommendation-list">
+              ${rec.strengths.map(x => `<li>${escapeHtml(x)}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+  } else {
+    rekomendasiHtml = `
+      <div class="recommendation-box">
+        <div class="recommendation-title"><i class="fas fa-info-circle"></i> Data Belum Cukup</div>
+        <div class="recommendation-text">
+          Belum ada cukup data import pada periode ini untuk analisis lebih lanjut.
+        </div>
+      </div>
+    `;
+  }
+
+  // Render
+  document.getElementById('reportPage').innerHTML = `
+    <div class="report-header">
+      <div class="brand-logo">
+        <img src="logo-nab.png" alt="NAB Logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-name">NAB Import &amp; Customs</div>
+          <div class="brand-tag">import · customs clearance · logistics</div>
+        </div>
+      </div>
+      <div class="report-title-block">
+        <div class="report-title">LAPORAN KPI IMPORT</div>
+        <div class="report-period">
+          Periode: ${formatDateID(period.start)} — ${formatDateID(period.end)}
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item"><strong>Mode:</strong> Ringkasan Departemen</div>
+      <div class="meta-item"><strong>Total PO:</strong> ${totalPOs}</div>
+      <div class="meta-item"><strong>Shipment Aktif:</strong> ${activeShipments}</div>
+      <div class="meta-item"><strong>Total Biaya Pabean:</strong> IDR ${formatNumber(totalCost, 0)}</div>
+      <div class="meta-item"><strong>Dicetak:</strong> ${new Date().toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+
+    <div class="content">
+      <!-- RINGKASAN -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-pie"></i> Ringkasan Departemen Import &amp; Customs
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card info">
+            <div class="label">Total PO Internasional</div>
+            <div class="value">${totalPOs}</div>
+            <div class="sub">Periode ini</div>
+          </div>
+          <div class="summary-card ${activeShipments > 0 ? 'warn' : 'good'}">
+            <div class="label">Shipment Aktif</div>
+            <div class="value" style="color:${activeShipments > 0 ? '#D97706' : '#16A34A'};">${activeShipments}</div>
+            <div class="sub">Belum SPPB release</div>
+          </div>
+          <div class="summary-card info">
+            <div class="label">Total Biaya Pabean</div>
+            <div class="value" style="font-size:1.05rem;color:#1E40AF;">IDR ${formatNumber(totalCost, 0)}</div>
+            <div class="sub">Bea · PPN · PPh · PPJK · Demurrage</div>
+          </div>
+          <div class="summary-card ${activeAlertsCount > 0 ? 'danger' : 'good'}">
+            <div class="label">Alert Aktif</div>
+            <div class="value" style="color:${activeAlertsCount > 0 ? '#DC2626' : '#16A34A'};">${activeAlertsCount}</div>
+            <div class="sub">Belum resolved</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HIGHLIGHT PO -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-trophy"></i> ${best ? 'PO dengan Performa Terbaik' : 'Highlight'}
+        </div>
+        ${best ? `
+          <div class="recommendation-box good">
+            <div class="recommendation-title">
+              <i class="fas fa-crown"></i> ${escapeHtml(best.po.po_number)} — Grade ${best.grade.grade} (${best.grade.label})
+            </div>
+            <div class="recommendation-text">
+              PO <strong>${escapeHtml(best.po.po_number)}</strong> dari vendor
+              <strong>${escapeHtml(best.po.vendor_name || '-')}</strong> memperoleh skor tertinggi
+              <strong>${best.score.toFixed(1)}/100</strong> pada periode ini
+              dengan <strong>${best.metrics.shipmentsWithArrival} shipment tiba</strong>
+              dan <strong>${best.metrics.docsVerified} dokumen terverifikasi</strong>.
+            </div>
+          </div>
+        ` : `
+          <div class="recommendation-box">
+            <div class="recommendation-title">
+              <i class="fas fa-info-circle"></i> Data Belum Cukup
+            </div>
+            <div class="recommendation-text">
+              Belum ada PO dengan data operasional yang cukup untuk dinilai pada periode ini.
+            </div>
+          </div>
+        `}
+      </div>
+
+      <!-- KPI DEPARTEMEN -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-bar"></i> KPI Departemen (Skor: ${totalScore.toFixed(1)} · Grade ${grade.grade})
+        </div>
+        <div class="kpi-grid-report">
+          ${kpiHtml}
+        </div>
+      </div>
+
+      <!-- DETAIL PER PO -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-ranking-star"></i> Detail per PO Internasional
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="center">Rank</th>
+              <th>No. PO</th>
+              <th>Vendor</th>
+              <th class="center">Status</th>
+              <th class="center">ETA</th>
+              <th class="center">Arrived</th>
+              <th class="center">Biaya Pabean</th>
+              <th class="center">Alert</th>
+              <th class="center">Skor</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${detailRows}
+          </tbody>
+        </table>
+        <div style="font-size:0.7rem;color:#64748B;padding:10px 4px;margin-top:6px;">
+          <i class="fas fa-info-circle"></i>
+          Skor per-PO dihitung dari KPI yang tersedia. PO dengan data terbatas (hanya shipment, tanpa dokumen/PIB) bisa menunjukkan skor lebih tinggi karena KPI kosong dinilai 100.
+        </div>
+      </div>
+
+      <!-- REKOMENDASI -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-clipboard-check"></i> Analisis &amp; Rekomendasi
+        </div>
+        ${rekomendasiHtml}
+      </div>
+
+      <!-- KETERANGAN BOBOT -->
+      <div style="font-size:0.7rem;color:#64748B;padding:12px;background:#F8FAFC;border-radius:8px;margin-top:12px;">
+        <i class="fas fa-info-circle"></i>
+        <strong>Bobot skor departemen Import &amp; Customs:</strong>
+        ETA Adherence 25% · SPPB Timeliness 20% · Customs Doc Completeness 20% · Risk Resolution 15% · Demurrage Avoidance 20%.
+      </div>
+    </div>
+
+    <div class="report-footer">
+      <div>Dicetak otomatis oleh NAB ERP KPI System</div>
+      <div>Dokumen ini bersifat internal</div>
+    </div>
+  `;
+}
+
+// ================================================================
+// RENDER — SINGLE MODE (Detail per PO)
+// ================================================================
+function renderSingleReport(data) {
+  const {
+    metrics: m, scores: s, totalScore, grade,
+    period, pos, ships, docs, pibs, alerts
+  } = data;
+
+  const po = pos[0];
+  if (!po) throw new Error('Data PO tidak ditemukan.');
+
+  const rec = generateImportRecommendation(m, s);
+
+  // KPI items
+  const kpiItems = [
+    {
+      key: 'etaAdherence',
+      label: '⏱️ ETA Adherence',
+      value: `${m.etaAdherence}%`,
+      sub: `${m.shipmentsOnTime}/${m.shipmentsWithArrival} shipment tepat waktu`,
+      target: 'Target ≥ 90% · Bobot 25%'
+    },
+    {
+      key: 'sppbTimeliness',
+      label: '📦 SPPB Timeliness',
+      value: `${m.sppbTimeliness}%`,
+      sub: `${m.sppbOnTime}/${m.sppbTotal} SPPB sebelum free time`,
+      target: 'Target ≥ 90% · Bobot 20%'
+    },
+    {
+      key: 'docCompleteness',
+      label: '📋 Customs Doc Completeness',
+      value: `${m.docCompleteness}%`,
+      sub: `${m.docsVerified}/${m.docsRelevant} dokumen VERIFIED`,
+      target: 'Target 100% · Bobot 20%'
+    },
+    {
+      key: 'riskResolution',
+      label: '⚠️ Risk Resolution',
+      value: `${m.riskResolution}%`,
+      sub: `${m.alertsResolved}/${m.alertsTotal} alert resolved`,
+      target: 'Target ≥ 90% · Bobot 15%'
+    },
+    {
+      key: 'demurrageAvoidance',
+      label: '🛡️ Demurrage Avoidance',
+      value: `${m.demurrageAvoidance}%`,
+      sub: `${m.pibsZeroDemurrage}/${m.pibsTotal} PIB tanpa demurrage`,
+      target: 'Target 100% · Bobot 20%'
+    }
+  ];
+
+  let kpiHtml = '';
+  kpiItems.forEach(item => {
+    const score = s[item.key];
+    const cls = score >= 85 ? 'good' : score >= 70 ? 'warn' : 'bad';
+    kpiHtml += `
+      <div class="kpi-item">
+        <div class="kpi-item-header">
+          <div>
+            <div class="kpi-item-label">${item.label}</div>
+            <div class="kpi-item-value">${item.value}</div>
+            <div style="font-size:0.65rem;color:#94A3B8;margin-top:4px;">${item.sub}</div>
+            <div style="font-size:0.6rem;color:#64748B;margin-top:2px;font-style:italic;">${item.target}</div>
+          </div>
+          <div class="kpi-item-score ${cls}">${score}/100</div>
+        </div>
+        <div class="kpi-bar">
+          <div class="kpi-bar-fill ${cls}" style="width:${score}%;"></div>
+        </div>
+      </div>
+    `;
+  });
+
+  // Rekomendasi
+  let rekomendasiHtml = '';
+  if (rec.issues.length === 0 && rec.strengths.length > 0) {
+    rekomendasiHtml = `
+      <div class="recommendation-box good">
+        <div class="recommendation-title"><i class="fas fa-star"></i> Performa Excellent</div>
+        <div class="recommendation-text">
+          Semua KPI pada PO ini berada di zona baik.
+          <ul class="recommendation-list">
+            ${rec.strengths.map(x => `<li>${escapeHtml(x)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+  } else if (rec.issues.length > 0) {
+    rekomendasiHtml = `
+      <div class="recommendation-box ${rec.issues.length >= 3 ? 'danger' : ''}">
+        <div class="recommendation-title"><i class="fas fa-lightbulb"></i> Area yang Perlu Ditingkatkan</div>
+        <div class="recommendation-text">
+          <ul class="recommendation-list">
+            ${rec.issues.map(i => `<li><strong>${escapeHtml(i.k)}:</strong> ${escapeHtml(i.msg)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+    if (rec.strengths.length > 0) {
+      rekomendasiHtml += `
+        <div class="recommendation-box good" style="margin-top:12px;">
+          <div class="recommendation-title"><i class="fas fa-check-circle"></i> Kekuatan</div>
+          <div class="recommendation-text">
+            <ul class="recommendation-list">
+              ${rec.strengths.map(x => `<li>${escapeHtml(x)}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+  } else {
+    rekomendasiHtml = `
+      <div class="recommendation-box">
+        <div class="recommendation-title"><i class="fas fa-info-circle"></i> Data Belum Cukup</div>
+        <div class="recommendation-text">Belum ada cukup data untuk PO ini pada periode yang dipilih.</div>
+      </div>
+    `;
+  }
+
+  // Tabel Shipment
+  let shipRows = '';
+  if (ships.length === 0) {
+    shipRows = `<tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:16px;">Belum ada shipment</td></tr>`;
+  } else {
+    ships.forEach(sh => {
+      shipRows += `
+        <tr>
+          <td><strong>${escapeHtml(sh.shipment_code || '-')}</strong></td>
+          <td>${escapeHtml(sh.bl_awb_number || '-')}</td>
+          <td style="text-align:center;">${formatShortDate(sh.eta_port_date)}</td>
+          <td style="text-align:center;">${formatShortDate(sh.actual_arrival_date)}</td>
+          <td style="text-align:center;"><span class="badge-status">${escapeHtml(sh.operation_stage || '-')}</span></td>
+          <td style="text-align:center;">${formatShortDate(sh.sppb_release_date)}</td>
+        </tr>
+      `;
+    });
+  }
+
+  // Tabel Docs
+  let docRows = '';
+  if (docs.length === 0) {
+    docRows = `<tr><td colspan="4" style="text-align:center;color:#94A3B8;padding:16px;">Belum ada dokumen</td></tr>`;
+  } else {
+    docs.forEach(d => {
+      docRows += `
+        <tr>
+          <td><strong>${escapeHtml(d.document_type || '-')}</strong></td>
+          <td>${escapeHtml(d.document_number || '-')}</td>
+          <td style="text-align:center;">${formatShortDate(d.document_date)}</td>
+          <td style="text-align:center;"><span class="badge-status">${escapeHtml(d.doc_status || '-')}</span></td>
+        </tr>
+      `;
+    });
+  }
+
+  // Tabel PIB
+  let pibRows = '';
+  if (pibs.length === 0) {
+    pibRows = `<tr><td colspan="5" style="text-align:center;color:#94A3B8;padding:16px;">Belum ada pencatatan PIB</td></tr>`;
+  } else {
+    pibs.forEach(p => {
+      const demurrage = safeNum(p.demurrage_storage_idr, 0);
+      pibRows += `
+        <tr>
+          <td><strong>${escapeHtml(p.pib_number || '-')}</strong></td>
+          <td style="text-align:center;">${formatShortDate(p.pib_date)}</td>
+          <td style="text-align:center;">IDR ${formatNumber(p.cif_idr_amount, 0)}</td>
+          <td style="text-align:center;color:${demurrage > 0 ? '#DC2626' : '#16A34A'};">IDR ${formatNumber(demurrage, 0)}</td>
+          <td style="text-align:center;"><span class="badge-status">${escapeHtml(p.payment_status || '-')}</span></td>
+        </tr>
+      `;
+    });
+  }
+
+  document.getElementById('reportPage').innerHTML = `
+    <div class="report-header">
+      <div class="brand-logo">
+        <img src="logo-nab.png" alt="NAB Logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-name">NAB Import &amp; Customs</div>
+          <div class="brand-tag">import · customs clearance · logistics</div>
+        </div>
+      </div>
+      <div class="report-title-block">
+        <div class="report-title">RAPOR KPI PO INTERNASIONAL</div>
+        <div class="report-period">
+          Periode: ${formatDateID(period.start)} — ${formatDateID(period.end)}
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item"><strong>No. PO:</strong> ${escapeHtml(po.po_number)}</div>
+      <div class="meta-item"><strong>Vendor:</strong> ${escapeHtml(po.vendor_name || '-')}</div>
+      <div class="meta-item"><strong>Status:</strong> ${escapeHtml(po.po_status || '-')}</div>
+      <div class="meta-item"><strong>Grade:</strong> ${grade.grade} (${grade.label})</div>
+      <div class="meta-item"><strong>Dicetak:</strong> ${new Date().toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+
+    <div class="content">
+      <!-- PROFILE PO -->
+      <div class="tech-profile">
+        <div class="tech-avatar-lg">${escapeHtml((po.vendor_name || 'PO').charAt(0).toUpperCase())}</div>
+        <div class="tech-info">
+          <div class="tech-name-lg">${escapeHtml(po.po_number)}</div>
+          <div class="tech-meta">
+            ${escapeHtml(po.vendor_name || '-')} · ${escapeHtml(po.country || '-')}<br>
+            ${m.shipmentsWithArrival} shipment · ${m.docsVerified} dokumen verified · Grade ${grade.grade}
+          </div>
+        </div>
+        <div class="tech-score-lg">
+          <div class="tech-score-value" style="color:${grade.color};">${totalScore.toFixed(1)}</div>
+          <div class="tech-score-label">Total Score</div>
+        </div>
+      </div>
+
+      <!-- RINGKASAN OPERASIONAL -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-pie"></i> Ringkasan Operasional
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card info">
+            <div class="label">Total Shipment</div>
+            <div class="value">${ships.length}</div>
+            <div class="sub">${m.activeShipments} masih aktif</div>
+          </div>
+          <div class="summary-card good">
+            <div class="label">Dokumen Verified</div>
+            <div class="value" style="color:#16A34A;">${m.docsVerified}</div>
+            <div class="sub">dari ${docs.length} dokumen</div>
+          </div>
+          <div class="summary-card warn">
+            <div class="label">Alert Aktif</div>
+            <div class="value" style="color:#D97706;">${m.activeAlerts}</div>
+            <div class="sub">dari ${alerts.length} total</div>
+          </div>
+          <div class="summary-card ${m.totalDemurrage > 0 ? 'danger' : 'good'}">
+            <div class="label">Total Demurrage</div>
+            <div class="value" style="font-size:1.05rem;color:${m.totalDemurrage > 0 ? '#DC2626' : '#16A34A'};">IDR ${formatNumber(m.totalDemurrage, 0)}</div>
+            <div class="sub">Biaya pabean: IDR ${formatNumber(m.totalCustomsCost, 0)}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI DETAIL -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-bar"></i> Detail KPI PO
+        </div>
+        <div class="kpi-grid-report">
+          ${kpiHtml}
+        </div>
+      </div>
+
+      <!-- TABEL SHIPMENT -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-ship"></i> Shipment Terkait
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kode Shipment</th>
+              <th>B/L / AWB</th>
+              <th class="center">ETA Port</th>
+              <th class="center">ATA</th>
+              <th class="center">Tahapan</th>
+              <th class="center">SPPB</th>
+            </tr>
+          </thead>
+          <tbody>${shipRows}</tbody>
+        </table>
+      </div>
+
+      <!-- TABEL DOKUMEN -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-file-contract"></i> Dokumen Bea Cukai
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Jenis</th>
+              <th>No. Dokumen</th>
+              <th class="center">Tanggal</th>
+              <th class="center">Status</th>
+            </tr>
+          </thead>
+          <tbody>${docRows}</tbody>
+        </table>
+      </div>
+
+      <!-- TABEL PIB -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-calculator"></i> PIB &amp; Biaya Pabean
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>No. PIB</th>
+              <th class="center">Tanggal</th>
+              <th class="center">Nilai CIF (IDR)</th>
+              <th class="center">Demurrage</th>
+              <th class="center">Status Bayar</th>
+            </tr>
+          </thead>
+          <tbody>${pibRows}</tbody>
+        </table>
+      </div>
+
+      <!-- REKOMENDASI -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-clipboard-check"></i> Analisis &amp; Rekomendasi
+        </div>
+        ${rekomendasiHtml}
+      </div>
+
+      <!-- KETERANGAN BOBOT -->
+      <div style="font-size:0.7rem;color:#64748B;padding:12px;background:#F8FAFC;border-radius:8px;margin-top:12px;">
+        <i class="fas fa-info-circle"></i>
+        <strong>Bobot skor:</strong> ETA Adherence 25% · SPPB Timeliness 20% · Customs Doc Completeness 20% · Risk Resolution 15% · Demurrage Avoidance 20%.
+      </div>
+    </div>
+
+    <div class="report-footer">
+      <div>Dicetak otomatis oleh NAB ERP KPI System</div>
+      <div>Dokumen ini bersifat internal</div>
+    </div>
+  `;
+}
+
+// ================================================================
+// PRINT
+// ================================================================
+function printReport() {
+  const params = getURLParams();
+  const title = params.mode === 'single'
+    ? `Rapor_KPI_Import_${params.po}_${params.start}_${params.end}`
+    : `Rapor_KPI_Departemen_Import_${params.start}_${params.end}`;
+  document.title = title.replace(/[^a-zA-Z0-9_-]/g, '_');
+  setTimeout(() => window.print(), 100);
+}
+
+// ================================================================
+// INIT
+// ================================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  const params = getURLParams();
+
+  if (!params.start || !params.end) {
+    document.getElementById('reportPage').innerHTML = `
+      <div class="error-box">
+        <i class="fas fa-exclamation-triangle"></i>
+        Parameter periode tidak ditemukan. Buka halaman ini dari tombol <strong>Cetak Rapor KPI</strong> di Portal Import &amp; Customs.<br><br>
+        <code style="font-size:0.8rem;">?mode=team&amp;start=YYYY-MM-DD&amp;end=YYYY-MM-DD</code><br>
+        <code style="font-size:0.8rem;">?mode=single&amp;po=PO/FN-LN/2611/001&amp;start=YYYY-MM-DD&amp;end=YYYY-MM-DD</code>
+      </div>`;
+    document.getElementById('loadingOverlay').style.display = 'none';
+    return;
+  }
+
+  try {
+    const data = await buildReportData(params);
+    reportData = data;
+
+    if (params.mode === 'single') {
+      renderSingleReport(data);
+      document.title = `Rapor KPI Import — ${params.po}`;
+    } else {
+      renderTeamReport(data);
+      document.title = `Rapor KPI Departemen Import — ${params.start} s/d ${params.end}`;
+    }
+
+    document.getElementById('loadingOverlay').style.display = 'none';
+  } catch (err) {
+    console.error('[KPIReportImport] Error:', err);
+    document.getElementById('reportPage').innerHTML = `
+      <div class="error-box">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>Error:</strong> ${escapeHtml(err.message || String(err))}
+      </div>`;
+    document.getElementById('loadingOverlay').style.display = 'none';
+  }
+});
+</script>
+
+</body>
+</html>

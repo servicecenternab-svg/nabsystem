@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Service Report</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #eef2f8;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            line-height: 1.45;
+            min-height: 100vh;
+        }
+        .report-card {
+            width: 210mm; min-height: 297mm; max-width: 1180px;
+            background: #ffffff; border-radius: 18px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08); overflow: hidden;
+        }
+        .report-header {
+            background: linear-gradient(135deg, #1A2A3F 0%, #0F1A28 100%);
+            padding: 28px 32px 24px 32px; color: #ffffff;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color-adjust: exact !important;
+            border-bottom: 4px solid #1A2A3F;
+        }
+        .header-flex {
+            display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+            border-bottom: 1px solid rgba(255,255,255,0.25);
+            padding-bottom: 20px; margin-bottom: 20px;
+        }
+        .logo-area {
+            flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+            background: #ffffff; border-radius: 20px; padding: 8px;
+            width: 72px; height: 72px;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .logo-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; }
+        .title-section { flex: 1; }
+        .main-title h1 {
+            font-size: 28px; font-weight: 700; letter-spacing: -0.3px;
+            margin-bottom: 6px; color: #ffffff;
+        }
+        .main-title p { font-size: 14px; opacity: 0.85; font-weight: 400; color: #ffffff; }
+        .ref-numbers {
+            text-align: right; background: rgba(255,255,255,0.12);
+            padding: 10px 18px; border-radius: 60px;
+            border: 1px solid rgba(255,255,255,0.2);
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .ref-numbers div { font-size: 13px; font-weight: 500; color: #ffffff; }
+        .ref-numbers .label-light { opacity: 0.75; font-weight: 400; }
+        .ref-numbers .value-dark { font-weight: 700; letter-spacing: 0.2px; }
+        .header-footnote {
+            font-size: 12px; opacity: 0.8; display: flex; gap: 20px;
+            flex-wrap: wrap; color: #ffffff;
+        }
+        .info-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr);
+            gap: 24px 32px; padding: 28px 32px 20px 32px; background: #fff;
+        }
+        .info-block {
+            background: #F9FAFE; border-radius: 20px;
+            padding: 16px 20px; border: 1px solid #EDF2F7;
+        }
+        .info-block h3 {
+            font-size: 15px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.5px; color: #3B6CB7; margin-bottom: 14px;
+            border-left: 4px solid #3B6CB7; padding-left: 12px;
+        }
+        .info-row {
+            display: flex; margin-bottom: 12px; font-size: 14px;
+            align-items: baseline; flex-wrap: wrap;
+        }
+        .info-label {
+            width: 95px; font-weight: 600; color: #2D3E50; flex-shrink: 0;
+        }
+        .info-value {
+            color: #1A2C3E; font-weight: 500; background: white;
+            padding: 4px 10px; border-radius: 12px; flex: 1;
+            word-break: break-word;
+        }
+        .full-width-block {
+            background: #F9FAFE; border-radius: 20px;
+            padding: 16px 24px; margin: 0 32px 24px 32px;
+            border: 1px solid #EDF2F7;
+        }
+        .full-width-block h3 {
+            font-size: 15px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.5px; color: #3B6CB7; margin-bottom: 12px;
+            border-left: 4px solid #3B6CB7; padding-left: 12px;
+        }
+        .problem-text {
+            background: #ffffff; padding: 12px 16px; border-radius: 16px;
+            font-size: 14px; line-height: 1.5; color: #1f2e3f;
+            border: 1px solid #E9EDF2; white-space: pre-wrap;
+        }
+        .repair-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+        }
+        .repair-item {
+            background: #ffffff; border-radius: 16px;
+            padding: 12px 16px; border: 1px solid #E9EDF2;
+        }
+        .repair-item .repair-label {
+            font-size: 12px; font-weight: 600; text-transform: uppercase;
+            color: #5A6E85; letter-spacing: 0.4px; margin-bottom: 6px;
+        }
+        .repair-item .repair-value {
+            font-weight: 600; font-size: 14px; color: #0F2B3D;
+            word-break: break-word;
+        }
+        /* ✅ NEW: Pause item full-width special */
+        .repair-item.pause-item {
+            background: #FFF8E7;
+            border: 1px solid #FCD34D;
+        }
+        .repair-item.pause-item .repair-label {
+            color: #92400E;
+        }
+        .repair-item.pause-item .repair-value {
+            color: #78350F;
+        }
+        .badge-status {
+            display: inline-block; background: #EFF6FF; color: #1E4A7A;
+            font-weight: 600; padding: 4px 12px; border-radius: 30px; font-size: 12px;
+        }
+        .badge-pass { background:#E6F7EC; color:#1F6E43; }
+        .badge-fail { background:#FEE2E2; color:#991B1B; }
+        .badge-pending { background:#FEF3C7; color:#92400E; }
+        .badge-pause { background:#FEF3C7; color:#92400E; }
+        .parts-section { margin: 16px 32px 28px 32px; }
+        .parts-title {
+            display: flex; align-items: baseline; justify-content: space-between;
+            margin-bottom: 16px; flex-wrap: wrap;
+        }
+        .parts-title h3 {
+            font-size: 18px; font-weight: 700; color: #1A2A3F; letter-spacing: -0.2px;
+        }
+        .modern-table {
+            width: 100%; border-collapse: collapse; font-size: 13.5px;
+            border-radius: 20px; overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+        .modern-table th {
+            background: #F1F5F9; color: #1E2F44; font-weight: 600;
+            padding: 14px 12px; text-align: left;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .modern-table td {
+            padding: 14px 12px; border-bottom: 1px solid #ECF3F9;
+            background-color: #ffffff; color: #1f2f3e;
+        }
+        .modern-table tr:last-child td { border-bottom: none; }
+        .footer-note {
+            background: #F8FAFE; padding: 18px 32px;
+            border-top: 1px solid #E9EDF2;
+            display: flex; flex-direction: column; gap: 4px; color: #5B6E8A;
+        }
+        .test-note {
+            font-style: italic; font-weight: 700; font-size: 13px; color: #1A2A3F;
+        }
+        .footer-line { font-size: 12px; line-height: 1.5; }
+        .bottom-action-bar {
+            width: 100%; display: flex; justify-content: flex-end;
+            gap: 12px; padding: 20px 32px 28px 32px;
+            border-top: 1px solid #E9EDF2; flex-wrap: wrap; background: #ffffff;
+        }
+        .action-btn {
+            border: none; padding: 10px 18px; border-radius: 12px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-print { background: #e34709; color: white; }
+        .btn-print:hover { background: #c93a05; }
+        .btn-wa { background: #16A34A; color: white; }
+        .btn-wa:hover { background: #15803d; }
+        .btn-email { background: #2563EB; color: white; }
+        .btn-email:hover { background: #1d4ed8; }
+        #loadingOverlay {
+            position: fixed; inset: 0; background: rgba(255,255,255,0.92);
+            z-index: 9999; display: flex; align-items: center; justify-content: center;
+            flex-direction: column; gap: 14px;
+            font-family: 'Inter', sans-serif; color: #3B6CB7; font-weight: 600;
+        }
+        #loadingOverlay .spinner {
+            width: 44px; height: 44px;
+            border: 4px solid #E5E7EB; border-top-color: #3B6CB7;
+            border-radius: 50%; animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .error-box {
+            background: #FEE2E2; color: #991B1B; padding: 14px 20px;
+            border-radius: 14px; margin: 20px 32px; font-size: 13px;
+            font-weight: 600; border-left: 4px solid #DC2626;
+        }
+        .debug-info {
+            display: none;
+            background: #FEF3C7; color: #92400E;
+            padding: 10px 20px; margin: 0 32px 20px 32px;
+            border-radius: 12px; font-size: 12px;
+            font-family: 'Courier New', monospace;
+            border-left: 4px solid #F59E0B;
+        }
+        .debug-info.show { display: block; }
+        @page { size: A4 portrait; margin: 8mm; }
+        @media print {
+            html, body {
+                width: 210mm; height: 297mm;
+                margin: 0 !important; padding: 0 !important;
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+            body { display: block; }
+            .report-card {
+                width: 194mm !important; min-height: auto !important;
+                margin: 0 auto !important; border-radius: 0 !important;
+                box-shadow: none !important; overflow: visible !important;
+            }
+            .bottom-action-bar { display: none !important; }
+            #loadingOverlay { display: none !important; }
+            .debug-info { display: none !important; }
+            .report-header {
+                background: #1A2A3F !important;
+                background: linear-gradient(135deg, #1A2A3F 0%, #0F1A28 100%) !important;
+                color: #ffffff !important; padding: 14px 18px !important;
+                border-bottom: 3px solid #1A2A3F !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+            .header-flex {
+                gap: 12px !important; padding-bottom: 10px !important;
+                margin-bottom: 10px !important;
+                border-bottom: 1px solid rgba(255,255,255,0.25) !important;
+            }
+            .logo-area {
+                width: 52px !important; height: 52px !important;
+                border-radius: 12px !important; background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .main-title h1 { font-size: 20px !important; margin-bottom: 2px !important; color: #ffffff !important; }
+            .main-title p { font-size: 10px !important; color: #ffffff !important; opacity: 0.85 !important; }
+            .ref-numbers {
+                padding: 6px 10px !important;
+                background: rgba(255,255,255,0.12) !important;
+                border: 1px solid rgba(255,255,255,0.2) !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .ref-numbers div { font-size: 10px !important; color: #ffffff !important; }
+            .header-footnote { font-size: 9px !important; color: #ffffff !important; opacity: 0.8 !important; }
+            .info-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; padding: 12px 18px !important; }
+            .repair-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+            .info-block, .full-width-block, .repair-item { padding: 10px 12px !important; border-radius: 10px !important; }
+            .full-width-block { margin: 0 18px 12px 18px !important; }
+            .parts-section { margin: 10px 18px 14px 18px !important; }
+            h3 { font-size: 11px !important; margin-bottom: 8px !important; }
+            .info-row { margin-bottom: 6px !important; }
+            .info-label { width: 75px !important; font-size: 10px !important; }
+            .info-value { font-size: 10px !important; padding: 3px 8px !important; }
+            .problem-text, .repair-value, .repair-label, span, div, td, th { font-size: 10px !important; }
+            .modern-table { font-size: 10px !important; }
+            .modern-table th, .modern-table td { padding: 5px 6px !important; }
+            .badge-status { font-size: 9px !important; padding: 2px 7px !important; }
+            .badge-pass { background:#E6F7EC !important; color:#1F6E43 !important; }
+            .badge-fail { background:#FEE2E2 !important; color:#991B1B !important; }
+            .badge-pending { background:#FEF3C7 !important; color:#92400E !important; }
+            .badge-pause { background:#FEF3C7 !important; color:#92400E !important; }
+            .repair-item.pause-item {
+                background: #FFF8E7 !important;
+                border: 1px solid #FCD34D !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .footer-note { padding: 10px 18px !important; font-size: 9px !important; margin-top: 4px !important; }
+        }
+        @media (max-width: 760px) {
+            body { padding: 20px 12px; }
+            .info-grid { grid-template-columns: 1fr; padding: 20px; }
+            .full-width-block { margin: 0 20px 20px 20px; }
+            .parts-section { margin: 16px 20px 24px 20px; }
+            .repair-grid { grid-template-columns: 1fr; }
+            .report-header { padding: 20px; }
+            .header-flex { flex-direction: column; align-items: flex-start; }
+            .ref-numbers { text-align: left; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+    <div class="spinner"></div>
+    <div>Memuat data service...</div>
+</div>
+
+<div class="report-card">
+    <div class="report-header">
+        <div class="header-flex">
+            <div class="logo-area">
+                <img id="companyLogo" class="logo-img"
+                     src="logo_60x60.png"
+                     alt="Company Logo"
+                     onerror='this.onerror=null; this.src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%23ffffff%22/%3E%3Ctext x=%2250%22 y=%2262%22 text-anchor=%22middle%22 font-size=%2242%22 font-weight=%22bold%22 fill=%22%232563EB%22 font-family=%22Arial%22%3EN%3C/text%3E%3C/svg%3E";'>
+            </div>
+            <div class="title-section">
+                <div class="main-title">
+                    <h1>SERVICE REPORT</h1>
+                    <p>Laporan Hasil Perbaikan &amp; Verifikasi Teknis</p>
+                </div>
+            </div>
+            <div class="ref-numbers">
+                <div><span class="label-light">Complaint No</span> <span class="value-dark" id="headerNoService">-</span></div>
+                <div style="margin-top: 6px;"><span class="label-light">Tanggal Laporan</span> <span class="value-dark" id="headerTanggal">-</span></div>
+            </div>
+        </div>
+        <div class="header-footnote">
+            <span>✓ Berdasarkan Form Komplain Produk</span>
+            <span>✓ Service Center Resmi</span>
+        </div>
+    </div>
+
+    <div id="debugInfo" class="debug-info"></div>
+
+    <div class="info-grid">
+        <div class="info-block">
+            <h3>📋 Data Pelanggan</h3>
+            <div class="info-row"><div class="info-label">Customer</div><div class="info-value" id="fieldCustomer">-</div></div>
+            <div class="info-row"><div class="info-label">Contact Person</div><div class="info-value" id="fieldContact">-</div></div>
+            <div class="info-row"><div class="info-label">E-Mail</div><div class="info-value" id="fieldEmail">-</div></div>
+            <div class="info-row"><div class="info-label">Phone</div><div class="info-value" id="fieldPhone">-</div></div>
+        </div>
+        <div class="info-block">
+            <h3>🛠️ Informasi Alat</h3>
+            <div class="info-row"><div class="info-label">Nama Alat</div><div class="info-value" id="fieldAlat">-</div></div>
+            <div class="info-row"><div class="info-label">Tipe / Model</div><div class="info-value" id="fieldTipe">-</div></div>
+            <div class="info-row"><div class="info-label">Serial Number</div><div class="info-value" id="fieldSn">-</div></div>
+            <div class="info-row"><div class="info-label">Warranty</div><div class="info-value" id="fieldGaransi"><span class="badge-status">-</span></div></div>
+        </div>
+    </div>
+
+    <div class="full-width-block">
+        <h3>⚠️ Problem / Request</h3>
+        <div class="problem-text" id="fieldKeluhan">-</div>
+    </div>
+
+    <div class="full-width-block" style="padding-bottom: 8px;">
+        <h3>🔧 Informasi Perbaikan</h3>
+        <div class="repair-grid">
+            <div class="repair-item"><div class="repair-label">Analisa Awal</div><div class="repair-value" id="fieldAnalisa">-</div></div>
+            <div class="repair-item"><div class="repair-label">Estimasi Perbaikan</div><div class="repair-value" id="fieldEstimasi">-</div></div>
+            <div class="repair-item"><div class="repair-label">Hasil Perbaikan</div><div class="repair-value" id="fieldHasil">-</div></div>
+            <div class="repair-item"><div class="repair-label">Quality Control</div><div class="repair-value" id="fieldQC">-</div></div>
+            <div class="repair-item"><div class="repair-label">Tanggal Perbaikan</div><div class="repair-value" id="fieldTglSelesai">-</div></div>
+            <div class="repair-item"><div class="repair-label">Status Perbaikan</div><div class="repair-value" id="fieldStatus"><span class="badge-status">-</span></div></div>
+            <div class="repair-item"><div class="repair-label">Teknisi Penanggung Jawab</div><div class="repair-value" id="fieldTeknisi">-</div></div>
+            <div class="repair-item"><div class="repair-label">Petugas QC</div><div class="repair-value" id="fieldPetugasQC">-</div></div>
+
+            <!-- ✅ NEW: Pause Info (full-width, hanya tampil kalau status pause) -->
+            <div class="repair-item pause-item" id="fieldPauseWrapper" style="display:none; grid-column: 1 / -1;">
+                <div class="repair-label">⏸️ Status Pause Aktif</div>
+                <div class="repair-value" id="fieldPause">-</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="parts-section">
+        <div class="parts-title">
+            <h3>📦 Rincian Perbaikan &amp; Suku Cadang</h3>
+        </div>
+        <table class="modern-table">
+            <thead>
+                <tr>
+                    <th style="width: 8%;">NO</th>
+                    <th style="width: 25%;">Part No</th>
+                    <th style="width: 50%;">Deskripsi Komponen</th>
+                    <th style="width: 17%;">Jumlah</th>
+                </tr>
+            </thead>
+            <tbody id="partsTableBody">
+                <tr><td colspan="4" style="text-align:center;color:#94A3B8;">Memuat data sparepart...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="footer-note">
+        <div class="test-note">Form Laporan Resmi — NAB Service Center</div>
+        <div class="footer-line">Dokumen ini sah sebagai bukti Laporan Hasil Perbaikan &amp; Verifikasi Teknis</div>
+        <div class="footer-line">Dicetak secara digital melalui sistem Service Center | ServiceReport v3.2</div>
+    </div>
+
+    <div class="bottom-action-bar">
+        <button class="action-btn btn-print" onclick="printReport()">🖨️ Print / PDF</button>
+        <button class="action-btn btn-wa" onclick="sendWhatsApp()"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+        <button class="action-btn btn-email" onclick="sendEmail()">✉️ Email</button>
+    </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://vwhqesnfmbkstivudyne.supabase.co";
+const SUPABASE_KEY = "sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let cachedReportData = null;
+
+function getNoServiceFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("noService");
+}
+
+function parseDateSafe(dateString) {
+    if (!dateString) return null;
+    const str = String(dateString).trim();
+    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) {
+        const y = parseInt(m[1], 10);
+        const mo = parseInt(m[2], 10) - 1;
+        const d = parseInt(m[3], 10);
+        const local = new Date(y, mo, d);
+        if (!isNaN(local.getTime())) return local;
+    }
+    const fallback = new Date(str);
+    if (!isNaN(fallback.getTime())) return fallback;
+    return null;
+}
+
+function formatDateID(dateString) {
+    if (!dateString) return "-";
+    const d = parseDateSafe(dateString);
+    if (!d) return dateString;
+    return d.toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+}
+
+function formatDateShort(dateString) {
+    if (!dateString) return "-";
+    const d = parseDateSafe(dateString);
+    if (!d) return dateString;
+    return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+// ✅ NEW: Format DateTime ID
+function formatDateTimeID(v) {
+    if (!v) return "-";
+    try {
+        const d = new Date(v);
+        if (isNaN(d)) return String(v);
+        return d.toLocaleString("id-ID", {
+            day: "2-digit", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit"
+        });
+    } catch(e) { return String(v); }
+}
+
+function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = (value === null || value === undefined || value === '') ? '-' : value;
+}
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function hideLoading() {
+    const el = document.getElementById('loadingOverlay');
+    if (el) el.style.display = 'none';
+}
+
+function showError(msg) {
+    hideLoading();
+    const box = document.createElement('div');
+    box.className = 'error-box';
+    box.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${escapeHtml(msg)}`;
+    const card = document.querySelector('.report-card');
+    if (card) card.insertBefore(box, card.firstChild.nextSibling);
+}
+
+function showDebugInfo(msg) {
+    const el = document.getElementById('debugInfo');
+    if (el) {
+        el.textContent = msg;
+        el.classList.add('show');
+    }
+    console.info('[servicereport debug]', msg);
+}
+
+// ================================================================
+// ✅ FIX v3.2 — Multi-kolom fallback + multi-variant match
+// ================================================================
+async function fetchSparepartByService(noService) {
+    if (!noService) return [];
+
+    const target = String(noService).trim();
+
+    const variants = Array.from(new Set([
+        target,
+        `#${target}`,
+        target.replace(/^#\s*/, ''),
+        target.replace(/\s+/g, ''),
+        target.toUpperCase(),
+        target.toLowerCase()
+    ])).filter(Boolean);
+
+    const columns = ['no_service', 'po_number', 'reference_no', 'ref_no', 'service_no'];
+
+    const seen = new Set();
+    let results = [];
+    let successColumn = null;
+    const triedLog = [];
+
+    for (const col of columns) {
+        let colData = [];
+        for (const v of variants) {
+            try {
+                const { data, error } = await sb
+                    .from('sparepart')
+                    .select('*')
+                    .eq(col, v);
+
+                if (error) {
+                    if (/column|does not exist/i.test(error.message || '')) {
+                        triedLog.push(`${col}: kolom tidak ada`);
+                        break;
+                    }
+                    triedLog.push(`${col}="${v}": ${error.message}`);
+                    continue;
+                }
+
+                (data || []).forEach(row => {
+                    const key = row.id ?? row.stockout_id ?? JSON.stringify(row);
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        colData.push(row);
+                    }
+                });
+            } catch (e) {
+                triedLog.push(`${col}="${v}": EXC ${e.message}`);
+            }
+        }
+
+        if (colData.length > 0) {
+            results = colData;
+            successColumn = col;
+            break;
+        }
+    }
+
+    if (results.length === 0) {
+        console.warn('[servicereport] ⚠️ Tidak ada sparepart ditemukan untuk:', target);
+        console.warn('[servicereport] Log percobaan:', triedLog);
+        showDebugInfo(`⚠️ Sparepart tidak ditemukan untuk No Service "${target}". ` +
+                      `Cek Console (F12) untuk detail.`);
+        return [];
+    }
+
+    console.log(`[servicereport] ✅ Sparepart found via kolom "${successColumn}":`, results.length, 'rows');
+
+    results.sort((a, b) => {
+        const da = new Date(a.created_at || a.created_date || a.tanggal || 0).getTime();
+        const db = new Date(b.created_at || b.created_date || b.tanggal || 0).getTime();
+        return da - db;
+    });
+
+    return results.map(normalizeSparepartRow);
+}
+
+function normalizeSparepartRow(p) {
+    return {
+        stockout_id:   p.stockout_id   || '-',
+        item_code:     p.item_code     || '-',
+        item_name:     p.item_name     || '-',
+        qty_out:       parseFloat(p.qty_out) || 0,
+        unit:          p.unit          || 'PCS',
+        category:      p.category      || '-',
+        list_category: p.list_category || '-',
+        remark:        p.remark        || '-'
+    };
+}
+
+// ================================================================
+// LOAD REPORT DATA
+// ================================================================
+async function loadReportData() {
+    const noService = getNoServiceFromURL();
+    if (!noService) {
+        showError('Parameter "noService" tidak ditemukan pada URL.');
+        return;
+    }
+
+    try {
+        const { data: sData, error: sErr } = await sb
+            .from('service').select('*')
+            .eq('no_service', noService).maybeSingle();
+        if (sErr) throw sErr;
+        if (!sData) {
+            showError(`Service dengan No. "${noService}" tidak ditemukan.`);
+            return;
+        }
+
+        let parts = [];
+        try {
+            parts = await fetchSparepartByService(noService);
+        } catch (e) {
+            console.warn('[servicereport] Gagal load sparepart:', e.message);
+        }
+
+        let qcInfo = null;
+        try {
+            let qcRes = await sb.from('qc_requests').select('*')
+                .eq('no_service', noService);
+            if (qcRes.error) {
+                console.warn('[servicereport] Fallback qc_requests:', qcRes.error.message);
+                qcRes = await sb.from('qc_requests').select('*');
+                if (qcRes.data) {
+                    qcRes.data = qcRes.data.filter(q =>
+                        String(q.no_service || '').trim() === String(noService).trim()
+                    );
+                }
+            }
+
+            const qcReqs = (qcRes.data || []).sort((a, b) => {
+                const da = new Date(a.request_date || a.created_at || 0).getTime();
+                const db = new Date(b.request_date || b.created_at || 0).getTime();
+                return db - da;
+            });
+
+            if (qcReqs.length > 0) {
+                const latestQc = qcReqs[0];
+                let fir = null;
+
+                const withFir = qcReqs.find(r => r.latest_fir_id);
+                if (withFir && withFir.latest_fir_id) {
+                    const { data: firData } = await sb.from('production_fir')
+                        .select('*').eq('fir_id', withFir.latest_fir_id).maybeSingle();
+                    if (firData) { fir = firData; console.log('[servicereport] FIR via latest_fir_id'); }
+                }
+                if (!fir) {
+                    const reqIds = qcReqs.map(r => r.id).filter(Boolean);
+                    if (reqIds.length > 0) {
+                        try {
+                            const { data: firByQc } = await sb.from('production_fir')
+                                .select('*').in('qc_request_id', reqIds)
+                                .eq('is_active', true)
+                                .order('created_at', { ascending: false }).limit(1);
+                            if (firByQc && firByQc.length > 0) { fir = firByQc[0]; console.log('[servicereport] FIR via qc_request_id'); }
+                        } catch(e) { console.warn('F2:', e.message); }
+                    }
+                }
+                if (!fir) {
+                    const snIds = qcReqs.map(r => r.sn_id).filter(Boolean);
+                    if (snIds.length > 0) {
+                        try {
+                            const { data: firBySn } = await sb.from('production_fir')
+                                .select('*').in('sn_id', snIds)
+                                .eq('is_active', true)
+                                .order('created_at', { ascending: false }).limit(1);
+                            if (firBySn && firBySn.length > 0) { fir = firBySn[0]; console.log('[servicereport] FIR via sn_id'); }
+                        } catch(e) { console.warn('F3:', e.message); }
+                    }
+                }
+                if (!fir && sData.sn) {
+                    try {
+                        const { data: firBySn2 } = await sb.from('production_fir')
+                            .select('*')
+                            .or(`sn_produksi.eq.${sData.sn},sn_id.eq.${sData.sn}`)
+                            .eq('is_active', true)
+                            .order('created_at', { ascending: false }).limit(1);
+                        if (firBySn2 && firBySn2.length > 0) { fir = firBySn2[0]; console.log('[servicereport] FIR via service.sn'); }
+                    } catch(e) { console.warn('F4:', e.message); }
+                }
+
+                qcInfo = {
+                    status: latestQc.status,
+                    fir: fir,
+                    qc_end_at: latestQc.qc_end_at || latestQc.updated_at
+                };
+
+                if (fir) {
+                    console.log('[servicereport] FIR fields:', {
+                        prepared_by: fir.prepared_by,
+                        checked_by:  fir.checked_by,
+                        approved_by: fir.approved_by,
+                        qc_by:       fir.qc_by,
+                        petugas_qc:  fir.petugas_qc
+                    });
+                }
+            }
+        } catch (e) {
+            console.warn('[servicereport] Gagal load QC:', e.message);
+        }
+
+        fillReportData(sData, parts, qcInfo);
+        cachedReportData = { service: sData, parts, qcInfo };
+        hideLoading();
+
+    } catch (err) {
+        console.error('[servicereport]', err);
+        showError('Gagal memuat data: ' + (err.message || 'Terjadi kesalahan'));
+    }
+}
+
+function fillReportData(d, parts, qcInfo) {
+    if (!d) return;
+
+    setText('headerNoService', d.no_service ? `# ${d.no_service}` : '-');
+    setText('headerTanggal', formatDateShort(d.tanggal));
+
+    setText('fieldCustomer', d.customer);
+    setText('fieldContact',  d.contact);
+    setText('fieldEmail',    d.email || d.email_pemohon || d.email_customer || null);
+    setText('fieldPhone',    d.phone || d.tlp || d.telepon || null);
+
+    setText('fieldAlat', d.alat);
+    setText('fieldTipe', d.tipe_alat);
+    setText('fieldSn',   d.sn);
+
+    const garansiEl = document.getElementById('fieldGaransi');
+    if (garansiEl) {
+        const g = d.garansi || '-';
+        const isG = String(g).toLowerCase().includes('garansi') && !String(g).toLowerCase().includes('tidak');
+        const cls = isG ? 'badge-status badge-pass' : 'badge-status badge-pending';
+        garansiEl.innerHTML = `<span class="${cls}">${escapeHtml(g)}</span>`;
+    }
+
+    setText('fieldKeluhan',    d.keluhan);
+    setText('fieldAnalisa',    d.analisa);
+    setText('fieldHasil',      d.hasil_perbaikan);
+    setText('fieldTglSelesai', d.tgl_selesai_perbaikan ? formatDateID(d.tgl_selesai_perbaikan) : '-');
+    setText('fieldTeknisi',    d.teknisi);
+
+    // ✅ NEW: Format estimasi sebagai tanggal (bukan text)
+    setText('fieldEstimasi', d.estimasi ? formatDateID(d.estimasi) : '-');
+
+    const statusEl = document.getElementById('fieldStatus');
+    if (statusEl) {
+        const st = d.status || '-';
+        let cls = 'badge-status';
+        if (String(st).toLowerCase().includes('selesai')) cls += ' badge-pass';
+        else if (String(st).toLowerCase().includes('gagal')) cls += ' badge-fail';
+        else cls += ' badge-pending';
+        statusEl.innerHTML = `<span class="${cls}">${escapeHtml(st)}</span>`;
+    }
+
+    // ✅ NEW: Tampilkan info pause kalau status sedang pause
+    const pauseWrapper = document.getElementById('fieldPauseWrapper');
+    const pauseEl = document.getElementById('fieldPause');
+    const pauseStatuses = ['Tunggu Sparepart', 'Proses QC'];
+    if (pauseWrapper && pauseEl) {
+        if (pauseStatuses.includes(d.status)) {
+            pauseWrapper.style.display = 'block';
+            let label = d.status === 'Tunggu Sparepart'
+                ? '📦 Menunggu Sparepart'
+                : '🔬 Menunggu Jadwal QC';
+            if (d.estimasi_paused_at) {
+                const days = Math.max(1, Math.ceil((Date.now() - new Date(d.estimasi_paused_at).getTime()) / (24*60*60*1000)));
+                label += ` — sejak ${formatDateTimeID(d.estimasi_paused_at)} (${days} hari)`;
+            }
+            if (d.estimasi_catatan) label += ` · ${d.estimasi_catatan}`;
+            if (d.total_pause_days && d.total_pause_days > 0) {
+                label += ` · Total pause akumulatif: ${d.total_pause_days} hari`;
+            }
+            pauseEl.textContent = label;
+        } else {
+            pauseWrapper.style.display = 'none';
+        }
+    }
+
+    const qcEl = document.getElementById('fieldQC');
+    let qcText = '-';
+    if (qcInfo) {
+        if (qcInfo.fir) {
+            const fir = qcInfo.fir;
+            const isPass = fir.is_all_pass ?? false;
+            const firNum = fir.fir_number || '';
+            const concl  = fir.conclusion || '';
+            qcText = (isPass ? '✓ LAIK PAKAI' : '✗ TIDAK LAIK')
+                   + (firNum ? ` (${firNum})` : '')
+                   + (concl  ? ` — ${concl}` : '');
+        } else {
+            const map = {
+                pending: '⏳ Menunggu Jadwal QC', scheduled: '📅 Terjadwal QC',
+                in_progress: '🔬 Sedang Diuji QC',
+                pass: '✓ LAIK PAKAI (detail FIR tidak tersedia)',
+                fail: '✗ TIDAK LAIK (detail FIR tidak tersedia)',
+                rework: '🔁 Rework', closed: '✔ Selesai'
+            };
+            qcText = map[qcInfo.status] || `Status QC: ${qcInfo.status || '-'}`;
+        }
+    } else {
+        qcText = 'Belum ada pengajuan QC';
+    }
+    if (qcEl) qcEl.textContent = qcText;
+
+    // ================================================================
+    // ✅ FIX v3.2 — Petugas QC = prioritaskan `prepared_by`
+    // ================================================================
+    let petugasQC = '-';
+    if (qcInfo && qcInfo.fir) {
+        const fir = qcInfo.fir;
+
+        const clean = (v) => (v === null || v === undefined) ? '' : String(v).trim();
+
+        const candidates = [
+            clean(fir.prepared_by),
+            clean(fir.petugas_qc),
+            clean(fir.qc_by),
+            clean(fir.approved_by),
+            clean(fir.checked_by)
+        ];
+
+        const found = candidates.find(v => v !== '');
+        if (found) {
+            petugasQC = found.split('/')[0].split(';')[0].split(',')[0].trim();
+        }
+    }
+    setText('fieldPetugasQC', petugasQC);
+
+    const tbody = document.getElementById('partsTableBody');
+    if (!tbody) return;
+    if (!parts || parts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#94A3B8;">Tidak ada sparepart yang diganti</td></tr>`;
+        return;
+    }
+    let html = '';
+    parts.forEach((p, idx) => {
+        const qty  = p.qty_out || 0;
+        const unit = p.unit || '';
+        const qtyText = qty ? `${qty} ${unit}`.trim() : '-';
+        html += `<tr>
+            <td>${idx + 1}</td>
+            <td>${escapeHtml(p.item_code || '-')}</td>
+            <td>${escapeHtml(p.item_name || '-')}</td>
+            <td>${escapeHtml(qtyText)}</td>
+        </tr>`;
+    });
+    tbody.innerHTML = html;
+
+    document.title = `ServiceReport_${d.no_service || 'UNKNOWN'}`;
+}
+
+function printReport() {
+    const noService = getNoServiceFromURL() || 'SERVICE';
+    document.title = `ServiceReport_${noService}`;
+    setTimeout(() => window.print(), 100);
+}
+
+function sendWhatsApp() {
+    if (!cachedReportData) { alert('Data belum selesai dimuat.'); return; }
+    const d = cachedReportData.service;
+    const parts = cachedReportData.parts || [];
+    const qcInfo = cachedReportData.qcInfo;
+
+    let msg = `*SERVICE REPORT*\n`;
+    msg += `━━━━━━━━━━━━━━━━━━━━━━\n`;
+    msg += `No Service : ${d.no_service || '-'}\n`;
+    msg += `Tanggal    : ${formatDateID(d.tanggal)}\n`;
+    msg += `Customer   : ${d.customer || '-'}\n`;
+    msg += `Alat       : ${d.alat || '-'}\n`;
+    msg += `SN         : ${d.sn || '-'}\n`;
+    msg += `Teknisi    : ${d.teknisi || '-'}\n`;
+    msg += `Status     : ${d.status || '-'}\n`;
+    if (d.estimasi) {
+        msg += `Estimasi   : ${formatDateID(d.estimasi)}\n`;
+    }
+    // ✅ NEW: Info pause di WA
+    if (['Tunggu Sparepart', 'Proses QC'].includes(d.status)) {
+        msg += `\n⏸️ *SERVICE SEDANG PAUSE*\n`;
+        if (d.estimasi_paused_at) {
+            const days = Math.max(1, Math.ceil((Date.now() - new Date(d.estimasi_paused_at).getTime()) / (24*60*60*1000)));
+            msg += `Sejak      : ${formatDateID(d.estimasi_paused_at)} (${days} hari)\n`;
+        }
+        if (d.total_pause_days) msg += `Total Pause: ${d.total_pause_days} hari\n`;
+    }
+    if (qcInfo && qcInfo.fir && qcInfo.fir.fir_number) {
+        msg += `QC         : ${qcInfo.fir.is_all_pass ? '✓ LAIK PAKAI' : '✗ TIDAK LAIK'} (${qcInfo.fir.fir_number})\n`;
+    }
+    if (parts.length > 0) {
+        msg += `\n*Sparepart Diganti:*\n`;
+        parts.forEach((p, i) => {
+            msg += `${i + 1}. ${p.item_code || '-'} — ${p.item_name || '-'} (${p.qty_out || 0} ${p.unit || ''})\n`;
+        });
+    }
+    msg += `\n━━━━━━━━━━━━━━━━━━━━━━\n_NAB Service Center_`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function sendEmail() {
+    if (!cachedReportData) { alert('Data belum selesai dimuat.'); return; }
+    const d = cachedReportData.service;
+    const qcInfo = cachedReportData.qcInfo;
+    const recipient = d.email || d.email_pemohon || d.email_customer || '';
+
+    const subject = `Service Report — ${d.no_service || '-'} — ${d.customer || '-'}`;
+    let body = `Berikut laporan service:\n\n`;
+    body += `No Service : ${d.no_service || '-'}\n`;
+    body += `Tanggal    : ${formatDateID(d.tanggal)}\n`;
+    body += `Customer   : ${d.customer || '-'}\n`;
+    body += `Alat       : ${d.alat || '-'}\n`;
+    body += `Tipe       : ${d.tipe_alat || '-'}\n`;
+    body += `SN         : ${d.sn || '-'}\n`;
+    body += `Status     : ${d.status || '-'}\n`;
+    if (d.estimasi) {
+        body += `Estimasi   : ${formatDateID(d.estimasi)}\n`;
+    }
+    if (['Tunggu Sparepart', 'Proses QC'].includes(d.status)) {
+        body += `\n[ SERVICE PAUSE ]\n`;
+        if (d.estimasi_paused_at) {
+            const days = Math.max(1, Math.ceil((Date.now() - new Date(d.estimasi_paused_at).getTime()) / (24*60*60*1000)));
+            body += `Pause sejak: ${formatDateID(d.estimasi_paused_at)} (${days} hari)\n`;
+        }
+        if (d.total_pause_days) body += `Total pause: ${d.total_pause_days} hari\n`;
+    }
+    if (qcInfo && qcInfo.fir && qcInfo.fir.fir_number) {
+        body += `QC         : ${qcInfo.fir.is_all_pass ? '✓ LAIK PAKAI' : '✗ TIDAK LAIK'} (${qcInfo.fir.fir_number})\n`;
+    }
+    body += `\nSilakan lampirkan PDF Service Report (hasil Print) ke email ini.\n\n— NAB Service Center`;
+
+    const mailto = recipient
+        ? `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+        : `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailto;
+}
+
+document.addEventListener('DOMContentLoaded', loadReportData);
+</script>
+
+</body>
+</html>

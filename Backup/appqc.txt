@@ -1,0 +1,569 @@
+const REQUEST_SPREADSHEET_ID =
+"1Mso4qjVyijwxIu6xfgVZU7z0nIb1NmOr-fN0lD3beFs";
+
+
+// =======================================
+// DO GET
+// =======================================
+
+function doGet(e) {
+
+  const action =
+    e.parameter.action || "";
+
+  if (action === "getRequestService") {
+
+    return getRequestService();
+
+  }
+
+  return jsonResponse({
+
+    success:true,
+    message:"REQUEST API ACTIVE"
+
+  });
+
+}
+
+
+// =======================================
+// DO POST
+// =======================================
+
+function doPost(e) {
+
+  try {
+
+    let data = {};
+
+    try {
+
+      data =
+        JSON.parse(
+          e.postData.contents
+        );
+
+    }
+
+    catch(err) {
+
+      data =
+        e.parameter || {};
+
+    }
+
+    const action =
+      data.action || "";
+
+    // =========================
+    // SAVE REQUEST
+    // =========================
+
+    if (action === "saveRequest") {
+
+      return saveRequest(data);
+
+    }
+
+    if (action === "lockRequest") {
+      return lockRequest(data);
+    }
+
+
+    if (action === "confirmRequest") {
+      return confirmRequest(data);
+    }
+
+
+
+    return jsonResponse({
+
+      success:false,
+      error:"Invalid action"
+
+    });
+
+  }
+
+  catch(err) {
+
+    return jsonResponse({
+
+      success:false,
+      error:err.toString()
+
+    });
+
+  }
+
+}
+
+
+// =======================================
+// SAVE REQUEST
+// =======================================
+
+function saveRequest(data) {
+
+  const ss =
+    SpreadsheetApp.openById(
+      REQUEST_SPREADSHEET_ID
+    );
+
+  let sheet =
+    ss.getSheetByName(
+      "REQUEST"
+    );
+
+  // =========================
+  // BUAT SHEET
+  // =========================
+
+  if (!sheet) {
+
+    sheet =
+      ss.insertSheet(
+        "REQUEST"
+      );
+
+    sheet.appendRow([
+
+      "REQUEST_ID",
+      "TANGGAL_REQUEST",
+      "JAM_REQUEST",
+      "NAMA_ALAT",
+      "TIPE",
+      "SERIAL_NUMBER",
+      "KERUSAKAN",
+      "INSTANSI",
+      "DIVISI",
+      "NAMA_PEMOHON",
+      "TLP",
+      "PRIORITAS",
+      "STATUS"
+
+    ]);
+
+  }
+
+  // =========================
+  // GENERATE ID
+  // =========================
+
+  const requestId =
+    generateRequestId(sheet);
+
+  // =========================
+  // SAVE
+  // =========================
+
+  sheet.appendRow([
+
+    requestId,
+
+    formatDate(new Date()),
+
+    formatTime(new Date()),
+
+    data.nama_alat || "",
+
+    data.tipe || "",
+
+    data.serial_number || "",
+
+    data.kerusakan || "",
+
+    data.instansi || "",
+
+    data.divisi || "",
+
+    data.nama_pemohon || "",
+
+    data.tlp || "",
+
+    data.prioritas || "MEDIUM",
+
+    "REQUEST"
+
+  ]);
+
+  return jsonResponse({
+
+    success:true,
+    request_id:requestId,
+    message:"Request berhasil disimpan"
+
+  });
+
+}
+
+
+// =======================================
+// GET REQUEST SERVICE
+// =======================================
+
+function getRequestService() {
+
+  try {
+
+    const ss =
+      SpreadsheetApp.openById(
+        REQUEST_SPREADSHEET_ID
+      );
+
+    const sheet =
+      ss.getSheetByName(
+        "REQUEST"
+      );
+
+    if (!sheet) {
+
+      return jsonResponse({
+
+        success:true,
+        data:[]
+
+      });
+
+    }
+
+    const values =
+      sheet
+      .getDataRange()
+      .getValues();
+
+    if (values.length < 2) {
+
+      return jsonResponse({
+
+        success:true,
+        data:[]
+
+      });
+
+    }
+
+    const headers =
+      values[0];
+
+    const result = [];
+
+    for (let i = 1; i < values.length; i++) {
+
+      let obj = {};
+
+      headers.forEach((h, index) => {
+
+        obj[h] =
+          values[i][index];
+
+      });
+
+      result.push(obj);
+
+    }
+
+    return jsonResponse({
+
+      success:true,
+      data:result
+
+    });
+
+  }
+
+  catch(err) {
+
+    return jsonResponse({
+
+      success:false,
+      error:err.toString()
+
+    });
+
+  }
+
+}
+
+
+// =======================================
+// GENERATE REQUEST ID
+// =======================================
+
+function generateRequestId(sheet) {
+
+  const lastRow =
+    sheet.getLastRow();
+
+  let lastNumber = 0;
+
+  if (lastRow > 1) {
+
+    const values =
+      sheet
+      .getRange(
+        2,
+        1,
+        lastRow - 1,
+        1
+      )
+      .getValues();
+
+    values.forEach(r => {
+
+      const val = r[0];
+
+      if (
+        val &&
+        val.startsWith("REQ-")
+      ) {
+
+        const num =
+          parseInt(
+            val.replace("REQ-","")
+          );
+
+        if (num > lastNumber)
+          lastNumber = num;
+
+      }
+
+    });
+
+  }
+
+  const newNumber =
+    ("0000" + (lastNumber + 1))
+    .slice(-4);
+
+  return "REQ-" + newNumber;
+
+}
+
+
+// =======================================
+// FORMAT DATE
+// =======================================
+
+function formatDate(date) {
+
+  return Utilities.formatDate(
+
+    new Date(date),
+
+    "Asia/Jakarta",
+
+    "dd-MM-yyyy"
+
+  );
+
+}
+
+
+// =======================================
+// FORMAT TIME
+// =======================================
+
+function formatTime(date) {
+
+  return Utilities.formatDate(
+
+    new Date(date),
+
+    "Asia/Jakarta",
+
+    "HH:mm:ss"
+
+  );
+
+}
+
+function confirmRequest(data) {
+
+  try {
+
+    const ss =
+      SpreadsheetApp.openById(
+        REQUEST_SPREADSHEET_ID
+      );
+
+    const sheet =
+      ss.getSheetByName(
+        "REQUEST"
+      );
+
+    if (!sheet) {
+
+      return jsonResponse({
+
+        success:false,
+        error:"Sheet REQUEST tidak ditemukan"
+
+      });
+
+    }
+
+    const values =
+      sheet.getDataRange().getValues();
+
+    for (let i = 1; i < values.length; i++) {
+
+      const requestId =
+        String(values[i][0]).trim();
+
+      if (
+        requestId ===
+        String(data.request_id).trim()
+      ) {
+
+        // KOLOM STATUS = index 12
+        sheet
+          .getRange(i + 1, 13)
+          .setValue("TERKONFIRMASI");
+
+        return jsonResponse({
+
+          success:true,
+          message:"Request berhasil dikonfirmasi"
+
+        });
+
+      }
+
+    }
+
+    return jsonResponse({
+
+      success:false,
+      error:"Request ID tidak ditemukan"
+
+    });
+
+  }
+
+  catch(err) {
+
+    return jsonResponse({
+
+      success:false,
+      error:err.toString()
+
+    });
+
+  }
+
+}
+
+// =======================================
+// JSON RESPONSE
+// =======================================
+
+function jsonResponse(obj) {
+
+  return ContentService
+    .createTextOutput(
+      JSON.stringify(obj)
+    )
+    .setMimeType(
+      ContentService.MimeType.JSON
+    );
+
+}
+
+function lockRequest(data) {
+
+  try {
+
+    const ss =
+      SpreadsheetApp.openById(
+        REQUEST_SPREADSHEET_ID
+      );
+
+    const sheet =
+      ss.getSheetByName(
+        "REQUEST"
+      );
+
+    if (!sheet) {
+
+      return jsonResponse({
+
+        success:false,
+        error:"Sheet REQUEST tidak ditemukan"
+
+      });
+
+    }
+
+    const values =
+      sheet.getDataRange().getValues();
+
+    for (let i = 1; i < values.length; i++) {
+
+      const requestId =
+        String(values[i][0]).trim();
+
+      const status =
+        String(values[i][12]).trim();
+
+      if (
+        requestId ===
+        String(data.request_id).trim()
+      ) {
+
+        // =====================
+        // SUDAH DIPROSES
+        // =====================
+
+        if (status !== "REQUEST") {
+
+          return jsonResponse({
+
+            success:false,
+            error:"Request sudah diproses"
+
+          });
+
+        }
+
+        // =====================
+        // LOCK
+        // =====================
+
+        sheet
+          .getRange(i + 1, 13)
+          .setValue("TERKONFIRMASI");
+
+        return jsonResponse({
+
+          success:true,
+          message:"Request locked"
+
+        });
+
+      }
+
+    }
+
+    return jsonResponse({
+
+      success:false,
+      error:"Request ID tidak ditemukan"
+
+    });
+
+  }
+
+  catch(err) {
+
+    return jsonResponse({
+
+      success:false,
+      error:err.toString()
+
+    });
+
+  }
+
+}

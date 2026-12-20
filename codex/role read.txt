@@ -1,0 +1,90 @@
+Saya punya sistem ERP internal (NAB ERP SYSTEM). Tolong perbaiki halaman 
+berikut agar konsisten dengan pola yang sudah saya pakai di halaman 
+INVENTORY & MASTERNAB.
+
+## 📁 File yang saya lampirkan:
+- [nama_halaman].html
+- [nama_halaman].js
+
+## 🎯 Yang saya butuhkan:
+
+### 1. USER WIDGET DI HEADER (kanan atas)
+Tampilkan nama & role user yang sedang login, mirip dengan Mainmenu/INVENTORY.
+Data diambil dari `localStorage.getItem('currentUser')`:
+
+```js
+{
+  user_id, username, employee_id, full_name, email, department,
+  role, roles: ['SERVICE'], 
+  permissions: [{ menu: 'service', access: 'READ' }, ...]
+}
+```
+
+Tampilan:
+```
+┌─────────────────────────────────┐
+│  👤  [NAMA LENGKAP]             │
+│      [ROLES] · [ACCESS-SUFFIX]  │
+└─────────────────────────────────┘
+```
+- Avatar circle: huruf pertama nama
+- Role: dari `roles.join(', ')` atau `role`
+- Suffix: ` · READ-ONLY` kalau access = READ, ` · NO ACCESS` kalau NONE
+
+### 2. READ-ONLY MODE (kalau akses user = READ)
+Kalau user yang login punya akses `READ` untuk menu halaman ini 
+(cek di `permissions[].menu === '<nama_menu>'`), maka:
+- ✅ **Tab sidebar kiri** tetap bisa diklik (navigasi antar tab)
+- ❌ **Semua elemen di body kanan** (`.card-elegant`) diblokir: tombol, 
+  input, select, textarea, checkbox
+- 🔔 Setiap percobaan klik/input di body kanan → muncul toast 
+  "🚫 Read-Only Mode: Akses Anda hanya BACA"
+- 📢 Muncul banner kuning di atas layout: "MODE READ-ONLY — Akun [nama] 
+  hanya dapat melihat data..."
+
+**Menu yang dicek akses:** `[nama_menu]` (contoh: `pjt`, `production`, `calibration`, `service`, `rnd`, `purchasing`, `import`)
+
+### 3. Konsistensi dengan INVENTORY.js
+Gunakan pola yang SAMA seperti INVENTORY.js:
+- Blok `loadUserSession()` 
+- Blok `renderUserWidget()`
+- Blok `setupReadOnlyMode()` + `insertReadOnlyBanner()` + `showReadOnlyToast()`
+- Update `DOMContentLoaded` untuk memanggil ketiga fungsi tsb **sebelum** 
+  logic utama
+
+Semua fungsi CRUD/business logic di file JS **JANGAN diubah** — 
+cukup tambahkan 3 blok baru di atas & ubah bootstrap-nya saja.
+
+### 4. CSS tambahan di HTML
+Tambahkan CSS berikut (kalau belum ada):
+- `.user-profile-widget` + `.avatar-circle` + `.user-info`
+- `#readOnlyBanner` (banner kuning)
+- `body.readonly-mode` selector untuk visual hint
+- `#readOnlyToastBox` + `.readonly-toast` (untuk toast notification)
+- `@keyframes slideInReadOnly` + `@keyframes slideOutReadOnly`
+
+### 5. HTML header
+Ganti badge lama (misal "Admin Gudang") dengan user widget:
+```html
+<div class="user-profile-widget">
+  <div class="avatar-circle" id="userAvatar">-</div>
+  <div class="user-info">
+    <span class="user-name" id="userNameDisplay">MEMUAT...</span>
+    <span class="user-role" id="userRoleDisplay">-</span>
+  </div>
+</div>
+```
+
+## 📌 Referensi file INVENTORY (yang sudah benar)
+Kalau perlu lihat contoh yang sudah beres, saya bisa kirim ulang 
+INVENTORY.html + INVENTORY.js sebagai patokan.
+
+## ⚠️ Hal Penting
+1. **Jangan ubah** fungsi bisnis logic apapun (CRUD, fetch, render, dll)
+2. **Jangan ubah** struktur HTML layout (grid, tab, modal)
+3. **Hanya tambah** 3 blok baru di JS + CSS + user widget HTML
+4. **Nama menu** untuk pengecekan akses: `[ISI: pjt | production | calibration | service | rnd | purchasing | import]`
+5. Sidebar/tab kiri selector harus: `#tabHeaders` (sama seperti INVENTORY)
+6. Body card selector harus: `.card-elegant` (sama seperti INVENTORY)
+
+Tolong tulis ulang 2 file tersebut yang sudah diperbaiki.

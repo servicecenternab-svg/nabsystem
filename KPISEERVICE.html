@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<title>NAB KPI Service Center | Performance Analytics</title>
+
+<!-- Google Fonts & Font Awesome -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+<!-- Chart JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  /* ========== GLOBAL RESET & DARK THEME (MATCHING NAB PORTAL) ========== */
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(145deg, #0B1120 0%, #0F172A 100%);
+    color: #E9EDF2;
+    padding: 2rem 1.5rem;
+    min-height: 100vh;
+  }
+
+  /* custom month picker styling (dark) */
+  input[type="month"]::-webkit-calendar-picker-indicator,
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(2);
+    cursor: pointer;
+  }
+  input[type="month"]::-webkit-calendar-picker-indicator:hover,
+  input[type="date"]::-webkit-calendar-picker-indicator:hover {
+    filter: invert(1) brightness(2.5);
+  }
+
+  .dashboard-container {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* HEADER SECTION (IDENTIK DENGAN PORTAL UTAMA) */
+  .header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+    padding-bottom: 1rem;
+  }
+  .brand {
+    position: relative;
+  }
+  .brand h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #FFFFFF, #94A3B8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .custom-logo {
+    height: 45px;
+    width: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    transition: transform 0.2s ease;
+  }
+  .custom-logo:hover {
+    transform: scale(1.05);
+  }
+  .tagline {
+    font-size: 0.75rem;
+    color: #7E8A98;
+    margin-top: 4px;
+  }
+  .title-wrapper {
+    display: flex;
+    flex-direction: column;
+  }
+  .brand-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .badge-status {
+    background: rgba(6, 182, 212, 0.12);
+    padding: 6px 16px;
+    border-radius: 40px;
+    font-size: 0.8rem;
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    color: #A5F3FC;
+  }
+
+  /* CARD ELEGANT (sama seperti portal) */
+  .card-elegant {
+    background: rgba(17, 24, 39, 0.85);
+    backdrop-filter: blur(2px);
+    border-radius: 32px;
+    border: 1px solid rgba(51, 65, 85, 0.5);
+    box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    padding: 1.5rem 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .section-title {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #F1F5F9;
+  }
+  .section-title i {
+    color: #3B82F6;
+    font-size: 1.4rem;
+  }
+
+  /* FILTER GRID (grid style dari portal) */
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+  }
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .input-group label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #9CA3AF;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .input-group label i {
+    font-size: 0.7rem;
+    color: #3B82F6;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    background: #020617CC;
+    border: 1px solid #1E293B;
+    color: #F1F5F9;
+    border-radius: 16px;
+    font-family: 'Inter', monospace;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: #3B82F6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    background: #0F172A;
+  }
+  /* Tombol gradient primary (sama seperti btn-submit di portal) */
+  .btn-primary {
+    background: linear-gradient(95deg, #2563EB, #0891B2);
+    border: none;
+    padding: 12px 20px;
+    border-radius: 40px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.2);
+    transition: all 0.25s;
+    width: 100%;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(95deg, #1E40AF, #06B6D4);
+  }
+  .btn-secondary {
+    background: rgba(37, 99, 235, 0.2);
+    border: 1px solid #3B82F6;
+    padding: 10px 16px;
+    border-radius: 40px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #93C5FD;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.2s;
+    width: fit-content;
+  }
+  .btn-secondary:hover {
+    background: rgba(37, 99, 235, 0.4);
+    color: white;
+  }
+
+  /* KPI CARD (stat-card style dari portal) */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .kpi-card {
+    background: rgba(15, 23, 42, 0.7);
+    border-radius: 28px;
+    padding: 1.5rem;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    transition: transform 0.2s, background 0.2s;
+    backdrop-filter: blur(2px);
+  }
+  .kpi-card:hover {
+    transform: translateY(-4px);
+    background: rgba(15, 23, 42, 0.9);
+  }
+  .kpi-icon {
+    width: 50px;
+    height: 50px;
+    background: #1E293B;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    color: #3B82F6;
+    margin-bottom: 1rem;
+  }
+  .kpi-title {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #9CA3AF;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: white;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .kpi-desc {
+    font-size: 0.75rem;
+    color: #94A3B8;
+  }
+
+  /* YEAR SUMMARY (stat-card style) */
+  .year-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .year-card {
+    background: rgba(15, 23, 42, 0.7);
+    border-radius: 28px;
+    padding: 1.5rem;
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    transition: all 0.2s;
+  }
+  .year-card h3 {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #9CA3AF;
+    margin-bottom: 10px;
+  }
+  .year-card .value {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #60A5FA;
+    letter-spacing: 1px;
+  }
+
+  /* CHART WRAPPER */
+  .chart-wrapper {
+    background: rgba(17, 24, 39, 0.75);
+    border-radius: 28px;
+    padding: 1.5rem;
+    border: 1px solid rgba(51, 65, 85, 0.6);
+    backdrop-filter: blur(2px);
+    margin-bottom: 2rem;
+  }
+  canvas {
+    width: 100% !important;
+    max-height: 380px;
+  }
+
+  /* TABLE STYLE (identik dengan service-table portal) */
+  .table-container {
+    background: #0F172A;
+    border-radius: 24px;
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 480px;
+    border: 1px solid #1E293B;
+  }
+  .ranking-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+  .ranking-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #1E3A8A;
+    color: #BFDBFE;
+    text-align: left;
+    padding: 14px 10px;
+    font-weight: 600;
+    border-bottom: 2px solid #1E293B;
+  }
+  .ranking-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #1E293B;
+    color: #E2E8F0;
+  }
+  .ranking-table tr:hover {
+    background: rgba(59, 130, 246, 0.1);
+    cursor: pointer;
+  }
+  .score-badge {
+    padding: 6px 12px;
+    border-radius: 40px;
+    font-weight: 700;
+    font-size: 0.75rem;
+    display: inline-block;
+  }
+  .excellent {
+    background: rgba(34, 197, 94, 0.18);
+    color: #86EFAC;
+    border: 1px solid #22c55e40;
+  }
+  .good {
+    background: rgba(234, 179, 8, 0.18);
+    color: #FDE047;
+    border: 1px solid #eab30840;
+  }
+  .bad {
+    background: rgba(239, 68, 68, 0.18);
+    color: #FCA5A5;
+    border: 1px solid #ef444440;
+  }
+  .divider-light {
+    height: 1px;
+    background: radial-gradient(circle, #334155, transparent);
+    margin: 1rem 0 1.2rem;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    body {
+      padding: 1rem;
+    }
+    .card-elegant {
+      padding: 1.2rem;
+    }
+    .kpi-value, .year-card .value {
+      font-size: 1.6rem;
+    }
+    .ranking-table th, .ranking-table td {
+      font-size: 0.7rem;
+      padding: 8px 5px;
+    }
+  }
+
+  /* Toast kecil untuk feedback filter (optional) */
+  .toast-message {
+    margin-top: 1.5rem;
+    border-radius: 20px;
+    padding: 12px 18px;
+    font-weight: 500;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(6, 182, 212, 0.12);
+    border-left: 4px solid #3B82F6;
+    color: #BAE6FD;
+  }
+</style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <!-- HEADER : SAMA DENGAN PORTAL NAB SERVICE CENTER -->
+  <div class="header-section">
+    <div class="brand">
+      <div class="brand-main">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" id="navLogo" onerror="this.style.display='none'">
+        <div class="title-wrapper">
+          <h1>NAB KPI Service Center</h1>
+          <div class="tagline">performance · monitoring · analytics</div>
+        </div>
+      </div>
+    </div>
+    <div class="badge-status">
+      <i class="fas fa-chart-line"></i> KPI Monitoring System
+    </div>
+  </div>
+
+  <!-- FILTER SECTION (CARD ELEGANT) -->
+  <div class="card-elegant">
+    <div class="section-title">
+      <i class="fas fa-sliders-h"></i> Filter KPI
+    </div>
+    <div class="filter-grid">
+      <div class="input-group">
+        <label><i class="far fa-calendar-alt"></i> Dari Bulan</label>
+        <input type="month" id="startMonth" value="2025-01">
+      </div>
+      <div class="input-group">
+        <label><i class="far fa-calendar-alt"></i> Sampai Bulan</label>
+        <input type="month" id="endMonth" value="2025-06">
+      </div>
+      <div class="input-group">
+        <label><i class="fas fa-calendar"></i> Tahun KPI</label>
+        <select id="yearFilter">
+          <option>2026</option>
+          <option selected>2025</option>
+          <option>2024</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label><i class="fas fa-user-tie"></i> Manager</label>
+        <select id="managerFilter">
+          <option>Semua Manager</option>
+          <option>Fery</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label><i class="fas fa-user-cog"></i> Teknisi</label>
+        <select id="technicianFilter">
+          <option>Semua Teknisi</option>
+          <option>Fery</option>
+          <option>Budi</option>
+          <option>Andi</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>&nbsp;</label>
+        <button class="btn-primary" id="applyKpiFilterBtn">
+          <i class="fas fa-chart-line"></i> Tampilkan KPI
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI BULANAN (KPI CARDS) -->
+  <div class="section-title">
+    <i class="fas fa-chart-pie"></i> KPI Summary
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fas fa-clock"></i></div>
+      <div class="kpi-title">SLA Achievement</div>
+      <div class="kpi-value" id="slaValue">92%</div>
+      <div class="kpi-desc">Ketepatan waktu penyelesaian service</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fas fa-check-circle"></i></div>
+      <div class="kpi-title">QC Pass Rate</div>
+      <div class="kpi-value" id="qcValue">96%</div>
+      <div class="kpi-desc">Tingkat keberhasilan quality control</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fas fa-tools"></i></div>
+      <div class="kpi-title">Avg Repair Time</div>
+      <div class="kpi-value" id="repairTimeValue">2.1 Hari</div>
+      <div class="kpi-desc">Rata-rata durasi perbaikan</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fas fa-rotate"></i></div>
+      <div class="kpi-title">Repeat Repair Rate</div>
+      <div class="kpi-value" id="repeatRateValue">3%</div>
+      <div class="kpi-desc">Unit kembali rusak setelah repair</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon"><i class="fas fa-exclamation-triangle"></i></div>
+      <div class="kpi-title">Backlog / Overdue</div>
+      <div class="kpi-value" id="backlogValue">4 Unit</div>
+      <div class="kpi-desc">Unit overdue dan belum selesai</div>
+    </div>
+  </div>
+
+  <!-- KPI TAHUNAN -->
+  <div class="section-title">
+    <i class="fas fa-calendar-alt"></i> KPI Tahunan
+  </div>
+  <div class="year-summary">
+    <div class="year-card">
+      <h3>Total Service Tahun Ini</h3>
+      <div class="value" id="totalServiceYear">1,284</div>
+    </div>
+    <div class="year-card">
+      <h3>Total Teknisi Aktif</h3>
+      <div class="value" id="totalTechYear">3</div>
+    </div>
+    <div class="year-card">
+      <h3>Average KPI Tahunan</h3>
+      <div class="value" id="avgKpiYear">91</div>
+    </div>
+    <div class="year-card">
+      <h3>Total Overdue Tahun Ini</h3>
+      <div class="value" id="overdueYear">14</div>
+    </div>
+  </div>
+
+  <!-- TREND CHART -->
+  <div class="section-title">
+    <i class="fas fa-chart-line"></i> KPI Trend Performance
+  </div>
+  <div class="chart-wrapper">
+    <canvas id="kpiChart"></canvas>
+  </div>
+
+  <!-- RANKING TEKNISI + TABEL (style portal) -->
+  <div class="section-title">
+    <i class="fas fa-ranking-star"></i> Ranking & Performa Teknisi
+  </div>
+  <div class="table-container">
+    <table class="ranking-table">
+      <thead>
+        <tr><th>Rank</th><th>Nama Teknisi</th><th>SLA</th><th>QC Pass</th><th>Repair Time</th><th>Repeat</th><th>Backlog</th><th>Total KPI</th><th>Status</th></tr>
+      </thead>
+      <tbody id="rankingTableBody">
+        <!-- Data dinamis via js (tetapi tetap menggunakan contoh awal, namun nanti bisa responsive) -->
+      </tbody>
+    </table>
+  </div>
+  <div id="toastMessage" style="min-height: 50px;"></div>
+</div>
+
+<script>
+  // ========== DATA SIMULASI (static tapi bisa di-update sesuai filter) ==========
+  // Data untuk chart dan KPI summary, agar interaksi filter memberikan feedback.
+  // Ini hanya untuk demonstrasi tampilan terintegrasi dengan gaya portal.
+  
+  // Data awal acuan
+  let currentDataset = {
+    sla: [85,88,90,92,91,94],
+    qc: [82,86,88,90,93,96],
+    totalKpi: [80,84,86,89,91,94]
+  };
+  
+  let chartInstance = null;
+  
+  // Fungsi update KPI cards & chart berdasarkan pilihan filter (simulasi, hanya menunjukkan bahwa filter interaktif)
+  function refreshKPI() {
+    const startMonth = document.getElementById('startMonth').value;
+    const endMonth = document.getElementById('endMonth').value;
+    const year = document.getElementById('yearFilter').value;
+    const manager = document.getElementById('managerFilter').value;
+    const technician = document.getElementById('technicianFilter').value;
+    
+    // Simulasi update data berdasarkan filter (untuk tampilan template)
+    // Hanya contoh: merubah nilai sedikit untuk menunjukkan filter aktif, tapi tetap mempertahankan identitas
+    let slaMod = 92, qcMod = 96, repairMod = 2.1, repeatMod = 3, backlogMod = 4;
+    let totalService = 1284, totalTech=3, avgKpi=91, overdue=14;
+    
+    if(technician !== "Semua Teknisi") {
+      if(technician === "Fery") { slaMod = 94; qcMod = 97; repairMod = 1.9; repeatMod = 2; backlogMod = 1; totalService=520; avgKpi=95; }
+      else if(technician === "Budi") { slaMod = 88; qcMod = 91; repairMod = 3.2; repeatMod = 6; backlogMod = 3; totalService=410; avgKpi=84; }
+      else if(technician === "Andi") { slaMod = 77; qcMod = 83; repairMod = 5.0; repeatMod = 11; backlogMod = 7; totalService=354; avgKpi=72; }
+    } else {
+      // all technicians: rerata
+      if(manager === "Fery") { slaMod = 90; qcMod = 93; repairMod = 2.8; repeatMod = 5; backlogMod = 4; totalService=987; avgKpi=87; }
+    }
+    
+    document.getElementById('slaValue').innerText = slaMod + '%';
+    document.getElementById('qcValue').innerText = qcMod + '%';
+    document.getElementById('repairTimeValue').innerHTML = repairMod + ' Hari';
+    document.getElementById('repeatRateValue').innerText = repeatMod + '%';
+    document.getElementById('backlogValue').innerText = backlogMod + ' Unit';
+    document.getElementById('totalServiceYear').innerText = totalService.toLocaleString();
+    document.getElementById('totalTechYear').innerText = totalTech;
+    document.getElementById('avgKpiYear').innerText = avgKpi;
+    document.getElementById('overdueYear').innerText = overdue;
+    
+    // update chart data secara dinamis berdasarkan filter bulan & tahun (simulasi)
+    let labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'];
+    if(startMonth && endMonth) {
+      // hanya untuk simulasi visual: kita tetap gunakan 6 bulan
+    }
+    let newSlaData = [slaMod-7, slaMod-5, slaMod-3, slaMod-1, slaMod, slaMod+2];
+    let newQcData = [qcMod-8, qcMod-4, qcMod-2, qcMod, qcMod+1, qcMod+2];
+    let newTotalData = [avgKpi-11, avgKpi-7, avgKpi-4, avgKpi, avgKpi+2, avgKpi+3];
+    
+    if (chartInstance) {
+      chartInstance.data.datasets[0].data = newSlaData;
+      chartInstance.data.datasets[1].data = newQcData;
+      chartInstance.data.datasets[2].data = newTotalData;
+      chartInstance.update();
+    }
+    
+    // update tabel ranking (mengikuti filter teknisi)
+    updateRankingTable(technician);
+    
+    showToast(`✅ KPI diperbarui berdasarkan filter: Tahun ${year}, Teknisi: ${technician}`, '#3B82F6');
+  }
+  
+  function updateRankingTable(selectedTech) {
+    const tbody = document.getElementById('rankingTableBody');
+    let dataTeknisi = [
+      { rank:1, nama:"Fery", sla:"92%", qc:"96%", repair:"2.1 Hari", repeat:"3%", backlog:1, total:94, status:"excellent", label:"Excellent" },
+      { rank:2, nama:"Budi", sla:"88%", qc:"90%", repair:"3.2 Hari", repeat:"6%", backlog:3, total:84, status:"good", label:"Good" },
+      { rank:3, nama:"Andi", sla:"76%", qc:"82%", repair:"5.1 Hari", repeat:"10%", backlog:7, total:71, status:"bad", label:"Need Improvement" }
+    ];
+    
+    if(selectedTech !== "Semua Teknisi") {
+      dataTeknisi = dataTeknisi.filter(t => t.nama === selectedTech);
+      if(dataTeknisi.length === 0) dataTeknisi = []; 
+    }
+    
+    if(dataTeknisi.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:2rem;">Tidak ada data teknisi untuk filter ini</td></tr>`;
+      return;
+    }
+    
+    let html = '';
+    dataTeknisi.forEach(tech => {
+      let badgeClass = tech.status;
+      let badgeText = tech.label;
+      html += `<tr>
+        <td>${tech.rank}</td>
+        <td><strong>${tech.nama}</strong></td>
+        <td>${tech.sla}</td>
+        <td>${tech.qc}</td>
+        <td>${tech.repair}</td>
+        <td>${tech.repeat}</td>
+        <td>${tech.backlog}</td>
+        <td><strong>${tech.total}</strong></td>
+        <td><span class="score-badge ${badgeClass}">${badgeText}</span></td>
+      </tr>`;
+    });
+    tbody.innerHTML = html;
+  }
+  
+  function showToast(msg, borderColor="#3B82F6") {
+    let toastDiv = document.getElementById('toastMessage');
+    if(!toastDiv) return;
+    toastDiv.innerHTML = `<div class="toast-message" style="border-left-color:${borderColor}"><i class="fas fa-info-circle"></i> ${msg}</div>`;
+    setTimeout(() => {
+      if(toastDiv.firstChild) toastDiv.innerHTML = '';
+    }, 4000);
+  }
+  
+  // INIT CHART (dark theme style)
+  function initChart() {
+    const ctx = document.getElementById('kpiChart').getContext('2d');
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+        datasets: [
+          { label: 'SLA Achievement', data: [85,88,90,92,91,94], borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,0.05)', tension: 0.4, pointBackgroundColor: '#60A5FA', pointBorderColor: '#1E3A8A', borderWidth: 2 },
+          { label: 'QC Pass Rate', data: [82,86,88,90,93,96], borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.05)', tension: 0.4, pointBackgroundColor: '#34D399', borderWidth: 2 },
+          { label: 'Total KPI', data: [80,84,86,89,91,94], borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.05)', tension: 0.4, pointBackgroundColor: '#FBBF24', borderWidth: 2 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { labels: { color: '#CBD5E1', font: { size: 11, weight: 'bold' }, boxWidth: 12 } },
+          tooltip: { backgroundColor: '#0F172A', titleColor: '#F1F5F9', bodyColor: '#CBD5E1', borderColor: '#3B82F6', borderWidth: 1 }
+        },
+        scales: {
+          y: { grid: { color: '#334155' }, ticks: { color: '#94A3B8', stepSize: 10 }, title: { display: true, text: 'Persentase / Skor', color: '#9CA3AF' } },
+          x: { grid: { color: '#1E293B' }, ticks: { color: '#CBD5E1' } }
+        }
+      }
+    });
+  }
+  
+  // Load awal data tabel ranking
+  function loadDefaultRanking() {
+    updateRankingTable("Semua Teknisi");
+  }
+  
+  // Event listener filter
+  document.getElementById('applyKpiFilterBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    refreshKPI();
+  });
+  
+  // initial setup
+  window.addEventListener('DOMContentLoaded', () => {
+    initChart();
+    loadDefaultRanking();
+    // set nilai default kpi cards sesuai contoh awal
+    document.getElementById('slaValue').innerText = '92%';
+    document.getElementById('qcValue').innerText = '96%';
+    document.getElementById('repairTimeValue').innerHTML = '2.1 Hari';
+    document.getElementById('repeatRateValue').innerText = '3%';
+    document.getElementById('backlogValue').innerText = '4 Unit';
+    document.getElementById('totalServiceYear').innerText = '1,284';
+    document.getElementById('totalTechYear').innerText = '3';
+    document.getElementById('avgKpiYear').innerText = '91';
+    document.getElementById('overdueYear').innerText = '14';
+    showToast('✨ Dashboard KPI siap | Tampilan terintegrasi dengan NAB Service Center', '#22c55e');
+  });
+</script>
+</body>
+</html>

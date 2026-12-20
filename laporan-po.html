@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Purchase Order — NAB ERP</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10px;
+      color: #111;
+      background: #e5e7eb;
+      padding: 20px;
+    }
+
+    .toolbar {
+      max-width: 1200px;
+      margin: 0 auto 12px;
+      text-align: right;
+      background: #fff;
+      padding: 10px 14px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .toolbar button {
+      padding: 8px 18px;
+      background: #3B82F6;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-left: 6px;
+      font-family: inherit;
+    }
+    .toolbar button:hover { background: #2563EB; }
+    .toolbar button.secondary { background: #6B7280; }
+    .toolbar button.secondary:hover { background: #4B5563; }
+
+    .report-page {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 24px 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      min-height: 400px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 60px 20px;
+      color: #555;
+      font-size: 13px;
+    }
+    .error-box {
+      padding: 20px;
+      background: #fee2e2;
+      border: 1px solid #dc2626;
+      border-radius: 8px;
+      color: #991b1b;
+      font-size: 12px;
+    }
+
+    /* ============ HEADER ============ */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 3px double #111;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .logo {
+      height: 60px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .header-text { flex: 1; }
+    .company-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .company-sub {
+      font-size: 9px;
+      color: #555;
+      margin-top: 2px;
+    }
+    .doc-title {
+      text-align: right;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #111;
+    }
+    .doc-no {
+      text-align: right;
+      font-size: 11px;
+      font-weight: 600;
+      color: #444;
+      margin-top: 2px;
+    }
+
+    /* ============ STATUS BADGE ============ */
+    .status-banner {
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 12px;
+      letter-spacing: 0.3px;
+    }
+    .status-DRAFT         { background: #f1f5f9; border: 1px solid #64748b; color: #334155; }
+    .status-PENDING_OWNER { background: #fef3c7; border: 1px solid #d97706; color: #92400e; }
+    .status-APPROVED      { background: #d1fae5; border: 1px solid #059669; color: #065f46; }
+    .status-REJECTED      { background: #fee2e2; border: 1px solid #dc2626; color: #991b1b; }
+
+    /* ============ INFO GRID ============ */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .info-block {
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      padding: 8px 12px;
+    }
+    .info-block-title {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #374151;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .info-table {
+      width: 100%;
+      font-size: 10px;
+    }
+    .info-table td {
+      padding: 2px 0;
+      vertical-align: top;
+    }
+    .info-table td:first-child {
+      width: 90px;
+      color: #555;
+    }
+    .info-table td:last-child {
+      font-weight: 600;
+    }
+
+    /* ============ ITEMS TABLE ============ */
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 9px;
+    }
+    .items-table th,
+    .items-table td {
+      border: 1px solid #6b7280;
+      padding: 5px 6px;
+      vertical-align: top;
+    }
+    .items-table th {
+      background: #f3f4f6;
+      font-weight: 700;
+      text-align: left;
+      font-size: 8.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+    .items-table td.num { text-align: right; }
+    .items-table td.center { text-align: center; }
+    .items-table tbody tr:nth-child(even) td { background: #fafafa; }
+
+    /* ============ TOTALS ============ */
+    .totals-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 14px;
+    }
+    .totals-table {
+      border-collapse: collapse;
+      min-width: 340px;
+      font-size: 10px;
+    }
+    .totals-table td {
+      padding: 4px 10px;
+      border: 1px solid #d1d5db;
+    }
+    .totals-table td:first-child {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+      width: 60%;
+    }
+    .totals-table td:last-child {
+      text-align: right;
+      font-weight: 600;
+      min-width: 120px;
+    }
+    .totals-table tr.grand td {
+      background: #111;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* ============ APPROVAL INFO ============ */
+    .approval-info {
+      background: #f9fafb;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 9.5px;
+      line-height: 1.6;
+    }
+    .approval-info strong { color: #111; }
+    .approval-info.approved { background: #f0fdf4; border-color: #86efac; }
+    .approval-info.rejected { background: #fef2f2; border-color: #fecaca; }
+
+    /* ============ NOTES ============ */
+    .notes-block {
+      background: #fffbeb;
+      border: 1px dashed #d97706;
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 9.5px;
+      line-height: 1.5;
+    }
+    .notes-block strong {
+      display: block;
+      margin-bottom: 3px;
+      color: #92400e;
+      font-size: 9px;
+      text-transform: uppercase;
+    }
+
+    /* ============ SIGNATURE ============ */
+    .signature {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 30px;
+      margin-bottom: 12px;
+    }
+    .sig-box {
+      flex: 1;
+      text-align: center;
+      max-width: 220px;
+    }
+    .sig-box .role {
+      font-size: 10px;
+      font-weight: 600;
+      margin-bottom: 55px;
+      color: #374151;
+    }
+    .sig-box .line {
+      border-top: 1px solid #333;
+      padding-top: 4px;
+      font-size: 9px;
+      line-height: 1.4;
+    }
+    .sig-box .line strong {
+      display: block;
+      font-size: 9.5px;
+    }
+
+    /* ============ FOOTER ============ */
+    .footer {
+      border-top: 1px solid #d1d5db;
+      padding-top: 8px;
+      text-align: center;
+      font-size: 8.5px;
+      color: #6b7280;
+      margin-top: 10px;
+    }
+
+    /* ============ PRINT ============ */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+      .report-page {
+        max-width: none;
+        box-shadow: none;
+        padding: 0;
+        margin: 0;
+      }
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      .items-table tbody tr:nth-child(even) td { background: #fafafa !important; }
+      .items-table {
+        page-break-inside: auto;
+      }
+      .items-table tr {
+        page-break-inside: avoid;
+      }
+      .signature { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="toolbar" id="toolbar" style="display:none;">
+  <button onclick="window.print()">🖨 Print Ulang</button>
+  <button class="secondary" onclick="window.close()">✕ Tutup</button>
+</div>
+
+<div class="report-page" id="reportPage">
+  <div class="loading">Memuat data Purchase Order...</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const SUPABASE_URL = "https://vwhqesnfmbkstivudyne.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const params = new URLSearchParams(location.search);
+  const poId     = params.get('po_id');
+  const poNumber = params.get('po_number');
+  const autoPrint = params.get('autoprint') !== '0';
+
+  const esc = s => String(s ?? '')
+    .replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const fmtRp = n => {
+    const num = Number(n) || 0;
+    return 'Rp ' + num.toLocaleString('id-ID');
+  };
+
+  const fmtDate = d => {
+    if (!d) return '-';
+    try {
+      return new Date(d).toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' });
+    } catch { return d; }
+  };
+
+  const fmtDT = d => {
+    if (!d) return '-';
+    try {
+      return new Date(d).toLocaleString('id-ID', {
+        day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'
+      });
+    } catch { return d; }
+  };
+
+  function renderError(msg) {
+    document.getElementById('reportPage').innerHTML =
+      `<div class="error-box"><strong>⚠️ Gagal memuat PO:</strong><br>${esc(msg)}</div>`;
+  }
+
+  async function fetchPO() {
+    try {
+      // Fetch PO header
+      let query = sb.from('purchase_orders').select('*');
+      if (poId) {
+        query = query.eq('po_id', poId).maybeSingle();
+      } else if (poNumber) {
+        query = query.eq('po_number', poNumber).maybeSingle();
+      } else {
+        throw new Error('Parameter po_id / po_number tidak ditemukan di URL.');
+      }
+
+      const { data: po, error } = await query;
+      if (error) throw error;
+      if (!po) throw new Error('Purchase Order tidak ditemukan.');
+
+      // Fetch items
+      const { data: items, error: itemErr } = await sb.from('purchase_order_items')
+        .select('*')
+        .eq('po_id', po.po_id)
+        .order('item_id', { ascending: true });
+      if (itemErr) console.warn('items fetch error:', itemErr.message);
+
+      // Fetch vendor info (optional — kalau ada di tabel vendors)
+      let vendor = null;
+      if (po.supplier) {
+        const { data: vData } = await sb.from('vendors')
+          .select('*')
+          .eq('vendor_name', po.supplier)
+          .maybeSingle();
+        vendor = vData;
+      }
+
+      render(po, items || [], vendor);
+    } catch (e) {
+      console.error('[laporan-po]', e);
+      renderError(e.message);
+    }
+  }
+
+  function render(po, items, vendor) {
+    const apv = po.approval_status || 'DRAFT';
+    const vos = po.vendor_order_status || 'NOT_ORDERED';
+    const pay = po.payment_status || 'UNPAID';
+
+    // Status banner
+    let statusBannerHtml = '';
+    const statusLabel = {
+      DRAFT:         'DRAFT — Belum diajukan approval',
+      PENDING_OWNER: 'MENUNGGU APPROVAL OWNER',
+      APPROVED:      'APPROVED — Disetujui Owner',
+      REJECTED:      'REJECTED — Ditolak Owner'
+    }[apv] || apv;
+
+    statusBannerHtml = `<div class="status-banner status-${esc(apv)}">${esc(statusLabel)}</div>`;
+
+    // Vendor info block
+    let vendorBlock = `
+      <div class="info-block">
+        <div class="info-block-title">🏢 Supplier / Vendor</div>
+        <table class="info-table">
+          <tr><td>Nama</td><td>${esc(po.supplier || '-')}</td></tr>
+          ${vendor?.contact_person ? `<tr><td>Kontak</td><td>${esc(vendor.contact_person)}</td></tr>` : ''}
+          ${vendor?.phone ? `<tr><td>Telepon</td><td>${esc(vendor.phone)}</td></tr>` : ''}
+          ${vendor?.email ? `<tr><td>Email</td><td>${esc(vendor.email)}</td></tr>` : ''}
+          ${vendor?.address ? `<tr><td>Alamat</td><td style="font-weight:400;">${esc(vendor.address)}</td></tr>` : ''}
+          ${vendor?.vendor_type ? `<tr><td>Tipe</td><td>${esc(vendor.vendor_type)}</td></tr>` : ''}
+        </table>
+      </div>`;
+
+    // Items table
+    const itemsRows = (items || []).map((it, i) => `
+      <tr>
+        <td class="center">${i + 1}</td>
+        <td class="center">${esc(it.po_type || '-')}</td>
+        <td>${esc(it.manufacture || '-')}</td>
+        <td>${esc(it.country || '-')}</td>
+        <td><strong>${esc(it.item_name || '-')}</strong></td>
+        <td>${esc(it.brand || '-')}</td>
+        <td>${esc(it.model || '-')}</td>
+        <td>${esc(it.size || '-')}</td>
+        <td style="max-width:140px;">${esc(it.specification || '-')}</td>
+        <td class="num">${it.qty || 0}</td>
+        <td class="center">${esc(it.unit || '-')}</td>
+        <td class="num">${fmtRp(it.unit_price)}</td>
+        <td class="num"><strong>${fmtRp(it.total_price)}</strong></td>
+      </tr>
+    `).join('');
+
+    const itemsHtml = items && items.length
+      ? `<table class="items-table">
+          <thead>
+            <tr>
+              <th style="width:24px;">#</th>
+              <th style="width:70px;">PO Type</th>
+              <th style="width:85px;">Manufacture</th>
+              <th style="width:55px;">Negara</th>
+              <th>Nama Barang / Jasa</th>
+              <th style="width:60px;">Merk</th>
+              <th style="width:60px;">Tipe</th>
+              <th style="width:50px;">Ukuran</th>
+              <th style="width:100px;">Spesifikasi</th>
+              <th style="width:40px;">Qty</th>
+              <th style="width:40px;">Unit</th>
+              <th style="width:75px;">Harga</th>
+              <th style="width:85px;">Total</th>
+            </tr>
+          </thead>
+          <tbody>${itemsRows}</tbody>
+        </table>`
+      : `<div style="padding:20px;text-align:center;color:#dc2626;border:1px dashed #dc2626;border-radius:4px;margin-bottom:12px;">
+          ⚠️ PO ini belum memiliki item.
+        </div>`;
+
+    // Approval info
+    let approvalInfoHtml = '';
+    if (apv === 'APPROVED') {
+      approvalInfoHtml = `
+        <div class="approval-info approved">
+          <strong>✅ Disetujui oleh:</strong> ${esc(po.approved_by || '-')}
+          ${po.approved_at ? ` pada ${fmtDT(po.approved_at)}` : ''}
+          ${po.approval_notes ? `<br><strong>Catatan Approval:</strong> <em>"${esc(po.approval_notes)}"</em>` : ''}
+        </div>`;
+    } else if (apv === 'REJECTED') {
+      approvalInfoHtml = `
+        <div class="approval-info rejected">
+          <strong>❌ Ditolak oleh:</strong> ${esc(po.rejected_by || '-')}
+          ${po.rejected_at ? ` pada ${fmtDT(po.rejected_at)}` : ''}
+          ${po.rejection_reason ? `<br><strong>Alasan Penolakan:</strong> ${esc(po.rejection_reason)}` : ''}
+          ${Number(po.resubmit_count) > 0 ? `<br><small>Resubmit: ${po.resubmit_count}×</small>` : ''}
+        </div>`;
+    } else if (apv === 'PENDING_OWNER') {
+      approvalInfoHtml = `
+        <div class="approval-info">
+          <strong>⏳ Menunggu Approval Owner</strong>
+          ${po.approval_sent_at ? ` — dikirim ${fmtDT(po.approval_sent_at)}` : ''}
+        </div>`;
+    }
+
+    // Payment info
+    let paymentInfoHtml = '';
+    const paid = Number(po.payment_amount) || 0;
+    const total = Number(po.grand_total) || 0;
+    const isLunas = total > 0 && paid >= total - 0.01;
+    if (paid > 0) {
+      paymentInfoHtml = `
+        <div class="approval-info ${isLunas ? 'approved' : ''}">
+          <strong>💳 Pembayaran:</strong> ${isLunas ? '✅ LUNAS' : `💵 DP ${fmtRp(paid)} / ${fmtRp(total)} (sisa ${fmtRp(Math.max(0, total - paid))})`}
+        </div>`;
+    }
+
+    // Notes
+    const notesHtml = po.notes
+      ? `<div class="notes-block"><strong>Catatan PO:</strong>${esc(po.notes)}</div>`
+      : '';
+
+    // Print-ready HTML
+    const html = `
+      <div class="header">
+        <img src="logo-nab.png" alt="NAB Logo" class="logo"
+             onerror="this.src='https://via.placeholder.com/60x60?text=NAB'">
+        <div class="header-text">
+          <div class="company-name">NAB ERP System</div>
+          <div class="company-sub">PT NAB · Purchasing & Procurement</div>
+          <div class="company-sub">Departemen Purchasing</div>
+        </div>
+        <div>
+          <div class="doc-title">PURCHASE ORDER</div>
+          <div class="doc-no">${esc(po.po_number || '-')}</div>
+        </div>
+      </div>
+
+      ${statusBannerHtml}
+
+      <div class="info-grid">
+        <div class="info-block">
+          <div class="info-block-title">📋 Informasi PO</div>
+          <table class="info-table">
+            <tr><td>No. PO</td><td>${esc(po.po_number || '-')}</td></tr>
+            <tr><td>Tanggal</td><td>${fmtDate(po.po_date || po.created_at)}</td></tr>
+            <tr><td>Tipe PO</td><td>${esc(po.po_type || '-')}</td></tr>
+            <tr><td>No. PR</td><td>${esc(po.pr_number || '-')}</td></tr>
+            <tr><td>Kebutuhan</td><td>${esc(po.need_type || '-')}</td></tr>
+            <tr><td>Kategori</td><td>${esc(po.category || '-')}</td></tr>
+            <tr><td>Status Barang</td><td>${esc(po.item_status || '-')}</td></tr>
+            <tr><td>Vendor Order</td><td>${vos === 'ORDERED' ? '✅ ORDERED' : '⏳ NOT_ORDERED'}</td></tr>
+          </table>
+        </div>
+        ${vendorBlock}
+      </div>
+
+      ${itemsHtml}
+
+      <div class="totals-row">
+        <table class="totals-table">
+          <tr><td>Subtotal Barang</td><td>${fmtRp(po.subtotal)}</td></tr>
+          <tr><td>Ongkir / Freight</td><td>${fmtRp(po.shipping_cost)}</td></tr>
+          <tr><td>Biaya Layanan</td><td>${fmtRp(po.service_fee)}</td></tr>
+          <tr><td>Diskon</td><td>- ${fmtRp(po.discount)}</td></tr>
+          <tr><td>PPN 11%</td><td>${fmtRp(po.tax_amount)}</td></tr>
+          <tr class="grand"><td>GRAND TOTAL</td><td>${fmtRp(po.grand_total)}</td></tr>
+        </table>
+      </div>
+
+      ${approvalInfoHtml}
+      ${paymentInfoHtml}
+      ${notesHtml}
+
+      <div class="signature">
+        <div class="sig-box">
+          <div class="role">Dibuat Oleh</div>
+          <div class="line">
+            <strong>${esc(po.created_by || '( ......................... )')}</strong>
+            Purchasing Staff
+          </div>
+        </div>
+        <div class="sig-box">
+          <div class="role">Diperiksa Oleh</div>
+          <div class="line">
+            <strong>( ......................... )</strong>
+            Purchasing Manager
+          </div>
+        </div>
+        <div class="sig-box">
+          <div class="role">Disetujui Oleh</div>
+          <div class="line">
+            <strong>${esc(po.approved_by || '( ......................... )')}</strong>
+            Owner / Direktur
+            ${po.approved_at ? `<br><small style="color:#64748b;font-size:8px;">${fmtDT(po.approved_at)}</small>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        Dokumen ini digenerate otomatis oleh NAB ERP System · ${fmtDT(new Date())}
+        · PO ID: ${esc(po.po_id || '-')}
+      </div>
+    `;
+
+    document.getElementById('reportPage').innerHTML = html;
+    document.getElementById('toolbar').style.display = 'block';
+
+    // Auto-print setelah semua image loaded
+    if (autoPrint) {
+      triggerPrintWhenReady();
+    }
+  }
+
+  function triggerPrintWhenReady() {
+    const imgs = Array.from(document.querySelectorAll('#reportPage img'));
+    if (!imgs.length) {
+      setTimeout(() => window.print(), 300);
+      return;
+    }
+    let pending = imgs.length;
+    let triggered = false;
+    const firePrint = () => {
+      if (triggered) return;
+      triggered = true;
+      setTimeout(() => window.print(), 400);
+    };
+    imgs.forEach(img => {
+      if (img.complete && img.naturalWidth > 0) {
+        pending--;
+        if (pending === 0) firePrint();
+      } else {
+        const onDone = () => { pending--; if (pending === 0) firePrint(); };
+        img.addEventListener('load', onDone, { once: true });
+        img.addEventListener('error', onDone, { once: true });
+      }
+    });
+    setTimeout(firePrint, 2000);
+  }
+
+  fetchPO();
+})();
+</script>
+</body>
+</html>

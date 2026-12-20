@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KPI Report — NAB Purchasing Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --primary: #1E40AF;
+      --primary-light: #3B82F6;
+      --success: #16A34A;
+      --success-light: #22C55E;
+      --warn: #F59E0B;
+      --danger: #DC2626;
+      --gray-50: #F8FAFC;
+      --gray-100: #F1F5F9;
+      --gray-200: #E2E8F0;
+      --gray-600: #475569;
+      --gray-700: #334155;
+      --gray-800: #1E293B;
+      --gray-900: #0F172A;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #E5E7EB;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      line-height: 1.45;
+    }
+
+    .report-page {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+
+    /* ============ HEADER ============ */
+    .report-header {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      color: #ffffff;
+      padding: 30px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .brand-logo { display: flex; align-items: center; gap: 16px; }
+    .brand-logo img {
+      width: 60px; height: 60px; object-fit: contain;
+      background: #fff; border-radius: 12px; padding: 6px;
+    }
+    .brand-name { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.3px; }
+    .brand-tag { font-size: 0.75rem; opacity: 0.7; margin-top: 2px; letter-spacing: 0.5px; }
+    .report-title-block { text-align: right; }
+    .report-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+    .report-period { font-size: 0.85rem; opacity: 0.85; margin-top: 6px; }
+
+    /* ============ META BAR ============ */
+    .meta-bar {
+      background: #F1F5F9;
+      padding: 14px 40px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #E2E8F0;
+      font-size: 0.8rem;
+    }
+    .meta-item { color: var(--gray-600); }
+    .meta-item strong { color: var(--gray-800); font-weight: 700; }
+
+    /* ============ CONTENT ============ */
+    .content { padding: 30px 40px; }
+
+    .section { margin-bottom: 28px; }
+    .section-title {
+      font-size: 1rem; font-weight: 700; color: var(--gray-800);
+      padding-bottom: 8px; border-bottom: 2px solid var(--primary);
+      margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+    }
+    .section-title i { color: var(--primary); }
+
+    /* ============ SUMMARY CARDS ============ */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .summary-grid.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .summary-card {
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--gray-50);
+    }
+    .summary-card .label {
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--gray-600); font-weight: 600; margin-bottom: 6px;
+    }
+    .summary-card .value {
+      font-size: 1.5rem; font-weight: 700; color: var(--gray-900); line-height: 1;
+    }
+    .summary-card .value.sm { font-size: 1.1rem; }
+    .summary-card .sub {
+      font-size: 0.7rem; color: var(--gray-600); margin-top: 6px;
+    }
+    .summary-card.good { border-left: 4px solid var(--success); }
+    .summary-card.warn { border-left: 4px solid var(--warn); }
+    .summary-card.danger { border-left: 4px solid var(--danger); }
+    .summary-card.info { border-left: 4px solid var(--primary); }
+
+    /* ============ TABLE ============ */
+    table.data-table {
+      width: 100%; border-collapse: collapse; font-size: 0.8rem;
+    }
+    table.data-table thead th {
+      background: var(--primary); color: #ffffff;
+      padding: 10px 8px; text-align: left;
+      font-weight: 600; font-size: 0.7rem;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    table.data-table thead th.center { text-align: center; }
+    table.data-table thead th.right { text-align: right; }
+    table.data-table tbody td {
+      padding: 10px 8px; border-bottom: 1px solid var(--gray-200); vertical-align: middle;
+    }
+    table.data-table tbody td.center { text-align: center; }
+    table.data-table tbody td.right { text-align: right; }
+    table.data-table tbody tr:nth-child(even) { background: var(--gray-50); }
+    table.data-table tbody tr:hover { background: #EFF6FF; }
+    table.data-table tfoot td {
+      padding: 10px 8px; border-top: 2px solid var(--primary);
+      font-weight: 700; background: #EFF6FF;
+    }
+
+    .grade-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%;
+      font-weight: 700; color: #fff; font-size: 0.9rem;
+    }
+    .grade-A { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .grade-B { background: linear-gradient(135deg, #3B82F6, #2563EB); }
+    .grade-C { background: linear-gradient(135deg, #F59E0B, #D97706); }
+    .grade-D { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+    .score-badge {
+      display: inline-block; padding: 4px 12px; border-radius: 20px;
+      font-weight: 700; font-size: 0.85rem;
+    }
+    .score-A { background: #DCFCE7; color: #166534; }
+    .score-B { background: #DBEAFE; color: #1E40AF; }
+    .score-C { background: #FEF3C7; color: #92400E; }
+    .score-D { background: #FEE2E2; color: #991B1B; }
+
+    .medal-1 { color: #F59E0B; }
+    .medal-2 { color: #94A3B8; }
+    .medal-3 { color: #B45309; }
+
+    /* ============ PO PROFILE ============ */
+    .po-profile {
+      display: flex; align-items: center; gap: 20px;
+      padding: 20px; background: var(--gray-50);
+      border-radius: 16px; border: 1px solid var(--gray-200);
+      margin-bottom: 20px;
+    }
+    .po-avatar {
+      width: 80px; height: 80px; border-radius: 12px;
+      background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: 1.6rem; flex-shrink: 0;
+      text-align: center; line-height: 1.1;
+    }
+    .po-info { flex: 1; }
+    .po-number-lg { font-size: 1.3rem; font-weight: 700; color: var(--gray-900); font-family: monospace; }
+    .po-meta { font-size: 0.8rem; color: var(--gray-600); margin-top: 4px; }
+    .po-amount-lg { text-align: right; }
+    .po-amount-value { font-size: 1.6rem; font-weight: 800; line-height: 1; color: var(--success); }
+    .po-amount-label {
+      font-size: 0.7rem; color: var(--gray-600);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;
+    }
+
+    /* ============ KPI GRID ============ */
+    .kpi-grid-report {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 12px; margin-bottom: 20px;
+    }
+    .kpi-item {
+      border: 1px solid var(--gray-200); border-radius: 10px;
+      padding: 12px 14px; background: #fff;
+    }
+    .kpi-item-header {
+      display: flex; justify-content: space-between;
+      align-items: baseline; margin-bottom: 8px;
+    }
+    .kpi-item-label {
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.3px; color: var(--gray-600);
+    }
+    .kpi-item-value { font-size: 1.1rem; font-weight: 700; color: var(--gray-900); }
+    .kpi-item-score { font-size: 0.75rem; font-weight: 700; }
+    .kpi-item-score.good { color: var(--success); }
+    .kpi-item-score.warn { color: var(--warn); }
+    .kpi-item-score.bad  { color: var(--danger); }
+
+    .kpi-bar { height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden; }
+    .kpi-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+    .kpi-bar-fill.good { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .kpi-bar-fill.warn { background: linear-gradient(90deg, #F59E0B, #FCD34D); }
+    .kpi-bar-fill.bad  { background: linear-gradient(90deg, #ef4444, #FCA5A5); }
+
+    /* ============ PARETO BAR INLINE ============ */
+    .pareto-bar-wrap {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .pareto-bar-track {
+      flex: 1; background: rgba(51,65,85,0.15); height: 8px;
+      border-radius: 4px; overflow: hidden;
+    }
+    .pareto-bar-fill {
+      height: 100%; border-radius: 4px;
+    }
+
+    /* ============ RECOMMENDATION ============ */
+    .recommendation-box {
+      background: linear-gradient(135deg, #FFFBEB, #FEF3C7);
+      border-left: 4px solid var(--warn);
+      border-radius: 12px; padding: 16px 20px; margin-top: 16px;
+    }
+    .recommendation-box.good {
+      background: linear-gradient(135deg, #F0FDF4, #DCFCE7);
+      border-left-color: var(--success);
+    }
+    .recommendation-box.danger {
+      background: linear-gradient(135deg, #FEF2F2, #FEE2E2);
+      border-left-color: var(--danger);
+    }
+    .recommendation-title {
+      font-weight: 700; color: var(--gray-800);
+      margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+    }
+    .recommendation-title i { color: var(--warn); }
+    .recommendation-box.good .recommendation-title i { color: var(--success); }
+    .recommendation-box.danger .recommendation-title i { color: var(--danger); }
+    .recommendation-text { font-size: 0.85rem; color: var(--gray-700); line-height: 1.6; }
+    .recommendation-list { list-style: none; padding: 0; margin: 8px 0 0 0; }
+    .recommendation-list li {
+      padding-left: 20px; position: relative;
+      margin-bottom: 4px; font-size: 0.82rem; color: var(--gray-700);
+    }
+    .recommendation-list li::before {
+      content: '→'; position: absolute; left: 0;
+      color: var(--primary); font-weight: 700;
+    }
+
+    /* ============ FOOTER ============ */
+    .report-footer {
+      background: var(--gray-50); padding: 20px 40px;
+      border-top: 1px solid var(--gray-200);
+      font-size: 0.75rem; color: var(--gray-600);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+
+    /* ============ ACTION BAR ============ */
+    .action-bar {
+      position: fixed; bottom: 24px; right: 24px;
+      display: flex; gap: 12px; z-index: 100;
+    }
+    .action-btn {
+      border: none; padding: 12px 20px; border-radius: 40px;
+      font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      transition: transform 0.2s, box-shadow 0.2s; font-family: inherit;
+    }
+    .action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+    .action-btn-print { background: var(--danger); color: #fff; }
+    .action-btn-close { background: var(--gray-800); color: #fff; }
+
+    /* ============ LOADING ============ */
+    #loadingOverlay {
+      position: fixed; inset: 0; background: rgba(255,255,255,0.95);
+      z-index: 9999; display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 14px;
+      font-family: 'Inter', sans-serif; color: var(--primary); font-weight: 600;
+    }
+    #loadingOverlay .spinner {
+      width: 44px; height: 44px; border: 4px solid #E5E7EB;
+      border-top-color: var(--primary); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: #FEE2E2; color: #991B1B;
+      padding: 20px 30px; border-radius: 14px;
+      margin: 30px 40px; font-size: 0.9rem;
+      border-left: 4px solid var(--danger);
+    }
+
+    /* ============ PRINT ============ */
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      html, body {
+        width: 210mm; min-height: 297mm;
+        margin: 0 !important; padding: 0 !important;
+        background: #fff !important;
+      }
+      body { display: block; }
+      .report-page {
+        width: 100% !important; min-height: auto !important;
+        border-radius: 0 !important; box-shadow: none !important;
+      }
+      .action-bar { display: none !important; }
+      #loadingOverlay { display: none !important; }
+      .report-header, .meta-bar, .summary-card, .kpi-item,
+      .recommendation-box, .po-profile {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      table.data-table thead th {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .grade-badge, .score-badge {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .section { page-break-inside: avoid; }
+      table.data-table { page-break-inside: auto; }
+      table.data-table tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <div>Memuat data KPI Purchasing...</div>
+</div>
+
+<div class="report-page" id="reportPage">
+  <!-- Content di-inject oleh JS -->
+</div>
+
+<div class="action-bar">
+  <button class="action-btn action-btn-print" onclick="printReport()">
+    <i class="fas fa-print"></i> Print / PDF
+  </button>
+  <button class="action-btn action-btn-close" onclick="window.close()">
+    <i class="fas fa-times"></i> Tutup
+  </button>
+</div>
+
+<script>
+// ================================================================
+// KONFIGURASI SUPABASE
+// ================================================================
+const SUPABASE_URL = "https://vwhqesnfmbkstivudyne.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ================================================================
+// STATE
+// ================================================================
+let reportData = null;
+
+// ================================================================
+// URL PARAMS
+// ================================================================
+function getURLParams() {
+  const p = new URLSearchParams(window.location.search);
+  return {
+    mode:   p.get('mode')   || 'team',      // 'team' | 'po'
+    start:  p.get('start')  || '',
+    end:    p.get('end')    || '',
+    po_id:  p.get('po_id')  || '',
+    type:   p.get('type')   || ''           // filter po_type: '' | 'LOKAL' | 'INTERNASIONAL' | 'UMUM'
+  };
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function parseDateSafe(dateStr) {
+  if (!dateStr) return null;
+  const str = String(dateStr).trim();
+  if (!str) return null;
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const d = new Date(parseInt(isoMatch[1]), parseInt(isoMatch[2]) - 1, parseInt(isoMatch[3]));
+    if (!isNaN(d.getTime())) return d;
+  }
+  const d = new Date(str);
+  if (!isNaN(d.getTime())) return d;
+  return null;
+}
+
+function formatDateID(v) {
+  if (!v) return '-';
+  const d = parseDateSafe(v);
+  if (!d) return String(v);
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+function formatRupiah(n) {
+  if (!n && n !== 0) return 'Rp 0';
+  return 'Rp ' + Number(n).toLocaleString('id-ID');
+}
+
+function formatRupiahShort(n) {
+  const num = Number(n) || 0;
+  if (num >= 1e9) return 'Rp ' + (num / 1e9).toFixed(2) + ' M';
+  if (num >= 1e6) return 'Rp ' + (num / 1e6).toFixed(1) + ' Jt';
+  if (num >= 1e3) return 'Rp ' + (num / 1e3).toFixed(0) + ' Rb';
+  return formatRupiah(num);
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+// ================================================================
+// GRADE HELPER — konversi persentase/skor jadi grade A/B/C/D
+// ================================================================
+function gradeFromPct(pct, higherIsBetter = true) {
+  const p = higherIsBetter ? pct : (100 - pct);
+  if (p >= 90) return { grade: 'A', label: 'Excellent', color: '#22c55e' };
+  if (p >= 75) return { grade: 'B', label: 'Good', color: '#3B82F6' };
+  if (p >= 60) return { grade: 'C', label: 'Fair', color: '#F59E0B' };
+  return { grade: 'D', label: 'Needs Improvement', color: '#ef4444' };
+}
+
+// ================================================================
+// FETCH DATA
+// ================================================================
+async function fetchTeamData(params) {
+  const { start, end, type } = params;
+
+  let q = sb.from('purchase_orders')
+    .select('*')
+    .gte('po_date', start)
+    .lte('po_date', end);
+
+  if (type) {
+    if (type === 'INTERNASIONAL') q = q.in('po_type', ['INTERNASIONAL', 'IMPOR']);
+    else q = q.eq('po_type', type);
+  }
+
+  const { data: poList, error: errPO } = await q;
+  if (errPO) throw errPO;
+  if (!poList || poList.length === 0) {
+    throw new Error(`Tidak ada Purchase Order pada periode ${formatDateID(start)} — ${formatDateID(end)}.`);
+  }
+
+  // Fetch receiving records untuk PO-PO ini
+  const poIds = poList.map(p => p.po_id);
+  const { data: receiving } = await sb.from('goods_receipts')
+    .select('*')
+    .in('po_id', poIds);
+
+  return { mode: 'team', period: { start, end, type }, poList, receiving: receiving || [] };
+}
+
+async function fetchPOData(params) {
+  const { po_id } = params;
+  if (!po_id) throw new Error('Parameter po_id wajib diisi untuk mode=po.');
+
+  const { data: po, error: errPO } = await sb.from('purchase_orders')
+    .select('*').eq('po_id', po_id).single();
+  if (errPO) throw errPO;
+  if (!po) throw new Error('PO tidak ditemukan.');
+
+  const { data: items } = await sb.from('purchase_order_items')
+    .select('*').eq('po_id', po_id).order('item_name');
+
+  const { data: receiving } = await sb.from('goods_receipts')
+    .select('*').eq('po_id', po_id).order('received_date', { ascending: true });
+
+  return { mode: 'po', po, items: items || [], receiving: receiving || [] };
+}
+
+// ================================================================
+// COMPUTE TEAM METRICS
+// ================================================================
+function computeTeamMetrics(poList, receiving) {
+  const totalPO   = poList.length;
+  const totalSpend = poList.reduce((s, p) => s + (Number(p.grand_total) || 0), 0);
+  const avgPOValue = totalPO > 0 ? totalSpend / totalPO : 0;
+
+  // Approval metrics
+  const decided  = poList.filter(p => ['APPROVED', 'REJECTED'].includes(p.approval_status || ''));
+  const rejected = decided.filter(p => (p.approval_status || '') === 'REJECTED');
+  const rejectionRate = decided.length > 0 ? (rejected.length / decided.length * 100) : 0;
+
+  // Savings metrics (diskon + ongkir)
+  const totalSubtotal = poList.reduce((s, p) => s + (Number(p.subtotal) || 0), 0);
+  const totalDiskon   = poList.reduce((s, p) => s + (Number(p.discount) || 0), 0);
+  const totalOngkir   = poList.reduce((s, p) => s + (Number(p.shipping_cost) || 0), 0);
+  const poWithDiskon  = poList.filter(p => (Number(p.discount) || 0) > 0).length;
+  const poFreeShipping = poList.filter(p => (Number(p.shipping_cost) || 0) === 0).length;
+
+  const discountRate     = totalSubtotal > 0 ? (totalDiskon / totalSubtotal * 100) : 0;
+  const freeShippingRate = totalPO > 0 ? (poFreeShipping / totalPO * 100) : 0;
+  const shippingRatio    = totalSubtotal > 0 ? (totalOngkir / totalSubtotal * 100) : 0;
+  const shippingEfficiency = Math.max(0, 100 - shippingRatio);
+  const savingsScore     = (discountRate + shippingEfficiency) / 2;
+
+  // Receiving metrics
+  const totalOrdered  = receiving.reduce((s, r) => s + (Number(r.qty_ordered) || 0), 0);
+  const totalReceived = receiving.reduce((s, r) => s + (Number(r.qty_received) || 0), 0);
+  const receivingAccuracy = totalOrdered > 0 ? (totalReceived / totalOrdered * 100) : 100;
+
+  const damageCount = receiving.filter(r => r.condition === 'RUSAK').length;
+  const damageRate  = receiving.length > 0 ? (damageCount / receiving.length * 100) : 0;
+
+  // Vendor concentration
+  const spendByVendor = {};
+  poList.forEach(p => {
+    const v = p.supplier || 'LAINNYA';
+    spendByVendor[v] = (spendByVendor[v] || 0) + (Number(p.grand_total) || 0);
+  });
+  const sortedVendors = Object.entries(spendByVendor)
+    .map(([name, amount]) => ({ name, amount, pct: totalSpend > 0 ? (amount / totalSpend * 100) : 0 }))
+    .sort((a, b) => b.amount - a.amount);
+  const topVendorSpend = sortedVendors[0]?.amount || 0;
+  const vendorConcentration = totalSpend > 0 ? (topVendorSpend / totalSpend * 100) : 0;
+
+  // Pareto per kategori
+  const spendByCat = {};
+  poList.forEach(p => {
+    const c = p.category || 'LAINNYA';
+    spendByCat[c] = (spendByCat[c] || 0) + (Number(p.grand_total) || 0);
+  });
+  const sortedCats = Object.entries(spendByCat)
+    .map(([cat, amount]) => ({ cat, amount, pct: totalSpend > 0 ? (amount / totalSpend * 100) : 0 }))
+    .sort((a, b) => b.amount - a.amount);
+  let cumPct = 0;
+  const paretoData = sortedCats.map(r => {
+    cumPct += r.pct;
+    return { ...r, cumPct };
+  });
+
+  // Status counts
+  const pendingApproval = poList.filter(p => (p.approval_status || 'DRAFT') === 'PENDING_OWNER').length;
+  const ordered         = poList.filter(p => p.vendor_order_status === 'ORDERED').length;
+  const closeCount      = poList.filter(p => p.item_status === 'CLOSE').length;
+  const unpaidCount     = poList.filter(p => p.payment_status === 'UNPAID').length;
+
+  return {
+    totalPO, totalSpend, avgPOValue,
+    rejectionRate, decidedCount: decided.length, rejectedCount: rejected.length,
+    totalDiskon, totalOngkir, totalSubtotal,
+    discountRate, freeShippingRate, shippingEfficiency, savingsScore,
+    poWithDiskon, poFreeShipping,
+    totalOrdered, totalReceived, receivingAccuracy, damageRate, damageCount,
+    receivingRows: receiving.length,
+    vendorConcentration, topVendorSpend, sortedVendors,
+    paretoData,
+    pendingApproval, ordered, closeCount, unpaidCount
+  };
+}
+
+// ================================================================
+// RENDER — TEAM MODE
+// ================================================================
+function renderTeamReport(data) {
+  const { poList, receiving, period } = data;
+  const m = computeTeamMetrics(poList, receiving);
+
+  // Grades
+  const rejectionGrade = gradeFromPct(m.rejectionRate, false);
+  const savingsGrade   = gradeFromPct(m.savingsScore, true);
+  const accuracyGrade  = gradeFromPct(m.receivingAccuracy, true);
+  const damageGrade    = gradeFromPct(m.damageRate, false);
+  const concGrade      = gradeFromPct(m.vendorConcentration, false);
+
+  // Pareto rows
+  const paretoRows = m.paretoData.map((r, i) => {
+    const barColor = i < 3 ? '#FCD34D' : i < 6 ? '#93C5FD' : '#94A3B8';
+    return `<tr>
+      <td><strong style="color:${barColor};">${escapeHtml(r.cat)}</strong></td>
+      <td class="right" style="color:#16A34A;font-weight:700;">${formatRupiah(r.amount)}</td>
+      <td class="right">
+        <div class="pareto-bar-wrap">
+          <div class="pareto-bar-track">
+            <div class="pareto-bar-fill" style="width:${r.pct}%;background:${barColor};"></div>
+          </div>
+          <span style="min-width:52px;text-align:right;color:${barColor};font-weight:600;">${r.pct.toFixed(1)}%</span>
+        </div>
+      </td>
+      <td class="right" style="font-weight:${r.cumPct <= 80 ? '700' : '500'};color:${r.cumPct <= 80 ? '#F59E0B' : '#475569'};">
+        ${r.cumPct.toFixed(1)}%
+      </td>
+    </tr>`;
+  }).join('');
+
+  // Pareto insight
+  const criticalRows = m.paretoData.filter(r => r.cumPct <= 80);
+  const criticalCount = Math.max(1, criticalRows.length);
+  const top3Cats = m.paretoData.slice(0, 3).map(r => r.cat).join(', ');
+  const top3Pct = m.paretoData.slice(0, 3).reduce((s, r) => s + r.pct, 0).toFixed(1);
+
+  // Top vendors
+  const topVendorsRows = m.sortedVendors.slice(0, 8).map((v, i) => {
+    const medal = i === 0 ? '<i class="fas fa-trophy medal-1"></i>'
+                : i === 1 ? '<i class="fas fa-medal medal-2"></i>'
+                : i === 2 ? '<i class="fas fa-award medal-3"></i>'
+                : `#${i + 1}`;
+    const poCount = poList.filter(p => (p.supplier || 'LAINNYA') === v.name).length;
+    return `<tr>
+      <td class="center" style="font-weight:700;">${medal}</td>
+      <td><strong>${escapeHtml(v.name)}</strong></td>
+      <td class="center">${poCount}</td>
+      <td class="right" style="color:#16A34A;font-weight:700;">${formatRupiah(v.amount)}</td>
+      <td class="right" style="font-weight:600;color:#1E40AF;">${v.pct.toFixed(1)}%</td>
+    </tr>`;
+  }).join('');
+
+  // Recent POs
+  const recentPOs = [...poList]
+    .sort((a, b) => new Date(b.po_date || b.created_at) - new Date(a.po_date || a.created_at))
+    .slice(0, 12);
+
+  const recentRows = recentPOs.map(p => {
+    const apv = p.approval_status || 'DRAFT';
+    const apvBadge = apv === 'APPROVED' ? '<span style="background:#DCFCE7;color:#166534;padding:2px 8px;border-radius:10px;font-size:0.65rem;font-weight:700;">✅ APPROVED</span>'
+                    : apv === 'REJECTED' ? '<span style="background:#FEE2E2;color:#991B1B;padding:2px 8px;border-radius:10px;font-size:0.65rem;font-weight:700;">❌ REJECTED</span>'
+                    : apv === 'PENDING_OWNER' ? '<span style="background:#FEF3C7;color:#92400E;padding:2px 8px;border-radius:10px;font-size:0.65rem;font-weight:700;">⏳ WAITING</span>'
+                    : '<span style="background:#E2E8F0;color:#475569;padding:2px 8px;border-radius:10px;font-size:0.65rem;font-weight:700;">🟢 DRAFT</span>';
+    return `<tr>
+      <td><strong style="color:#1E40AF;font-family:monospace;font-size:0.75rem;">${escapeHtml(p.po_number)}</strong></td>
+      <td class="center">${formatDateID(p.po_date)}</td>
+      <td>${escapeHtml(p.supplier || '-')}</td>
+      <td class="center">${escapeHtml(p.category || '-')}</td>
+      <td class="right" style="font-weight:700;color:#16A34A;">${formatRupiah(p.grand_total)}</td>
+      <td class="center">${apvBadge}</td>
+    </tr>`;
+  }).join('');
+
+  // Recommendations
+  const issues = [];
+  const strengths = [];
+  if (m.rejectionRate > 10) issues.push({ k: 'Approval Rejection Rate', msg: `${m.rejectionRate.toFixed(1)}% PO ditolak Owner (${m.rejectedCount}/${m.decidedCount}). Target ≤ 5%. Review kualitas dokumen sebelum ajukan.` });
+  else if (m.decidedCount > 0) strengths.push(`Approval rejection rate ${m.rejectionRate.toFixed(1)}% — kualitas pengajuan baik`);
+  if (m.discountRate < 2) issues.push({ k: 'Discount Rate', msg: `Diskon rata-rata hanya ${m.discountRate.toFixed(2)}% dari subtotal. Negosiasi lebih agresif di kategori Pareto teratas.` });
+  else strengths.push(`Berhasil dapat diskon ${formatRupiah(m.totalDiskon)} (${m.discountRate.toFixed(2)}%)`);
+  if (m.freeShippingRate < 30) issues.push({ k: 'Free Shipping Rate', msg: `Hanya ${m.freeShippingRate.toFixed(1)}% PO free shipping (${m.poFreeShipping}/${m.totalPO}). Negosiasi ongkir gratis untuk order di atas threshold.` });
+  else strengths.push(`Free shipping rate ${m.freeShippingRate.toFixed(1)}% — efisiensi ongkir baik`);
+  if (m.receivingAccuracy < 98 && m.receivingRows > 0) issues.push({ k: 'Receiving Accuracy', msg: `Akurasi penerimaan ${m.receivingAccuracy.toFixed(1)}% (target ≥ 98%). Vendor sering kirim kurang dari PO.` });
+  else if (m.receivingRows > 0) strengths.push(`Receiving accuracy ${m.receivingAccuracy.toFixed(1)}% — vendor kirim sesuai`);
+  if (m.damageRate > 2) issues.push({ k: 'Damage Rate', msg: `Damage rate ${m.damageRate.toFixed(1)}% (${m.damageCount} kasus). Review kualitas packaging vendor.` });
+  if (m.vendorConcentration > 40) issues.push({ k: 'Vendor Concentration', msg: `Top vendor menguasai ${m.vendorConcentration.toFixed(1)}% spend. Risiko ketergantungan — cari vendor alternatif.` });
+  else if (m.sortedVendors.length > 1) strengths.push(`Vendor concentration ${m.vendorConcentration.toFixed(1)}% — portfolio vendor sehat`);
+
+  let recHtml = '';
+  if (issues.length > 0) {
+    recHtml += `<div class="recommendation-box ${issues.length >= 3 ? 'danger' : ''}">
+      <div class="recommendation-title"><i class="fas fa-lightbulb"></i> Area yang Perlu Ditingkatkan</div>
+      <div class="recommendation-text">
+        <ul class="recommendation-list">
+          ${issues.map(i => `<li><strong>${escapeHtml(i.k)}:</strong> ${escapeHtml(i.msg)}</li>`).join('')}
+        </ul>
+      </div>
+    </div>`;
+  }
+  if (strengths.length > 0) {
+    recHtml += `<div class="recommendation-box good" style="margin-top:12px;">
+      <div class="recommendation-title"><i class="fas fa-check-circle"></i> Kekuatan yang Dipertahankan</div>
+      <div class="recommendation-text">
+        <ul class="recommendation-list">
+          ${strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+        </ul>
+      </div>
+    </div>`;
+  }
+  if (!recHtml) {
+    recHtml = `<div class="recommendation-box good">
+      <div class="recommendation-title"><i class="fas fa-star"></i> Performa Tim Purchasing Excellent</div>
+      <div class="recommendation-text">Semua KPI utama berada di zona baik. Pertahankan konsistensi.</div>
+    </div>`;
+  }
+
+  const typeLabel = period.type === 'LOKAL' ? 'Pembelian Lokal'
+                  : period.type === 'INTERNASIONAL' ? 'Pembelian Internasional'
+                  : period.type === 'UMUM' ? 'Pembelian Umum'
+                  : 'Semua Tipe';
+
+  document.getElementById('reportPage').innerHTML = `
+    <div class="report-header">
+      <div class="brand-logo">
+        <img src="logo-nab.png" alt="NAB Logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-name">NAB Purchasing Center</div>
+          <div class="brand-tag">procurement · negotiation · vendor management</div>
+        </div>
+      </div>
+      <div class="report-title-block">
+        <div class="report-title">LAPORAN KPI PURCHASING</div>
+        <div class="report-period">
+          Periode: ${formatDateID(period.start)} — ${formatDateID(period.end)}
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item"><strong>Mode:</strong> Ringkasan Tim Purchasing</div>
+      <div class="meta-item"><strong>Tipe:</strong> ${typeLabel}</div>
+      <div class="meta-item"><strong>Total PO:</strong> ${m.totalPO}</div>
+      <div class="meta-item"><strong>Vendor Unik:</strong> ${m.sortedVendors.length}</div>
+      <div class="meta-item"><strong>Dicetak:</strong> ${new Date().toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+
+    <div class="content">
+      <!-- RINGKASAN UTAMA -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-pie"></i> Ringkasan Tim Purchasing
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card info">
+            <div class="label">Total PO</div>
+            <div class="value">${m.totalPO}</div>
+            <div class="sub">Ordered: ${m.ordered} · Close: ${m.closeCount}</div>
+          </div>
+          <div class="summary-card good">
+            <div class="label">Total Belanja</div>
+            <div class="value sm" style="color:#16A34A;">${formatRupiahShort(m.totalSpend)}</div>
+            <div class="sub">${formatRupiah(m.totalSpend)}</div>
+          </div>
+          <div class="summary-card info">
+            <div class="label">Avg PO Value</div>
+            <div class="value sm" style="color:#1E40AF;">${formatRupiahShort(m.avgPOValue)}</div>
+            <div class="sub">Rata-rata per PO</div>
+          </div>
+          <div class="summary-card ${rejectionGrade.grade === 'A' || rejectionGrade.grade === 'B' ? 'good' : rejectionGrade.grade === 'C' ? 'warn' : 'danger'}">
+            <div class="label">Approval Rejection Rate</div>
+            <div class="value" style="color:${rejectionGrade.color};">${m.rejectionRate.toFixed(1)}%</div>
+            <div class="sub">${m.rejectedCount} / ${m.decidedCount} PO ditolak</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI PROCUREMENT & KUALITAS -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-bar"></i> KPI Procurement &amp; Kualitas Vendor
+        </div>
+        <div class="kpi-grid-report">
+          <div class="kpi-item">
+            <div class="kpi-item-header">
+              <div>
+                <div class="kpi-item-label">💰 Discount Rate</div>
+                <div class="kpi-item-value">${m.discountRate.toFixed(2)}%</div>
+                <div style="font-size:0.65rem;color:#94A3B8;margin-top:4px;">
+                  ${formatRupiah(m.totalDiskon)} dari ${formatRupiah(m.totalSubtotal)}
+                </div>
+                <div style="font-size:0.6rem;color:#64748B;margin-top:2px;font-style:italic;">Target ≥ 3%</div>
+              </div>
+              <div class="kpi-item-score ${m.discountRate >= 3 ? 'good' : m.discountRate >= 1 ? 'warn' : 'bad'}">
+                ${m.poWithDiskon}/${m.totalPO} PO
+              </div>
+            </div>
+            <div class="kpi-bar">
+              <div class="kpi-bar-fill ${m.discountRate >= 3 ? 'good' : m.discountRate >= 1 ? 'warn' : 'bad'}" style="width:${Math.min(100, m.discountRate * 20)}%;"></div>
+            </div>
+          </div>
+
+          <div class="kpi-item">
+            <div class="kpi-item-header">
+              <div>
+                <div class="kpi-item-label">🚚 Free Shipping Rate</div>
+                <div class="kpi-item-value">${m.freeShippingRate.toFixed(1)}%</div>
+                <div style="font-size:0.65rem;color:#94A3B8;margin-top:4px;">
+                  ${m.poFreeShipping}/${m.totalPO} PO bebas ongkir
+                </div>
+                <div style="font-size:0.6rem;color:#64748B;margin-top:2px;font-style:italic;">Target ≥ 40%</div>
+              </div>
+              <div class="kpi-item-score ${m.freeShippingRate >= 40 ? 'good' : m.freeShippingRate >= 20 ? 'warn' : 'bad'}">
+                Eff. ${m.shippingEfficiency.toFixed(0)}/100
+              </div>
+            </div>
+            <div class="kpi-bar">
+              <div class="kpi-bar-fill ${m.freeShippingRate >= 40 ? 'good' : m.freeShippingRate >= 20 ? 'warn' : 'bad'}" style="width:${m.freeShippingRate}%;"></div>
+            </div>
+          </div>
+
+          <div class="kpi-item">
+            <div class="kpi-item-header">
+              <div>
+                <div class="kpi-item-label">📦 Receiving Accuracy</div>
+                <div class="kpi-item-value">${m.receivingAccuracy.toFixed(1)}%</div>
+                <div style="font-size:0.65rem;color:#94A3B8;margin-top:4px;">
+                  ${m.totalReceived} / ${m.totalOrdered} unit diterima
+                </div>
+                <div style="font-size:0.6rem;color:#64748B;margin-top:2px;font-style:italic;">Target ≥ 98%</div>
+              </div>
+              <div class="kpi-item-score ${accuracyGrade.grade === 'A' ? 'good' : accuracyGrade.grade === 'B' ? 'good' : accuracyGrade.grade === 'C' ? 'warn' : 'bad'}">
+                ${m.receivingRows} GR
+              </div>
+            </div>
+            <div class="kpi-bar">
+              <div class="kpi-bar-fill ${accuracyGrade.grade === 'A' || accuracyGrade.grade === 'B' ? 'good' : accuracyGrade.grade === 'C' ? 'warn' : 'bad'}" style="width:${m.receivingAccuracy}%;"></div>
+            </div>
+          </div>
+
+          <div class="kpi-item">
+            <div class="kpi-item-header">
+              <div>
+                <div class="kpi-item-label">⚠️ Damage Rate</div>
+                <div class="kpi-item-value">${m.damageRate.toFixed(1)}%</div>
+                <div style="font-size:0.65rem;color:#94A3B8;margin-top:4px;">
+                  ${m.damageCount} kasus rusak dari ${m.receivingRows} GR
+                </div>
+                <div style="font-size:0.6rem;color:#64748B;margin-top:2px;font-style:italic;">Target ≤ 2%</div>
+              </div>
+              <div class="kpi-item-score ${m.damageRate <= 2 ? 'good' : m.damageRate <= 5 ? 'warn' : 'bad'}">
+                ${m.damageRate <= 2 ? 'Aman' : m.damageRate <= 5 ? 'Waspada' : 'Kritis'}
+              </div>
+            </div>
+            <div class="kpi-bar">
+              <div class="kpi-bar-fill ${m.damageRate <= 2 ? 'good' : m.damageRate <= 5 ? 'warn' : 'bad'}" style="width:${Math.min(100, m.damageRate * 10)}%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PARETO PER KATEGORI -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-pie"></i> Spend per Kategori (Pareto 80/20)
+        </div>
+        <div style="background:rgba(252,211,77,0.08);border:1px solid rgba(252,211,77,0.4);
+                    padding:10px 14px;border-radius:8px;font-size:0.78rem;color:#78350F;margin-bottom:12px;">
+          <i class="fas fa-lightbulb" style="color:#F59E0B;"></i>
+          <strong>${criticalCount} kategori</strong> menyumbang <strong>80%</strong> dari total belanja
+          (${formatRupiah(m.totalSpend)}). Top 3:
+          <strong>${escapeHtml(top3Cats)}</strong> = <strong>${top3Pct}%</strong>.
+          <em>Fokus negosiasi di sini.</em>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kategori</th>
+              <th class="right" style="width:140px;">Total Spend</th>
+              <th class="right" style="width:200px;">% dari Total</th>
+              <th class="right" style="width:100px;">Cumulative</th>
+            </tr>
+          </thead>
+          <tbody>${paretoRows}</tbody>
+        </table>
+      </div>
+
+      <!-- TOP VENDORS -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-store"></i> Top Vendor by Spend
+          <span style="font-size:0.7rem;font-weight:400;color:#64748B;margin-left:auto;">
+            Vendor concentration: <strong style="color:${concGrade.color};">${m.vendorConcentration.toFixed(1)}%</strong>
+          </span>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="center" style="width:60px;">Rank</th>
+              <th>Vendor</th>
+              <th class="center" style="width:80px;">PO Count</th>
+              <th class="right" style="width:160px;">Total Spend</th>
+              <th class="right" style="width:90px;">Share</th>
+            </tr>
+          </thead>
+          <tbody>${topVendorsRows}</tbody>
+        </table>
+      </div>
+
+      <!-- RECENT PO -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-file-contract"></i> Daftar PO Terbaru (max 12)
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>No. PO</th>
+              <th class="center" style="width:100px;">Tanggal</th>
+              <th>Supplier</th>
+              <th class="center" style="width:100px;">Kategori</th>
+              <th class="right" style="width:140px;">Grand Total</th>
+              <th class="center" style="width:120px;">Approval</th>
+            </tr>
+          </thead>
+          <tbody>${recentRows}</tbody>
+        </table>
+      </div>
+
+      <!-- REKOMENDASI -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-clipboard-check"></i> Analisis &amp; Rekomendasi
+        </div>
+        ${recHtml}
+      </div>
+
+      <!-- KETERANGAN -->
+      <div style="font-size:0.7rem;color:#64748B;padding:12px;background:#F8FAFC;border-radius:8px;margin-top:12px;">
+        <i class="fas fa-info-circle"></i>
+        <strong>Definisi KPI:</strong>
+        Discount Rate = total diskon / subtotal · Free Shipping Rate = % PO dengan ongkir = 0 ·
+        Receiving Accuracy = qty diterima / qty ordered · Damage Rate = GR rusak / total GR ·
+        Vendor Concentration = spend top vendor / total spend.
+        <br>
+        <strong>Catatan:</strong> Approval Turnaround adalah KPI Owner · Paid Ratio adalah KPI Finance —
+        keduanya <em>tidak dihitung</em> sebagai skor Purchasing.
+      </div>
+    </div>
+
+    <div class="report-footer">
+      <div>Dicetak otomatis oleh NAB Purchasing Center KPI System</div>
+      <div>Dokumen ini bersifat internal</div>
+    </div>
+  `;
+}
+
+// ================================================================
+// RENDER — SINGLE PO MODE
+// ================================================================
+function renderPOReport(data) {
+  const { po, items, receiving } = data;
+
+  const totalItemQty = items.reduce((s, it) => s + (Number(it.qty) || 0), 0);
+  const totalOrdered = receiving.reduce((s, r) => s + (Number(r.qty_ordered) || 0), 0);
+  const totalReceived = receiving.reduce((s, r) => s + (Number(r.qty_received) || 0), 0);
+  const isFullyReceived = totalOrdered > 0 && totalReceived >= totalOrdered;
+
+  const apv = po.approval_status || 'DRAFT';
+  const apvGrade = apv === 'APPROVED' ? gradeFromPct(100)
+                  : apv === 'REJECTED' ? gradeFromPct(0)
+                  : apv === 'PENDING_OWNER' ? { grade: 'C', label: 'Waiting Owner', color: '#F59E0B' }
+                  : { grade: 'B', label: 'Draft', color: '#3B82F6' };
+
+  const payStatus = po.payment_status || 'UNPAID';
+  const paid = Number(po.payment_amount) || 0;
+  const total = Number(po.grand_total) || 0;
+  const paidPct = total > 0 ? (paid / total * 100) : 0;
+  const payGrade = paidPct >= 100 ? gradeFromPct(100)
+                  : paidPct > 0 ? { grade: 'C', label: 'DP / Partial', color: '#F59E0B' }
+                  : gradeFromPct(0);
+
+  // Item rows
+  const itemRows = items.map((it, i) => `<tr>
+    <td class="center">${i + 1}</td>
+    <td><strong>${escapeHtml(it.item_name || '-')}</strong>
+      ${it.brand || it.model ? `<br><span style="font-size:0.7rem;color:#64748B;">${escapeHtml([it.brand, it.model, it.size].filter(Boolean).join(' · '))}</span>` : ''}
+    </td>
+    <td class="center">${escapeHtml(it.manufacture || '-')}</td>
+    <td class="center">${escapeHtml(it.country || '-')}</td>
+    <td class="center">${escapeHtml(it.specification || '-')}</td>
+    <td class="center">${it.qty || 0} ${escapeHtml(it.unit || '')}</td>
+    <td class="right">${formatRupiah(it.unit_price)}</td>
+    <td class="right" style="color:#16A34A;font-weight:700;">${formatRupiah(it.total_price)}</td>
+  </tr>`).join('');
+
+  // Receiving rows
+  const receivingRows = receiving.map(r => {
+    const cond = r.condition === 'BAIK' ? '<span style="color:#16A34A;font-weight:600;">✅ Baik</span>'
+                : r.condition === 'RUSAK' ? '<span style="color:#DC2626;font-weight:600;">❌ Rusak</span>'
+                : '<span style="color:#F59E0B;font-weight:600;">⚠️ Partial</span>';
+    return `<tr>
+      <td><strong style="color:#1E40AF;font-family:monospace;font-size:0.72rem;">${escapeHtml(r.gr_number)}</strong></td>
+      <td class="center">${formatDateID(r.received_date)}</td>
+      <td>${escapeHtml(r.item_name || '-')}</td>
+      <td class="center">${r.qty_ordered || 0}</td>
+      <td class="center" style="color:#16A34A;font-weight:700;">${r.qty_received || 0}</td>
+      <td class="center">${cond}</td>
+      <td>${escapeHtml(r.received_by || '-')}</td>
+    </tr>`;
+  }).join('');
+
+  // Approval timeline
+  const timelineRows = [
+    { label: 'PO Dibuat', value: po.created_at, active: !!po.created_at, by: po.created_by },
+    { label: 'Diajukan ke Owner', value: po.approval_sent_at, active: !!po.approval_sent_at, by: null },
+    { label: 'Approved by Owner', value: po.approved_at, active: !!po.approved_at, by: po.approved_by, extra: po.approval_notes },
+    { label: 'Rejected by Owner', value: po.rejected_at, active: !!po.rejected_at, by: po.rejected_by, extra: po.rejection_reason, danger: true },
+    { label: 'Ordered ke Vendor', value: po.ordered_at, active: !!po.ordered_at, by: null },
+  ].filter(t => t.active);
+
+  const timelineRowsHtml = timelineRows.map(t => `
+    <tr>
+      <td style="font-size:0.75rem;color:#475569;width:180px;">
+        <i class="fas fa-circle" style="color:${t.danger ? '#DC2626' : '#22C55E'};font-size:0.5rem;margin-right:6px;"></i>
+        <strong>${escapeHtml(t.label)}</strong>
+      </td>
+      <td style="font-size:0.75rem;color:#1E293B;font-weight:600;">
+        ${formatDateID(t.value)}
+      </td>
+      <td style="font-size:0.75rem;color:#64748B;">
+        ${t.by ? `oleh <strong>${escapeHtml(t.by)}</strong>` : ''}
+        ${t.extra ? `<br><em>${escapeHtml(t.extra)}</em>` : ''}
+      </td>
+    </tr>
+  `).join('');
+
+  document.getElementById('reportPage').innerHTML = `
+    <div class="report-header">
+      <div class="brand-logo">
+        <img src="logo-nab.png" alt="NAB Logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-name">NAB Purchasing Center</div>
+          <div class="brand-tag">procurement · negotiation · vendor management</div>
+        </div>
+      </div>
+      <div class="report-title-block">
+        <div class="report-title">RAPOR PURCHASE ORDER</div>
+        <div class="report-period">${formatDateID(po.po_date)}</div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item"><strong>No. PO:</strong> ${escapeHtml(po.po_number)}</div>
+      <div class="meta-item"><strong>Supplier:</strong> ${escapeHtml(po.supplier || '-')}</div>
+      <div class="meta-item"><strong>Tipe:</strong> ${escapeHtml(po.po_type || '-')}</div>
+      <div class="meta-item"><strong>Kategori:</strong> ${escapeHtml(po.category || '-')}</div>
+      <div class="meta-item"><strong>Dicetak:</strong> ${new Date().toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+
+    <div class="content">
+      <!-- PO PROFILE -->
+      <div class="po-profile">
+        <div class="po-avatar">
+          <div>${escapeHtml((po.po_type || 'PO').slice(0, 2).toUpperCase())}</div>
+        </div>
+        <div class="po-info">
+          <div class="po-number-lg">${escapeHtml(po.po_number)}</div>
+          <div class="po-meta">
+            ${escapeHtml(po.supplier || '-')} · ${escapeHtml(po.category || '-')} · ${escapeHtml(po.need_type || '-')}
+          </div>
+          <div class="po-meta" style="margin-top:6px;">
+            <span style="background:#${apv === 'APPROVED' ? 'DCFCE7' : apv === 'REJECTED' ? 'FEE2E2' : apv === 'PENDING_OWNER' ? 'FEF3C7' : 'E2E8F0'};color:#${apv === 'APPROVED' ? '166534' : apv === 'REJECTED' ? '991B1B' : apv === 'PENDING_OWNER' ? '92400E' : '475569'};padding:2px 10px;border-radius:10px;font-size:0.7rem;font-weight:700;">
+              ${apvGrade.grade} · ${escapeHtml(apvGrade.label)}
+            </span>
+          </div>
+        </div>
+        <div class="po-amount-lg">
+          <div class="po-amount-value">${formatRupiah(po.grand_total)}</div>
+          <div class="po-amount-label">Grand Total</div>
+        </div>
+      </div>
+
+      <!-- RINGKASAN -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-chart-pie"></i> Ringkasan PO
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card info">
+            <div class="label">Total Item</div>
+            <div class="value">${items.length}</div>
+            <div class="sub">${totalItemQty} unit total</div>
+          </div>
+          <div class="summary-card ${paidPct >= 100 ? 'good' : paidPct > 0 ? 'warn' : 'danger'}">
+            <div class="label">Status Pembayaran</div>
+            <div class="value sm" style="color:${payGrade.color};">${payStatus}</div>
+            <div class="sub">${formatRupiah(paid)} / ${formatRupiah(total)} (${paidPct.toFixed(1)}%)</div>
+          </div>
+          <div class="summary-card ${isFullyReceived ? 'good' : receiving.length > 0 ? 'warn' : 'info'}">
+            <div class="label">Status Penerimaan</div>
+            <div class="value sm" style="color:${isFullyReceived ? '#16A34A' : receiving.length > 0 ? '#F59E0B' : '#1E40AF'};">
+              ${isFullyReceived ? 'Full Diterima' : receiving.length > 0 ? 'Partial' : 'Belum Diterima'}
+            </div>
+            <div class="sub">${totalReceived} / ${totalOrdered} unit</div>
+          </div>
+          <div class="summary-card ${po.vendor_order_status === 'ORDERED' ? 'good' : 'info'}">
+            <div class="label">Vendor Order</div>
+            <div class="value sm" style="color:${po.vendor_order_status === 'ORDERED' ? '#16A34A' : '#1E40AF'};">
+              ${po.vendor_order_status === 'ORDERED' ? 'Ordered' : 'Belum Dipesan'}
+            </div>
+            <div class="sub">${po.ordered_at ? formatDateID(po.ordered_at) : '-'}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ITEM TABLE -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-list"></i> Item Barang / Jasa (${items.length})
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="center" style="width:40px;">#</th>
+              <th>Nama Barang</th>
+              <th class="center" style="width:100px;">Manufacture</th>
+              <th class="center" style="width:80px;">Negara</th>
+              <th class="center">Spesifikasi</th>
+              <th class="center" style="width:80px;">Qty</th>
+              <th class="right" style="width:110px;">Harga Satuan</th>
+              <th class="right" style="width:120px;">Total</th>
+            </tr>
+          </thead>
+          <tbody>${itemRows}</tbody>
+        </table>
+      </div>
+
+      <!-- COST BREAKDOWN -->
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-calculator"></i> Rincian Biaya
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <table class="data-table">
+            <tbody>
+              <tr><td>Subtotal Barang</td><td class="right">${formatRupiah(po.subtotal)}</td></tr>
+              <tr><td>Ongkir / Freight</td><td class="right">${formatRupiah(po.shipping_cost)}</td></tr>
+              <tr><td>Biaya Layanan</td><td class="right">${formatRupiah(po.service_fee)}</td></tr>
+              <tr><td>Diskon</td><td class="right" style="color:#DC2626;">- ${formatRupiah(po.discount)}</td></tr>
+              <tr><td>PPN 11%</td><td class="right">${formatRupiah(po.tax_amount)}</td></tr>
+              <tr style="border-top:2px solid #1E40AF;">
+                <td style="font-weight:700;background:#EFF6FF;">GRAND TOTAL</td>
+                <td class="right" style="font-weight:700;background:#EFF6FF;color:#16A34A;font-size:1rem;">${formatRupiah(po.grand_total)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="background:#F8FAFC;border-radius:10px;padding:14px;font-size:0.82rem;color:#334155;line-height:1.7;">
+            <strong style="color:#1E40AF;font-size:0.75rem;text-transform:uppercase;">Info Tambahan</strong><br>
+            <strong>No. PR:</strong> ${escapeHtml(po.pr_number || '-')}<br>
+            <strong>Dibuat Oleh:</strong> ${escapeHtml(po.created_by || '-')}<br>
+            <strong>Catatan:</strong> ${escapeHtml(po.notes || '-')}
+          </div>
+        </div>
+      </div>
+
+      <!-- APPROVAL TIMELINE -->
+      ${timelineRows.length > 0 ? `
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-history"></i> Riwayat Approval
+        </div>
+        <table class="data-table">
+          <tbody>${timelineRowsHtml}</tbody>
+        </table>
+      </div>` : ''}
+
+      <!-- RECEIVING RECORDS -->
+      ${receiving.length > 0 ? `
+      <div class="section">
+        <div class="section-title">
+          <i class="fas fa-truck-loading"></i> Riwayat Penerimaan (${receiving.length} GR)
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:110px;">GR Number</th>
+              <th class="center" style="width:100px;">Tanggal</th>
+              <th>Item</th>
+              <th class="center" style="width:70px;">Qty PO</th>
+              <th class="center" style="width:80px;">Diterima</th>
+              <th class="center" style="width:90px;">Kondisi</th>
+              <th style="width:110px;">Diterima Oleh</th>
+            </tr>
+          </thead>
+          <tbody>${receivingRows}</tbody>
+        </table>
+      </div>` : ''}
+
+      <div style="font-size:0.7rem;color:#64748B;padding:12px;background:#F8FAFC;border-radius:8px;margin-top:12px;">
+        <i class="fas fa-info-circle"></i>
+        Dokumen ini adalah rapor internal PO untuk arsip atau audit.
+        Untuk cetak PO resmi ke vendor, gunakan tombol <strong>Print PO</strong> di halaman Purchasing.
+      </div>
+    </div>
+
+    <div class="report-footer">
+      <div>Dicetak otomatis oleh NAB Purchasing Center KPI System</div>
+      <div>Dokumen ini bersifat internal</div>
+    </div>
+  `;
+}
+
+// ================================================================
+// PRINT
+// ================================================================
+function printReport() {
+  const params = getURLParams();
+  let title = '';
+  if (params.mode === 'po') {
+    title = `Rapor_PO_${params.po_id.slice(0, 8)}`;
+  } else {
+    title = `Rapor_KPI_Purchasing_${params.start}_${params.end}`;
+  }
+  document.title = title.replace(/[^a-zA-Z0-9_-]/g, '_');
+  setTimeout(() => window.print(), 100);
+}
+
+// ================================================================
+// INIT
+// ================================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  const params = getURLParams();
+
+  try {
+    if (params.mode === 'po') {
+      if (!params.po_id) {
+        throw new Error('Parameter po_id wajib diisi untuk mode=po.');
+      }
+      const data = await fetchPOData(params);
+      reportData = data;
+      renderPOReport(data);
+      document.title = `Rapor PO — ${data.po.po_number}`;
+    } else {
+      if (!params.start || !params.end) {
+        throw new Error('Parameter start dan end wajib diisi untuk mode=team.');
+      }
+      const data = await fetchTeamData(params);
+      reportData = data;
+      renderTeamReport(data);
+      document.title = `Rapor KPI Purchasing — ${params.start} s/d ${params.end}`;
+    }
+
+    document.getElementById('loadingOverlay').style.display = 'none';
+  } catch (err) {
+    console.error('[KPIReportPurchasing] Error:', err);
+    document.getElementById('reportPage').innerHTML = `
+      <div class="error-box">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>Error:</strong> ${escapeHtml(err.message)}
+        <br><br>
+        <em>Pastikan halaman ini dibuka dari tombol Cetak Laporan di Purchasing Center.</em>
+      </div>`;
+    document.getElementById('loadingOverlay').style.display = 'none';
+  }
+});
+</script>
+
+</body>
+</html>

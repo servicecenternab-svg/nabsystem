@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NAB QC Center</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="auth.js" defer></script>
+  <script src="QC.js" defer></script>
+
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+  <!-- HEADER -->
+
+  <div class="header-section">
+
+    <div class="brand">
+
+      <div class="brand-main">
+
+        <img src="logo-nab.png"
+             alt="NAB Logo"
+             class="custom-logo">
+
+        <div class="title-wrapper">
+
+          <h1>NAB QC Center</h1>
+
+          <div class="tagline">
+            Quality Control Management System
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div style="display:flex;gap:15px;align-items:center;flex-wrap:wrap;">
+
+      <div id="welcomeUser" class="badge-status">
+        <i class="fas fa-user"></i>
+        Selamat datang
+      </div>
+
+      <div class="badge-status">
+        <i class="fas fa-shield-alt"></i>
+        QC Portal
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- CARD -->
+
+  <div class="card-elegant">
+
+    <div class="form-header">
+
+      <i class="fas fa-check-double"></i>
+
+      <h3>
+        Quality Control Management
+      </h3>
+
+    </div>
+
+    <!-- TAB -->
+
+    <div class="tabs-container">
+
+      <ul class="tabs" id="tabHeaders">
+
+        <li class="tab-item active"
+            data-tab="tabDashboard">
+
+          <i class="fas fa-chart-pie"></i>
+          Dashboard
+
+        </li>
+
+        <li class="tab-item"
+            data-tab="tabCustomer">
+
+          <i class="fas fa-users"></i>
+          Data Customer & Alat
+
+        </li>
+
+        <li class="tab-item"
+            data-tab="tabJadwal">
+
+          <i class="fas fa-calendar-check"></i>
+          Jadwal QC
+
+        </li>
+
+        <li class="tab-item"
+            data-tab="tabQC">
+
+          <i class="fas fa-vial"></i>
+          QC
+
+        </li>
+
+        <li class="tab-item"
+            data-tab="tabHistory">
+
+          <i class="fas fa-history"></i>
+          History QC
+
+        </li>
+
+      </ul>
+
+    </div>
+
+    <div class="form-body">
+
+      <!-- ================================================= -->
+      <!-- DASHBOARD -->
+      <!-- ================================================= -->
+
+      <div id="tabDashboard"
+           class="tab-panel active-panel">
+
+        <h3>
+          <i class="fas fa-bell"></i>
+          LIST REQUEST QC
+        </h3>
+
+        <div id="requestQCContainer"
+             class="service-table-container">
+
+          Memuat Request QC...
+
+        </div>
+
+        <div class="divider-light"></div>
+
+        <h3>
+          <i class="fas fa-list"></i>
+          QC AKTIF
+        </h3>
+
+        <div class="grid-pro">
+
+          <div class="input-group">
+            <label>Bulan Dari</label>
+            <input type="month"
+                   id="filterMonthStartQC">
+          </div>
+
+          <div class="input-group">
+            <label>Bulan Sampai</label>
+            <input type="month"
+                   id="filterMonthEndQC">
+          </div>
+
+          <div class="input-group">
+            <label>No Service</label>
+            <input type="text"
+                   id="filterNoServiceQC">
+          </div>
+
+          <div class="input-group">
+            <label>Status QC</label>
+
+            <select id="filterStatusQC">
+
+              <option value="">
+                Semua
+              </option>
+
+              <option value="REQUEST">
+                REQUEST
+              </option>
+
+              <option value="CONFIRMED">
+                CONFIRMED
+              </option>
+
+              <option value="SCHEDULED">
+                SCHEDULED
+              </option>
+
+              <option value="PASS">
+                PASS
+              </option>
+
+              <option value="FAIL">
+                FAIL
+              </option>
+
+            </select>
+
+          </div>
+
+          <div class="input-group">
+
+            <label>&nbsp;</label>
+
+            <button type="button"
+                    class="btn-secondary"
+                    onclick="applyQCFilter()">
+
+              <i class="fas fa-filter"></i>
+              Filter
+
+            </button>
+
+          </div>
+
+        </div>
+
+        <div id="activeQCContainer"
+             class="service-table-container">
+
+          Memuat data QC...
+
+        </div>
+
+      </div>
+
+      <!-- ================================================= -->
+      <!-- DATA CUSTOMER -->
+      <!-- ================================================= -->
+
+      <div id="tabCustomer"
+           class="tab-panel">
+
+        <div class="grid-pro">
+
+          <div class="input-group">
+            <label>No QC</label>
+            <input id="qcNo" readonly>
+          </div>
+
+          <div class="input-group">
+            <label>Request Date</label>
+            <input id="qcRequestDate" readonly>
+          </div>
+
+          <div class="input-group">
+            <label>Customer</label>
+            <input id="qcCustomer" readonly>
+          </div>
+
+          <div class="input-group">
+            <label>Alat</label>
+            <input id="qcAlat" readonly>
+          </div>
+
+          <div class="input-group">
+            <label>Tipe Alat</label>
+            <input id="qcTipeAlat" readonly>
+          </div>
+
+          <div class="input-group">
+            <label>SN</label>
+            <input id="qcSN" readonly>
+          </div>
+
+          <div class="input-group">
+            <label>QC Count</label>
+            <input id="qcCount" readonly>
+          </div>
+
+          <div class="input-group">
+            <label>Request By</label>
+            <input id="qcRequestBy" readonly>
+          </div>
+
+          <div class="input-group full-width">
+
+            <label>Catatan Service</label>
+
+            <textarea id="qcTechnicianNote" readonly></textarea>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ================================================= -->
+      <!-- JADWAL QC -->
+      <!-- ================================================= -->
+
+      <div id="tabJadwal"
+           class="tab-panel">
+
+        <div class="grid-pro">
+
+          <div class="input-group">
+
+            <label>Tanggal QC</label>
+
+            <input type="date"
+                   id="jadwalTanggalQC">
+
+          </div>
+
+          <div class="input-group">
+
+            <label>Petugas QC</label>
+
+            <input type="text"
+                   id="jadwalPetugasQC">
+
+          </div>
+
+          <div class="input-group full-width">
+
+            <label>Catatan Jadwal</label>
+
+            <textarea id="jadwalCatatan"></textarea>
+
+          </div>
+
+          <div class="input-group">
+
+            <label>&nbsp;</label>
+
+            <button type="button"
+                    class="btn-secondary"
+                    onclick="saveQCSchedule()">
+
+              Simpan Jadwal
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ================================================= -->
+      <!-- QC -->
+      <!-- ================================================= -->
+
+      <div id="tabQC"
+           class="tab-panel">
+
+        <div class="grid-pro">
+
+          <div class="input-group">
+
+            <label>Tanggal QC</label>
+
+            <input type="date"
+              id="hasilTanggalQC">
+
+          </div>
+
+          <div class="input-group">
+
+            <label>Jenis Pengujian</label>
+
+            <select id="jenisTest">
+
+              <option>Visual Inspection</option>
+
+              <option>Electrical Safety Test</option>
+
+              <option>Performance Test</option>
+             
+              <option>Final QC</option>
+
+            </select>
+
+          </div>
+
+          <div class="input-group">
+
+            <label>Hasil QC</label>
+
+            <select id="hasilQC">
+
+              <option value="PASS">
+                PASS
+              </option>
+
+              <option value="FAIL">
+                FAIL
+              </option>
+
+            </select>
+
+          </div>
+
+          <div class="input-group">
+
+            <label>Petugas QC</label>
+
+            <input id="petugasQC">
+
+          </div>
+
+          <div class="input-group full-width">
+
+            <label>Catatan QC</label>
+
+            <textarea id="catatanQC"></textarea>
+
+          </div>
+
+          <div class="input-group">
+
+            <label>&nbsp;</label>
+
+            <button type="button"
+                    class="btn-secondary"
+                    onclick="saveQCResult()">
+
+              Simpan Hasil QC
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ================================================= -->
+      <!-- HISTORY -->
+      <!-- ================================================= -->
+
+      <div id="tabHistory"
+           class="tab-panel">
+
+        <div id="historyQCContainer"
+             class="service-table-container">
+
+          <table class="service-table">
+
+            <thead>
+
+              <tr>
+
+                <th>Tanggal QC</th>
+
+                <th>Jenis Test</th>
+
+                <th>Hasil</th>
+
+                <th>Petugas</th>
+
+                <th>Catatan</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody id="historyQCTableBody">
+
+              <tr>
+
+                <td colspan="5"
+                    style="text-align:center">
+
+                  Belum ada history QC
+
+                </td>
+
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+
+      <!-- HIDDEN -->
+
+      <input type="hidden"
+             id="qcNoServiceField">
+
+      <input type="hidden"
+             id="qcRequestIdField">
+
+      <div id="msgContainer"></div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- LOADING -->
+
+<div id="loadingOverlay"
+     style="
+      position:fixed;
+      top:0;
+      left:0;
+      width:100%;
+      height:100%;
+      background:rgba(0,0,0,0.6);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:9999;
+      color:white;
+      font-size:20px;
+">
+
+  <i class="fas fa-spinner fa-pulse"></i>
+  &nbsp;
+  Memuat Data...
+
+</div>
+
+</body>
+</html>

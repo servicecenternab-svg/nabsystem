@@ -1,0 +1,839 @@
+// ================================================================
+// KONFIGURASI
+// ================================================================
+const API_URL = "https://script.google.com/macros/s/AKfycbzascPTnCT6HBzKEmF_qcE0fkY2EW2tYVq_iqJ6oxU0RJQ3cWT5rkE-c3J9Y5Laep7Kag/exec"; 
+
+// ================================================================
+// LOADING UTILITY
+// ================================================================
+function showLoading() {
+  document.getElementById('loadingOverlay').style.display = 'flex';
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').style.display = 'none';
+}
+
+// ================================================================
+// TAB SYSTEM
+// ================================================================
+const tabHeaders = document.querySelectorAll('.tab-item');
+const panels = {
+  tabMasterFIR: document.getElementById('tabMasterFIR'),
+  tabVisual: document.getElementById('tabVisual'),
+  tabElectrical: document.getElementById('tabElectrical'),
+  tabPerformance: document.getElementById('tabPerformance'),
+  tabFinalQC: document.getElementById('tabFinalQC')
+};
+
+function switchTab(activeTabId) {
+  Object.values(panels).forEach(p => p.classList.remove('active-panel'));
+  tabHeaders.forEach(t => t.classList.remove('active'));
+  if (panels[activeTabId]) panels[activeTabId].classList.add('active-panel');
+  const header = document.querySelector(`.tab-item[data-tab="${activeTabId}"]`);
+  if (header) header.classList.add('active');
+}
+
+tabHeaders.forEach(tab => {
+  tab.addEventListener('click', function() {
+    switchTab(this.getAttribute('data-tab'));
+  });
+});
+
+// ================================================================
+// FORMAT TANGGAL & MESSAGE
+// ================================================================
+function formatTanggal(dateString) {
+  if (!dateString) return '';
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return dateString;
+  return d.toLocaleDateString('id-ID', {
+    day: '2-digit', month: '2-digit', year: 'numeric'
+  });
+}
+
+function showMessage(text, type = 'success') {
+  const container = document.getElementById('msgContainer');
+  const cls = type === 'success' ? 'msg-success' : 'msg-error';
+  container.innerHTML = `<div class="${cls}">${text}</div>`;
+  setTimeout(() => { container.innerHTML = ''; }, 6000);
+}
+
+// ================================================================
+// API CALL
+// ================================================================
+async function callAPI(params, body=null){
+
+  const formData = new URLSearchParams();
+
+
+  Object.keys(params).forEach(key=>{
+    formData.append(key, params[key]);
+  });
+
+
+  if(body){
+
+    Object.keys(body).forEach(key=>{
+
+      let value = body[key];
+
+      if(typeof value === "object"){
+        value = JSON.stringify(value);
+      }
+
+      formData.append(key,value);
+
+    });
+
+  }
+
+
+  const response = await fetch(API_URL,{
+
+    method:"POST",
+
+    body:formData
+
+  });
+
+
+  const result = await response.json();
+
+  return result;
+
+}
+
+// ================================================================
+// MASTER FIR
+// ================================================================
+async function saveMasterFIR() {
+  const data = {
+    action:'saveMasterFIR',
+    firNo: document.getElementById('firId').value.trim(),
+    firName: document.getElementById('firName').value.trim(),
+    product: document.getElementById('firProduct').value.trim(),
+    model: document.getElementById('firModel').value.trim(),
+    revision: document.getElementById('firRevision').value,
+    status: document.getElementById('firStatus').value,
+    createdBy: document.getElementById('firCreatedBy').value.trim(),
+    createdDate: document.getElementById('firCreatedDate').value,
+    notes: document.getElementById('firNotes').value.trim()
+  };
+
+  if (!data.firNo) { showMessage('FIR ID wajib diisi!', 'error'); return; }
+  if (!data.product || !data.model) { showMessage('Product dan Model wajib diisi!', 'error'); return; }
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'saveMasterFIR' }, data);
+    if (result.success !== false) {
+      showMessage('Data FIR berhasil disimpan!', 'success');
+      loadMasterFIR();
+      ['firId','firName','firProduct','firModel','firCreatedBy','firCreatedDate','firNotes']
+        .forEach(id => document.getElementById(id).value = '');
+    } else {
+      showMessage(result.error || 'Gagal menyimpan FIR', 'error');
+    }
+  } catch (err) {
+    showMessage('Terjadi kesalahan: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+
+
+
+
+
+
+
+
+
+
+async function loadMasterFIR() {
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'getMasterFIR' });
+    const tbody = document.getElementById('masterFIRTableBody');
+    if (!result.success || !result.data || result.data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">Belum ada data FIR</td></tr>`;
+      return;
+    }
+    let html = '';
+    result.data.forEach(row => {
+      html += `<tr onclick="selectFIR('${row.FIR_ID}')" style="cursor:pointer">       
+        <td>${row.FIR_ID || ''}</td>
+        <td>${row.FIR_NAME || ''}</td>
+        <td>${row.PRODUCT || ''}</td>
+        <td>${row.MODEL || ''}</td>
+        <td>${row.REVISION || ''}</td>
+        <td>
+         <span class="badge-status-table pass">
+           ${row.STATUS || ''}
+         </span>
+        </td>
+        <td>${row.CREATED_BY || ''}</td>
+        <td>${formatTanggal(row.CREATED_DATE)}</td>
+      </tr>`;
+    });
+    tbody.innerHTML = html;
+  } catch (err) {
+    showMessage('Gagal memuat FIR: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+function selectFIR(firId){
+
+ document.getElementById("visFIRNo").value=firId;
+ document.getElementById("elecFIRNo").value=firId;
+ document.getElementById("perfFIRNo").value=firId;
+ document.getElementById("finalFIRNo").value=firId;
+
+
+ loadVisualTemplate();
+ loadElectricalTemplate();
+
+ loadPerformanceTemplate(firId);
+
+
+ showMessage(
+ "FIR terpilih : "+firId,
+ "success"
+ );
+
+
+ switchTab("tabVisual");
+
+}
+
+// ================================================================
+// VISUAL INSPECTION
+// ================================================================
+function addVisualRow(parameter = '', spesifikasi = '') {
+
+  const tbody =
+    document.getElementById('visTableBody');
+
+  const rowCount =
+    tbody.children.length + 1;
+
+  const tr =
+    document.createElement('tr');
+
+  tr.innerHTML = `
+    <td>${rowCount}</td>
+
+    <td>
+      <input
+        type="text"
+        class="vis-param"
+        value="${parameter}">
+    </td>
+
+    <td>
+      <input
+        type="text"
+        class="vis-spec"
+        value="${spesifikasi}">
+    </td>
+
+    <td>
+      <button
+        type="button"
+        class="btn-danger"
+        onclick="this.closest('tr').remove();renumberVisual();">
+        Hapus
+      </button>
+    </td>
+  `;
+
+  tbody.appendChild(tr);
+
+}
+
+function renumberVisual() {
+  document.querySelectorAll('#visTableBody tr').forEach((row, idx) => row.children[0].textContent = idx + 1);
+}
+
+async function saveVisualInspection(){
+
+  const firId =
+    document.getElementById("visFIRNo").value.trim();
+
+
+  if(!firId){
+
+    showMessage(
+      "Pilih FIR terlebih dahulu",
+      "error"
+    );
+
+    return;
+  }
+
+
+  const rows =
+    document.querySelectorAll("#visTableBody tr");
+
+
+  const items=[];
+
+
+  rows.forEach(row=>{
+
+
+    const parameter =
+      row.querySelector(".vis-param")?.value.trim();
+
+
+    const spesifikasi =
+      row.querySelector(".vis-spec")?.value.trim();
+
+
+    if(parameter){
+
+      items.push({
+
+        parameter:parameter,
+        spesifikasi:spesifikasi
+
+      });
+
+    }
+
+  });
+
+
+
+  if(items.length===0){
+
+    showMessage(
+      "Tambahkan parameter visual",
+      "error"
+    );
+
+    return;
+
+  }
+
+
+
+  showLoading();
+
+
+  try{
+
+
+    const result =
+      await callAPI(
+
+        {
+          action:"saveVisualTemplate"
+        },
+
+        {
+          firId:firId,
+          items:JSON.stringify(items)
+        }
+
+      );
+
+
+
+    if(result.success){
+
+
+      showMessage(
+        "Visual Inspection berhasil disimpan",
+        "success"
+      );
+
+
+      loadVisualTemplate();
+
+
+    }else{
+
+
+      showMessage(
+        result.error,
+        "error"
+      );
+
+
+    }
+
+
+
+  }catch(e){
+
+    showMessage(
+      e.message,
+      "error"
+    );
+
+  }
+
+
+
+  hideLoading();
+
+}
+
+async function loadVisualInspection() {
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'getVisualInspection' });
+    const tbody = document.getElementById('visualTableBody');
+    if (!result.success || !result.data || result.data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted">Belum ada data</td></tr>`;
+      return;
+    }
+    const grouped = {};
+    result.data.forEach(row => {
+      const key = row.FIR_NO;
+      if (!grouped[key]) grouped[key] = { tanggal: row.TANGGAL, count: 0 };
+      grouped[key].count++;
+    });
+    let html = '';
+    for (const [fir, info] of Object.entries(grouped)) {
+      html += `<tr>
+        <td>${formatTanggal(info.tanggal)}</td>
+        <td>${fir}</td>
+        <td>${info.count} item</td>
+      </tr>`;
+    }
+    tbody.innerHTML = html;
+  } catch (err) { showMessage('Gagal memuat: ' + err.message, 'error'); }
+  hideLoading();
+}
+
+// ================================================================
+// ELECTRICAL SAFETY TEST
+// ================================================================
+function addElecRow(parameter = '', spesifikasi = '') {
+  const tbody = document.getElementById('elecTableBody');
+  const rowCount = tbody.children.length + 1;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+   <td>${rowCount}</td>
+   <td>
+     <input type="text" class="elec-param" value="${parameter}">
+   </td>
+   <td>
+     <input type="text" class="elec-spec" value="${spesifikasi}">
+   </td>
+
+   <td>
+     <button type="button" class="btn-danger" onclick="this.closest('tr').remove();renumberElec();">
+       Hapus
+     </button>
+   </td>      
+  `;
+
+  tbody.appendChild(tr);
+
+}
+function renumberElec() {
+  document.querySelectorAll('#elecTableBody tr').forEach((row, idx) => row.children[0].textContent = idx + 1);
+}
+
+async function saveElectricalSafetyTest() {
+
+  const firId =
+    document.getElementById("elecFIRNo").value.trim();
+
+  if (!firId) {
+    showMessage("Pilih FIR terlebih dahulu", "error");
+    return;
+  }
+
+  const rows =
+    document.querySelectorAll("#elecTableBody tr");
+
+  const items = [];
+
+  rows.forEach(row => {
+
+    const parameter =
+      row.querySelector(".elec-param")?.value.trim();
+
+    const spesifikasi =
+      row.querySelector(".elec-spec")?.value.trim();
+
+    if (parameter) {
+
+      items.push({
+        parameter,
+        spesifikasi
+      });
+
+    }
+
+  });
+
+  if (items.length === 0) {
+    showMessage("Tambahkan parameter electrical", "error");
+    return;
+  }
+
+  showLoading();
+
+  try {
+
+    const result =
+      await callAPI(
+        {
+          action: "saveElectricalTemplate"
+        },
+        {
+          firId,
+          items: JSON.stringify(items)
+        }
+      );
+
+    if (result.success) {
+
+      showMessage(
+        "Electrical Safety Test berhasil disimpan",
+        "success"
+      );
+
+      loadElectricalTemplate();
+
+    } else {
+
+      showMessage(
+        result.error || "Gagal menyimpan",
+        "error"
+      );
+
+    }
+
+  } catch (err) {
+
+    showMessage(
+      err.message,
+      "error"
+    );
+
+  }
+
+  hideLoading();
+
+}
+
+async function loadElectricalTemplate() {
+
+  const firId =
+    document.getElementById("elecFIRNo").value;
+
+  if (!firId) return;
+
+  try {
+
+    const result =
+      await callAPI({
+        action: "getElectricalTemplate",
+        firId
+      });
+
+    const tbody =
+      document.getElementById("elecTableBody");
+
+    tbody.innerHTML = "";
+
+    if (result.success) {
+
+      result.data.forEach(row => {
+
+        addElecRow(
+          row.PARAMETER,
+          row.SPESIFIKASI
+        );
+
+      });
+
+    }
+
+  } catch (err) {
+
+    showMessage(
+      err.message,
+      "error"
+    );
+
+  }
+
+}
+
+// ================================================================
+// PERFORMANCE TEST - DINAMIS
+// ================================================================
+let currentPerfTemplate = null;
+
+// Saat FIR ID diisi, muat template
+document.getElementById('perfFIRNo').addEventListener('change', function() {
+  const firNo = this.value.trim();
+  if (firNo) {
+    loadPerformanceTemplate(firNo);
+  }
+});
+
+async function loadPerformanceTemplate(firNo) {
+  try {
+    // Ambil data FIR
+    const firResult = await callAPI({ action: 'getFIRByNo', firNo });
+    if (!firResult.success || !firResult.data) {
+      document.getElementById('perfTemplateInfo').textContent = 'FIR tidak ditemukan.';
+      return;
+    }
+    const fir = firResult.data;
+    const product = fir.PRODUCT || '';
+    const model = fir.MODEL || '';
+    if (!product || !model) {
+      document.getElementById('perfTemplateInfo').textContent = 'Product atau Model tidak terdefinisi di FIR.';
+      return;
+    }
+    // Ambil template
+    const templateResult = await callAPI({ action: 'getPerformanceTemplate', product, model });
+    if (!templateResult.success || !templateResult.data || templateResult.data.length === 0) {
+      document.getElementById('perfTemplateInfo').textContent = `Belum ada template Performance untuk ${product} - ${model}. Silakan buat template di sheet.`;
+      currentPerfTemplate = null;
+      document.getElementById('perfTableBody').innerHTML = `<tr><td colspan="17" class="text-center text-muted">Tidak ada template</td></tr>`;
+      return;
+    }
+    currentPerfTemplate = templateResult.data;
+    document.getElementById('perfTemplateInfo').textContent = `Template ditemukan untuk ${product} - ${model}`;
+    renderPerformanceTable(currentPerfTemplate);
+  } catch (err) {
+    showMessage('Gagal memuat template: ' + err.message, 'error');
+  }
+}
+
+function renderPerformanceTable(template) {
+  const thead = document.querySelector('#perfParameterTable thead');
+  const tbody = document.getElementById('perfTableBody');
+  
+  // Ambil header dari baris pertama
+  const firstRow = template[0];
+  const colLabels = [];
+  for (let i = 1; i <= 15; i++) {
+    const label = firstRow[`COL${i}_LABEL`] || '';
+    if (label && label.trim() !== '-' && label.trim() !== '') {
+      colLabels.push({ index: i, label: label.trim() });
+    }
+  }
+  
+  // Buat header
+  let headerHtml = '<tr><th style="width:50px;">NO</th>';
+  colLabels.forEach(col => {
+    headerHtml += `<th>${col.label}</th>`;
+  });
+  headerHtml += '<th style="width:60px;">Aksi</th></tr>';
+  thead.innerHTML = headerHtml;
+
+  // Buat body dari template (setiap baris)
+  tbody.innerHTML = '';
+  template.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    let rowHtml = `<td>${row.NO || idx+1}</td>`;
+    colLabels.forEach(col => {
+      rowHtml += `<td><input type="text" class="perf-col-${col.index}" value="" placeholder="${col.label}" style="width:100%;background:transparent;border:none;color:white;"/></td>`;
+    });
+    rowHtml += `<td><button type="button" class="btn-danger" onclick="this.closest('tr').remove();" style="padding:2px 8px;font-size:0.7rem;">Hapus</button></td>`;
+    tr.innerHTML = rowHtml;
+    tbody.appendChild(tr);
+  });
+}
+
+// Tambah baris manual
+function addPerformanceRow() {
+  const tbody = document.getElementById('perfTableBody');
+  const rowCount = tbody.children.length + 1;
+  const tr = document.createElement('tr');
+  // Ambil jumlah kolom dari header
+  const headerCells = document.querySelectorAll('#perfParameterTable thead th');
+  const colCount = headerCells.length - 2; // minus NO dan Aksi
+  let rowHtml = `<td>${rowCount}</td>`;
+  for (let i = 1; i <= colCount; i++) {
+    rowHtml += `<td><input type="text" class="perf-col-${i}" value="" placeholder="Kolom ${i}" style="width:100%;background:transparent;border:none;color:white;"/></td>`;
+  }
+  rowHtml += `<td><button type="button" class="btn-danger" onclick="this.closest('tr').remove();" style="padding:2px 8px;font-size:0.7rem;">Hapus</button></td>`;
+  tr.innerHTML = rowHtml;
+  tbody.appendChild(tr);
+}
+
+async function savePerformanceTest() {
+  const firNo = document.getElementById('perfFIRNo').value.trim();
+  const tanggal = document.getElementById('perfTanggal').value;
+  if (!firNo) { showMessage('FIR ID wajib diisi!', 'error'); return; }
+  if (!tanggal) { showMessage('Tanggal wajib diisi!', 'error'); return; }
+  if (!currentPerfTemplate) {
+    showMessage('Template Performance belum dimuat. Masukkan FIR ID terlebih dahulu.', 'error');
+    return;
+  }
+
+  const rows = document.querySelectorAll('#perfTableBody tr');
+  const items = [];
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const rowData = {};
+    inputs.forEach((input) => {
+      const classList = input.className.split(' ');
+      const colClass = classList.find(c => c.startsWith('perf-col-'));
+      if (colClass) {
+        const colIndex = colClass.split('-')[2];
+        rowData[`COL${colIndex}_VALUE`] = input.value.trim();
+      }
+    });
+    // Ambil nomor dari baris
+    const noTd = row.querySelector('td:first-child');
+    rowData.NO = noTd ? noTd.textContent.trim() : '';
+    const parameterTd =row.querySelector('td:nth-child(2)');
+    const specTd =row.querySelector('td:nth-child(3)');
+    rowData.PARAMETER =parameterTd ?parameterTd.innerText.trim():'';
+    rowData.SPESIFIKASI =specTd ?specTd.innerText.trim():'';
+    items.push(rowData);
+  });
+
+  if (items.length === 0) { showMessage('Tidak ada data untuk disimpan.', 'error'); return; }
+
+  const data = {
+    action:'savePerformanceTest',
+    firNo:firNo,
+    tanggal:tanggal,
+    product:currentPerfTemplate.product || '',
+    model:currentPerfTemplate.model || '',
+    hasil:'PASS',
+    catatan:'',
+    items:JSON.stringify(items)
+  };
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'savePerformanceTest' }, data);
+    if (result.success !== false) {
+      showMessage('Data Performance berhasil disimpan!', 'success');
+      loadPerformanceTest();
+      document.getElementById('perfTanggal').value = '';
+      // Biarkan tabel terisi untuk edit berikutnya
+    } else {
+      showMessage(result.error || 'Gagal menyimpan', 'error');
+    }
+  } catch (err) {
+    showMessage('Kesalahan: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+async function loadPerformanceTest() {
+  showLoading();
+  try {
+    const result = await callAPI({ action: 'getPerformanceTest' });
+    const tbody = document.getElementById('performanceTableBody');
+    if (!result.success || !result.data || result.data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Belum ada data</td></tr>`;
+      return;
+    }
+    const grouped = {};
+    result.data.forEach(row => {
+      const key = row.FIR_NO;
+      if (!grouped[key]) grouped[key] = { tanggal: row.TANGGAL, hasil: row.HASIL, catatan: row.CATATAN, count: 0 };
+      grouped[key].count++;
+    });
+    let html = '';
+    for (const [fir, info] of Object.entries(grouped)) {
+      const badge = info.hasil === 'PASS' ? 'pass' : 'fail';
+      html += `<tr>
+        <td>${formatTanggal(info.tanggal)}</td>
+        <td>${fir}</td>
+        <td>${info.count} sub-uji</td>
+        <td><span class="badge-status-table ${badge}">${info.hasil || ''}</span></td>
+        <td>${info.catatan || ''}</td>
+      </tr>`;
+    }
+    tbody.innerHTML = html;
+  } catch (err) {
+    showMessage('Gagal memuat riwayat: ' + err.message, 'error');
+  }
+  hideLoading();
+}
+
+// ================================================================
+// INISIALISASI
+// ================================================================
+
+
+// EXPOSE ke global
+window.saveMasterFIR = saveMasterFIR;
+window.loadMasterFIR = loadMasterFIR;
+window.selectFIR = selectFIR;
+window.addVisualRow = addVisualRow;
+window.saveVisualInspection = saveVisualInspection;
+window.loadVisualInspection = loadVisualInspection;
+window.addElecRow = addElecRow;
+window.saveElectricalSafetyTest = saveElectricalSafetyTest;
+window.loadElectricalTemplate = loadElectricalTemplate;
+window.addPerformanceRow = addPerformanceRow;
+window.savePerformanceTest = savePerformanceTest;
+window.loadPerformanceTest = loadPerformanceTest;
+window.loadVisualTemplate = loadVisualTemplate;
+window.loadPerformanceTemplate = loadPerformanceTemplate;
+window.switchTab = switchTab;
+
+
+window.onload = function(){
+  loadMasterFIR();
+};
+
+document.addEventListener("DOMContentLoaded",()=>{
+
+
+  loadMasterFIR();
+
+  
+
+  
+
+  loadPerformanceTest();
+
+
+});
+
+async function loadVisualTemplate(){
+
+ const firId =
+ document.getElementById("visFIRNo").value;
+
+
+ if(!firId)return;
+
+
+ const result =
+ await callAPI({
+ action:"getVisualTemplate",
+ firId
+ });
+
+
+ const tbody =
+ document.getElementById("visTableBody");
+
+
+ tbody.innerHTML="";
+
+
+ if(result.success){
+
+   result.data.forEach(row=>{
+
+     addVisualRow(
+       row.PARAMETER,
+       row.SPESIFIKASI
+     );
+
+   });
+
+ }
+
+}

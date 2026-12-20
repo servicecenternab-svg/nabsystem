@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>Owner Center · NAB ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120, #0F172A);
+      color: #E9EDF2;
+      padding: 1.5rem;
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dashboard-container { max-width: 1600px; margin: 0 auto; }
+
+    /* ================= HEADER ================= */
+    .header-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+      padding-bottom: 1rem;
+    }
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .custom-logo {
+      height: 45px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #3B82F6;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .brand-title {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, #94A3B8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.2;
+    }
+    .header-actions {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .badge-status {
+      background: rgba(6, 182, 212, 0.12);
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: .8rem;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: #A5F3FC;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .user-profile-widget {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.85);
+      padding: 6px 18px 6px 8px;
+      border-radius: 40px;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .user-profile-widget .avatar-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #3B82F6, #06B6D4);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: #FFF; font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .user-profile-widget .user-info {
+      display: flex; flex-direction: column; text-align: left;
+    }
+    .user-profile-widget .user-name {
+      font-size: 0.85rem; font-weight: 700; color: #F8FAFC;
+      line-height: 1.2;
+    }
+    .user-profile-widget .user-role {
+      font-size: 0.68rem; color: #A5F3FC;
+      text-transform: uppercase; font-weight: 600;
+      letter-spacing: 0.3px; line-height: 1.2; margin-top: 2px;
+    }
+
+    /* ================= LAYOUT ================= */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* ================= SIDEBAR ================= */
+    .sidebar-tabs {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(2px);
+      border-radius: 24px;
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      box-shadow: 0 15px 30px -10px rgba(0,0,0,0.5);
+    }
+    .tab-item {
+      padding: 0.9rem 1rem;
+      font-weight: 600;
+      font-size: .9rem;
+      color: #94A3B8;
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: transparent;
+      border: none;
+      width: 100%;
+      text-align: left;
+      position: relative;
+      font-family: inherit;
+    }
+    .tab-item i { font-size: 1.1rem; color: #64748B; width: 20px; text-align: center; }
+    .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
+    .tab-item.active {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+    }
+    .tab-item.active i { color: #FFFFFF; }
+
+    .tab-item .notif-badge {
+      margin-left: auto;
+      background: linear-gradient(135deg, #EF4444, #DC2626);
+      color: #FFF;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 20px;
+      min-width: 22px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(239,68,68,0.4);
+      animation: pulseBadge 2s infinite;
+    }
+    .tab-item.active .notif-badge {
+      background: #FFF;
+      color: #DC2626;
+      box-shadow: 0 2px 6px rgba(255,255,255,0.3);
+      animation: none;
+    }
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    /* ✅ Sidebar group label */
+    .sidebar-group-label {
+      font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+      color: #64748B; letter-spacing: 1.2px;
+      padding: 0.6rem 1rem 0.15rem;
+    }
+    .sidebar-group-label:first-child { margin-top: 0; padding-top: 0.15rem; }
+
+    /* ================= CONTENT CARD ================= */
+    .card-elegant {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(2px);
+      border-radius: 24px;
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+    .form-header {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .form-header i { font-size: 1.5rem; color: #3B82F6; }
+    .form-header h3 { font-weight: 600; font-size: 1.2rem; }
+
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+
+    .form-body { padding: 1.5rem; }
+    .panel-heading {
+      font-size:1.1rem; font-weight:600; color:#E9EDF2;
+      margin-bottom:1rem; display:flex; align-items:center;
+      gap:10px; flex-wrap: wrap;
+    }
+    .panel-heading i { color:#3B82F6; }
+    .panel-heading small {
+      font-size:0.7rem; color:#64748B;
+      margin-left:8px; font-weight: normal;
+    }
+
+    /* ================= TABLES ================= */
+    .service-table-container {
+      background: #0F172A;
+      border-radius: 16px;
+      border: 1px solid #1E293B;
+      margin-top: 0.5rem;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 500px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .service-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .75rem;
+      white-space: nowrap;
+    }
+    .service-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #1E3A8A;
+      color: #93C5FD;
+      text-align: left;
+      padding: 10px 8px;
+      font-weight: 600;
+      border-bottom: 2px solid #1E293B;
+    }
+    .service-table td { padding: 8px; border-bottom: 1px solid #1E293B; }
+    .service-table tbody tr:hover { background: rgba(59,130,246,0.15); }
+    .service-table input[type="checkbox"] {
+      width: 16px; height: 16px; cursor: pointer; accent-color: #3B82F6;
+    }
+
+    /* ================= BUTTONS ================= */
+    .btn-secondary {
+      background: rgba(37,99,235,0.2);
+      border: 1px solid #3B82F6;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: .85rem;
+      color: #93C5FD;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: .2s;
+      font-family: inherit;
+      min-height: 40px;
+    }
+    .btn-secondary:hover { background: rgba(37,99,235,0.4); color: white; }
+    .btn-success {
+      background: #059669;
+      border: 1px solid #10B981;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: .85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: .2s;
+      font-family: inherit;
+      min-height: 40px;
+    }
+    .btn-success:hover { background: #047857; }
+    .btn-danger {
+      background: #dc2626;
+      border: 1px solid #EF4444;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: .85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: .2s;
+      font-family: inherit;
+      min-height: 40px;
+    }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-warning {
+      background: #D97706;
+      border: 1px solid #F59E0B;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: .85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: .2s;
+      font-family: inherit;
+      min-height: 40px;
+    }
+    .btn-warning:hover { background: #B45309; }
+    .btn-icon-only { padding: 5px 10px; font-size: 0.7rem; }
+
+    /* ================= FORM BOX ================= */
+    .form-box-blue {
+      background: rgba(15,23,42,0.7);
+      border: 1px solid rgba(59,130,246,0.3);
+      padding: 1.2rem;
+      border-radius: 14px;
+      margin-bottom: 1.5rem;
+    }
+    .form-box-blue.compact { padding: 0.8rem 1rem; }
+    .form-box-blue h4 {
+      font-size: 0.9rem; color: #93C5FD;
+      margin-bottom: 1rem; display:flex;
+      align-items:center; gap:8px;
+    }
+
+    /* ================= INPUTS ================= */
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      background: #020617CC;
+      border: 1px solid #1E293B;
+      color: #F1F5F9;
+      border-radius: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: .85rem;
+      transition: all .2s;
+      outline: none;
+      min-height: 42px;
+    }
+    input[readonly] {
+      background: #090D16; border-color: #0F172A;
+      color: #93C5FD; cursor: default;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #3B82F6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+      background: #0F172A;
+    }
+    textarea { resize: vertical; min-height: 60px; }
+    .input-group { display: flex; flex-direction: column; gap: 5px; }
+    .input-group label {
+      font-size: .7rem; font-weight: 600;
+      text-transform: uppercase; color: #9CA3AF;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .input-group label i { font-size: .7rem; color: #3B82F6; }
+    .grid-pro {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .full-width { grid-column: 1 / -1; }
+
+    /* ================= SUB-TAB ================= */
+    .pjt-subtab {
+      background: rgba(30,41,59,0.6);
+      border: 1px solid rgba(51,65,85,0.6);
+      color: #94A3B8;
+    }
+    .pjt-subtab:hover {
+      color: #E2E8F0;
+      background: rgba(59,130,246,0.15);
+      border-color: #3B82F6;
+    }
+    .pjt-subtab.active {
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      border-color: #60A5FA;
+      color: white;
+      box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+    }
+
+    /* ================= STAT CARDS ================= */
+    .dashboard-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 18px;
+      padding: 1.2rem;
+      border: 1px solid rgba(59,130,246,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #3B82F6, #06B6D4);
+    }
+    .stat-icon { font-size: 1.5rem; color: #3B82F6; margin-bottom: .4rem; }
+    .stat-value { font-size: 1.9rem; font-weight: 800; color: white; }
+    .stat-label {
+      font-size: .7rem; text-transform: uppercase;
+      color: #9CA3AF; letter-spacing: 1px;
+    }
+    .stat-hint { font-size: .68rem; color: #64748B; margin-top: .3rem; }
+
+    /* ================= STATUS CHIP ================= */
+    .pr-status-chip {
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.2px; display: inline-flex;
+      align-items: center; gap: 5px;
+    }
+    .pr-status-SUBMITTED        { background: rgba(245,158,11,0.15); color: #FCD34D; border: 1px solid rgba(245,158,11,0.4); }
+    .pr-status-APPROVED         { background: rgba(16,185,129,0.15); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); }
+    .pr-status-REJECTED         { background: rgba(239,68,68,0.15); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.4); }
+    .pr-status-REVISI           { background: rgba(217,119,6,0.15); color: #FBBF24; border: 1px solid rgba(217,119,6,0.4); }
+    .pr-status-ORDERED          { background: rgba(59,130,246,0.15); color: #93C5FD; border: 1px solid rgba(59,130,246,0.4); }
+    .pr-status-PARTIAL_RECEIVED { background: rgba(99,102,241,0.15); color: #C7D2FE; border: 1px solid rgba(99,102,241,0.4); }
+    .pr-status-RECEIVED         { background: rgba(34,197,94,0.15); color: #86EFAC; border: 1px solid rgba(34,197,94,0.4); }
+    .pr-status-CANCELLED        { background: rgba(100,116,139,0.15); color: #94A3B8; border: 1px solid rgba(100,116,139,0.4); }
+
+    .pr-priority-chip {
+      padding: 2px 9px; border-radius: 20px;
+      font-size: 0.68rem; font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .pr-priority-urgent { background: rgba(239,68,68,0.15); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.4); }
+    .pr-priority-normal { background: rgba(59,130,246,0.15); color: #93C5FD; border: 1px solid rgba(59,130,246,0.4); }
+    .pr-priority-low    { background: rgba(100,116,139,0.15); color: #CBD5E1; border: 1px solid rgba(100,116,139,0.4); }
+
+    /* ✅ NEW: Approval badges untuk PO */
+    .badge-approval {
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 0.66rem; font-weight: 700;
+      display: inline-block; letter-spacing: 0.2px;
+    }
+    .apv-draft          { background: rgba(148,163,184,0.15); color: #CBD5E1; border: 1px solid rgba(148,163,184,0.4); }
+    .apv-pending-owner  { background: rgba(245,158,11,0.15); color: #FCD34D; border: 1px solid rgba(245,158,11,0.4); }
+    .apv-approved       { background: rgba(16,185,129,0.15); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); }
+    .apv-rejected       { background: rgba(220,38,38,0.15); color: #FCA5A5; border: 1px solid rgba(220,38,38,0.4); }
+
+    /* ✅ NEW: Source badges */
+    .badge-source {
+      padding: 2px 8px; border-radius: 20px;
+      font-size: 0.65rem; font-weight: 700;
+      display: inline-block;
+    }
+    .src-QC       { background: rgba(16,185,129,0.15); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); }
+    .src-HR_GA    { background: rgba(252,211,77,0.15); color: #FCD34D; border: 1px solid rgba(252,211,77,0.4); }
+    .src-WAREHOUSE{ background: rgba(168,85,247,0.15); color: #C4B5FD; border: 1px solid rgba(168,85,247,0.4); }
+    .src-SERVICE  { background: rgba(245,158,11,0.15); color: #FCD34D; border: 1px solid rgba(245,158,11,0.4); }
+    .src-RND      { background: rgba(139,92,246,0.15); color: #C4B5FD; border: 1px solid rgba(139,92,246,0.4); }
+    .src-FINANCE  { background: rgba(6,182,212,0.15);  color: #A5F3FC; border: 1px solid rgba(6,182,212,0.4); }
+
+    /* ================= LOADING ================= */
+    #loadingOverlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center; justify-content: center;
+      z-index: 9999; color: white; font-size: 1.2rem;
+      backdrop-filter: blur(4px);
+      gap: 14px;
+    }
+    #loadingOverlay i { font-size: 2.5rem; color: #3B82F6; }
+
+    /* ================= MODALS ================= */
+    .modal-overlay {
+      display:none; position:fixed; top:0; left:0;
+      width:100%; height:100%;
+      background:rgba(0,0,0,0.85); z-index:9999;
+      align-items:center; justify-content:center;
+      padding: 1.5rem;
+      overflow-y: auto;
+    }
+    .modal-box {
+      background:#0F172A; border:1px solid #3B82F6;
+      padding:1.5rem; border-radius:16px;
+      width:760px; max-width:95%;
+      max-height:92vh; overflow-y:auto;
+    }
+    .modal-box.modal-sm { width:520px; }
+    .modal-box.modal-wide { width:1100px; max-width:97%; }
+    .modal-box h3 {
+      margin-bottom:1rem; color:#3B82F6; font-size:1rem;
+      display:flex; align-items:center; gap:10px;
+    }
+
+    /* ================= REVISION TIMELINE ================= */
+    .rev-timeline { position: relative; padding-left: 24px; margin: 1rem 0; }
+    .rev-timeline::before {
+      content: ''; position: absolute;
+      left: 8px; top: 8px; bottom: 8px; width: 2px;
+      background: linear-gradient(180deg, #3B82F6, #1E3A8A);
+    }
+    .rev-timeline-item { position: relative; padding-bottom: 1rem; }
+    .rev-timeline-item::before {
+      content: ''; position: absolute;
+      left: -22px; top: 4px; width: 12px; height: 12px;
+      border-radius: 50%; background: #3B82F6;
+      border: 2px solid #0F172A;
+    }
+    .rev-timeline-item .rev-time { font-size: 0.68rem; color: #94A3B8; }
+    .rev-timeline-item .rev-title {
+      font-size: 0.82rem; font-weight: 700;
+      color: #BFDBFE; margin: 2px 0;
+    }
+    .rev-timeline-item .rev-desc {
+      font-size: 0.75rem; color: #CBD5E1; line-height: 1.4;
+    }
+
+    /* ================= MSG ================= */
+    .msg-success {
+      background: rgba(16,185,129,0.2); border: 1px solid #10B981;
+      color: #6EE7B7; padding: 10px; border-radius: 8px; margin-top: 10px;
+    }
+    .msg-error {
+      background: rgba(239,68,68,0.2); border: 1px solid #EF4444;
+      color: #FCA5A5; padding: 10px; border-radius: 8px; margin-top: 10px;
+    }
+
+    .divider-light {
+      height: 1px;
+      background: radial-gradient(circle,#334155,transparent);
+      margin: 1rem 0;
+    }
+
+    .text-center { text-align: center; }
+    .text-muted { color: #6b7280; }
+
+    /* ================= KPI CHART ================= */
+    .kpi-chart-box {
+      background: rgba(15,23,42,0.7);
+      border: 1px solid rgba(59,130,246,0.3);
+      border-radius: 14px;
+      padding: 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .kpi-chart-box h4 {
+      font-size: 0.9rem; color: #93C5FD;
+      margin-bottom: 1rem; display:flex;
+      align-items:center; gap:8px;
+    }
+    .kpi-bars {
+      display: flex; align-items: flex-end;
+      justify-content: space-around;
+      height: 180px; gap: 12px; padding: 0 10px;
+    }
+    .kpi-bar {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; gap: 6px;
+    }
+    .kpi-bar .bar {
+      width: 100%;
+      background: linear-gradient(180deg, #60A5FA, #2563EB);
+      border-radius: 6px 6px 0 0;
+      transition: height .4s; min-height: 4px;
+    }
+    .kpi-bar .lbl {
+      font-size: 0.68rem; color: #94A3B8;
+      text-align: center;
+    }
+    .kpi-bar .val {
+      font-size: 0.72rem; color: #93C5FD;
+      font-weight: 700;
+    }
+
+    /* ================= BADGE PREVIEW ================= */
+    .badge-preview {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* ✅ NEW: Filter row layout untuk tab Approval PO */
+    .owner-filter-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .owner-filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 140px;
+    }
+    .owner-filter-group label {
+      font-size: 0.66rem; font-weight: 600;
+      color: #9CA3AF; text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .owner-filter-group select,
+    .owner-filter-group input {
+      min-height: 38px;
+      font-size: 0.82rem;
+    }
+    .owner-filter-search {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 180px;
+    }
+    .owner-filter-search label {
+      font-size: 0.66rem; font-weight: 600;
+      color: #9CA3AF; text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    /* Bulk action bar */
+    .owner-bulk-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .owner-bulk-btn {
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      min-height: 34px;
+    }
+
+    /* ================================================================
+       RESPONSIVE — TABLET (≤ 1024px)
+       ================================================================ */
+    @media (max-width: 1024px) {
+      body { padding: 1rem; }
+
+      .brand-name { font-size: 1.25rem; letter-spacing: 1px; }
+      .brand-title { font-size: 1.55rem; }
+      .custom-logo { height: 40px; }
+      .badge-status { font-size: 0.75rem; padding: 5px 12px; }
+
+      .main-layout { grid-template-columns: 1fr; gap: 1rem; }
+
+      .sidebar-tabs {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0.55rem;
+        gap: 0.4rem;
+        border-radius: 16px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(59,130,246,0.4) transparent;
+      }
+      .sidebar-tabs::-webkit-scrollbar { height: 5px; }
+      .sidebar-tabs::-webkit-scrollbar-thumb {
+        background: rgba(59,130,246,0.4);
+        border-radius: 3px;
+      }
+      .sidebar-group-label { display: none; }
+      .tab-item {
+        width: auto;
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding: 0.55rem 0.9rem;
+        font-size: 0.78rem;
+        border-radius: 30px;
+        gap: 6px;
+      }
+      .tab-item i { font-size: 0.85rem; width: auto; }
+      .tab-item .notif-badge { margin-left: 4px; }
+
+      .form-body { padding: 1rem; }
+      .form-header { padding: 0.8rem 1rem; }
+      .form-header h3 { font-size: 1rem; }
+
+      .dashboard-cards { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+      .stat-card { padding: 1rem; }
+      .stat-value { font-size: 1.5rem; }
+
+      .service-table thead th { padding: 8px 6px; font-size: 0.7rem; }
+      .service-table td { padding: 6px; font-size: 0.72rem; }
+      .service-table-container { max-height: 420px; border-radius: 12px; }
+
+      .modal-box { padding: 1.2rem; }
+    }
+
+    /* ================================================================
+       RESPONSIVE — MOBILE (≤ 768px)
+       ================================================================ */
+    @media (max-width: 768px) {
+      body { padding: 1rem 0.75rem; }
+
+      .header-section {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding-bottom: 0.85rem;
+        margin-bottom: 1rem;
+      }
+      .brand-block { align-items: center; text-align: center; }
+      .brand-row { justify-content: center; gap: 10px; }
+      .custom-logo { height: 34px; }
+      .brand-name { font-size: 0.95rem; letter-spacing: 0.5px; }
+      .brand-title { font-size: 1.2rem; }
+      .header-actions { justify-content: center; gap: 8px; }
+      .badge-status { font-size: 0.7rem; padding: 5px 10px; }
+      .user-profile-widget { padding: 5px 14px 5px 6px; }
+      .user-profile-widget .avatar-circle { width: 30px; height: 30px; font-size: 0.8rem; }
+      .user-profile-widget .user-name { font-size: 0.78rem; }
+      .user-profile-widget .user-role { font-size: 0.62rem; }
+
+      .sidebar-tabs {
+        padding: 0.45rem;
+        border-radius: 14px;
+        gap: 0.35rem;
+      }
+      .tab-item {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.72rem;
+        border-radius: 22px;
+        gap: 5px;
+        min-height: 38px;
+      }
+      .tab-item i { font-size: 0.75rem; }
+      .tab-item .notif-badge {
+        font-size: 0.6rem;
+        padding: 2px 6px;
+        min-width: 18px;
+      }
+
+      .card-elegant { border-radius: 16px; }
+      .form-header { padding: 0.7rem 0.9rem; gap: 8px; }
+      .form-header i { font-size: 1.1rem; }
+      .form-header h3 { font-size: 0.92rem; }
+      .form-body { padding: 0.85rem; }
+      .panel-heading { font-size: 0.95rem; margin-bottom: 0.75rem; gap: 6px; }
+      .panel-heading small {
+        display: block;
+        margin-left: 0;
+        margin-top: 2px;
+        width: 100%;
+      }
+
+      .grid-pro { grid-template-columns: 1fr; gap: 0.7rem; }
+
+      input, select, textarea {
+        font-size: 16px !important;
+        min-height: 46px;
+      }
+      .input-group label { font-size: 0.66rem; }
+
+      /* Sub-tabs horizontal scroll */
+      .owner-subtab-bar,
+      #tabPengajuanPR > div[style*="display:flex"][style*="gap:8px"] {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 8px;
+        scrollbar-width: thin;
+      }
+      .pjt-subtab {
+        flex-shrink: 0;
+        padding: 8px 14px !important;
+        font-size: 0.75rem !important;
+        min-height: 38px;
+      }
+
+      .form-box-blue.compact { padding: 0.7rem 0.85rem; }
+      .form-box-blue.compact > div[style*="display:flex"] {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+      }
+      .form-box-blue.compact > div[style*="display:flex"] > * {
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      .form-box-blue.compact select,
+      .form-box-blue.compact input[type="text"] {
+        max-width: 100% !important;
+      }
+
+      /* ✅ Filter row stack */
+      .owner-filter-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+      }
+      .owner-filter-group,
+      .owner-filter-search {
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+
+      /* Bulk action bar */
+      #ownerBulkActionBar,
+      #ownerPOBulkActionBar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+      }
+      #ownerBulkActionBar > strong,
+      #ownerPOBulkActionBar > strong {
+        text-align: center;
+        padding-bottom: 4px;
+        border-bottom: 1px solid rgba(51,65,85,0.5);
+      }
+      #ownerBulkActionBar > button,
+      #ownerPOBulkActionBar > button {
+        width: 100%;
+        justify-content: center;
+        margin-left: 0 !important;
+      }
+
+      .action-buttons { gap: 8px; }
+      .action-buttons .btn-secondary,
+      .action-buttons .btn-success,
+      .action-buttons .btn-danger,
+      .action-buttons .btn-warning {
+        flex: 1 1 100%;
+        justify-content: center;
+        min-height: 46px;
+      }
+
+      .service-table-container {
+        border-radius: 12px;
+        max-height: 400px;
+      }
+      .service-table { font-size: 0.7rem; }
+      .service-table thead th {
+        padding: 7px 5px;
+        font-size: 0.65rem;
+      }
+      .service-table td { padding: 6px 5px; font-size: 0.68rem; }
+
+      .dashboard-cards {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.55rem;
+        margin-bottom: 1rem;
+      }
+      .stat-card { padding: 0.75rem; border-radius: 14px; }
+      .stat-icon { font-size: 1.1rem; margin-bottom: 0.2rem; }
+      .stat-value { font-size: 1.15rem; }
+      .stat-label { font-size: 0.6rem; letter-spacing: 0.4px; }
+      .stat-hint { font-size: 0.6rem; }
+
+      .kpi-chart-box { padding: 0.85rem; }
+      .kpi-bars { height: 130px; gap: 6px; padding: 0 4px; }
+      .kpi-bar .lbl { font-size: 0.58rem; }
+      .kpi-bar .val { font-size: 0.62rem; }
+
+      .modal-overlay { padding: 0.5rem; align-items: flex-start; }
+      .modal-box {
+        padding: 1rem;
+        border-radius: 12px;
+        max-height: 95vh;
+        width: 100% !important;
+      }
+      .modal-box h3 { font-size: 0.9rem; gap: 8px; }
+
+      .modal-box > div[style*="display:flex"][style*="justify-content:flex-end"],
+      .modal-footer {
+        flex-direction: column-reverse !important;
+        gap: 8px !important;
+      }
+      .modal-box > div[style*="display:flex"][style*="justify-content:flex-end"] > button,
+      .modal-footer > button {
+        width: 100%;
+        justify-content: center;
+        min-height: 46px;
+      }
+
+      .modal-box .btn-icon-only {
+        flex: 1 1 auto;
+        font-size: 0.7rem;
+        padding: 8px 12px;
+      }
+
+      .msg-success, .msg-error {
+        font-size: 0.8rem;
+        padding: 12px 14px;
+      }
+
+      #loadingOverlay {
+        font-size: 1rem;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #loadingOverlay i { font-size: 2rem; margin-right: 0; }
+    }
+
+    /* ================================================================
+       EXTRA SMALL (≤ 400px)
+       ================================================================ */
+    @media (max-width: 400px) {
+      body { padding: 0.75rem 0.55rem; }
+      .brand-name { font-size: 0.85rem; }
+      .brand-title { font-size: 1.05rem; }
+      .custom-logo { height: 30px; }
+      .tab-item { font-size: 0.68rem; padding: 0.45rem 0.65rem; }
+      .dashboard-cards { grid-template-columns: 1fr; }
+      .stat-value { font-size: 1.05rem; }
+      .panel-heading { font-size: 0.88rem; }
+    }
+
+    /* ================================================================
+       LANDSCAPE MOBILE
+       ================================================================ */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body { padding: 0.5rem; }
+      .header-section {
+        flex-direction: row;
+        align-items: center;
+        padding-bottom: 0.5rem;
+        margin-bottom: 0.6rem;
+      }
+      .brand-block { align-items: flex-start; text-align: left; }
+      .brand-title { font-size: 1rem; }
+      .custom-logo { height: 30px; }
+      .form-body { padding: 0.7rem; }
+      .kpi-bars { height: 100px; }
+    }
+
+    /* ================================================================
+       REDUCED MOTION
+       ================================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <!-- ===== HEADER ===== -->
+  <header class="header-section">
+    <div class="brand-block">
+      <div class="brand-row">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" />
+        <span class="brand-name">NAB ERP SYSTEM</span>
+      </div>
+      <h1 class="brand-title">Owner Executive Center</h1>
+    </div>
+
+    <div class="header-actions">
+      <div class="user-profile-widget">
+        <div class="avatar-circle" id="userAvatar">-</div>
+        <div class="user-info">
+          <span class="user-name" id="userNameDisplay">MEMUAT...</span>
+          <span class="user-role" id="userRoleDisplay">-</span>
+        </div>
+      </div>
+      <div class="badge-status"><i class="fas fa-crown"></i> Executive Access</div>
+    </div>
+  </header>
+
+  <!-- ===== MAIN LAYOUT ===== -->
+  <div class="main-layout">
+    <!-- ===== SIDEBAR TABS ===== -->
+    <div class="sidebar-tabs" id="tabHeaders">
+      <div class="sidebar-group-label"><i class="fas fa-gavel"></i> Approval</div>
+
+      <!-- ✅ NEW: Tab Approval PO (unified flow) -->
+      <button class="tab-item active" data-tab="tabApprovalPO">
+        <i class="fas fa-file-contract" style="color:#6EE7B7;"></i> Approval PO
+        <span class="notif-badge" id="sidebarPOBadge" style="display:none;">0</span>
+      </button>
+
+      <!-- Legacy: Pengajuan Pembelian (Warehouse) -->
+      <button class="tab-item" data-tab="tabPengajuanPR">
+        <i class="fas fa-file-invoice"></i> Pengajuan Pembelian (Legacy)
+        <span class="notif-badge" id="sidebarPrBadge" style="display:none;">0</span>
+      </button>
+
+      <div class="sidebar-group-label"><i class="fas fa-chart-line"></i> Monitoring</div>
+      <button class="tab-item" data-tab="tabDashboardKPI">
+        <i class="fas fa-chart-pie"></i> Dashboard KPI
+      </button>
+      <button class="tab-item" data-tab="tabStokGudang">
+        <i class="fas fa-warehouse"></i> Stok Gudang
+      </button>
+    </div>
+
+    <!-- ===== CONTENT CARD ===== -->
+    <div class="card-elegant">
+      <div class="form-header">
+        <i class="fas fa-crown"></i>
+        <h3>Executive Dashboard &amp; Control</h3>
+      </div>
+
+      <div class="form-body">
+
+        <!-- ============================================================ -->
+        <!-- TAB 0: APPROVAL PO (NEW — Unified Flow)                       -->
+        <!-- ============================================================ -->
+        <div id="tabApprovalPO" class="tab-panel active-panel">
+          <h3 class="panel-heading">
+            <i class="fas fa-file-contract" style="color:#6EE7B7;"></i> Approval Purchase Order
+            <small>(PO dari semua divisi: QC · HR-GA · Warehouse · Service · RND · Finance)</small>
+          </h3>
+
+          <!-- Stats bar -->
+          <div class="form-box-blue compact">
+            <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+              <span><strong style="color:#FCD34D;" id="ownerPoStatPending">0</strong> <span style="color:#94A3B8;">WAITING OWNER</span></span>
+              <span><strong style="color:#6EE7B7;" id="ownerPoStatApproved">0</strong> <span style="color:#94A3B8;">APPROVED</span></span>
+              <span><strong style="color:#FCA5A5;" id="ownerPoStatRejected">0</strong> <span style="color:#94A3B8;">REJECTED</span></span>
+              <span><strong style="color:#93C5FD;" id="ownerPoStatOrdered">0</strong> <span style="color:#94A3B8;">ORDERED</span></span>
+              <span><strong style="color:#86EFAC;" id="ownerPoStatReceived">0</strong> <span style="color:#94A3B8;">RECEIVED</span></span>
+              <span><strong style="color:#C4B5FD;" id="ownerPoStatTotal">0</strong> <span style="color:#94A3B8;">TOTAL PO</span></span>
+              <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadOwnerPO()">
+                <i class="fas fa-sync"></i> Refresh
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-tabs -->
+          <div class="owner-subtab-bar" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:1rem;">
+            <button class="btn-secondary pjt-subtab active" id="btnOwnerPoPending" onclick="switchOwnerPoSub('pending')">
+              <i class="fas fa-hourglass-half"></i> Menunggu Approval
+              <span class="notif-badge" id="badgePoPendingCount" style="display:none; margin-left:6px;">0</span>
+            </button>
+            <button class="btn-secondary pjt-subtab" id="btnOwnerPoApproved" onclick="switchOwnerPoSub('approved')">
+              <i class="fas fa-check-circle"></i> Approved
+            </button>
+            <button class="btn-secondary pjt-subtab" id="btnOwnerPoRejected" onclick="switchOwnerPoSub('rejected')">
+              <i class="fas fa-times-circle"></i> Rejected
+            </button>
+            <button class="btn-secondary pjt-subtab" id="btnOwnerPoAll" onclick="switchOwnerPoSub('all')">
+              <i class="fas fa-list"></i> Semua PO
+            </button>
+          </div>
+
+          <!-- Filter bar -->
+          <div class="form-box-blue compact">
+            <div class="owner-filter-row">
+              <div class="owner-filter-group">
+                <label>SUMBER DIVISI</label>
+                <select id="ownerPoFilterSource" onchange="renderOwnerPOTable()">
+                  <option value="">-- Semua --</option>
+                  <option value="QC">🧪 QC</option>
+                  <option value="HR_GA">🏢 HR-GA</option>
+                  <option value="WAREHOUSE">📦 Warehouse</option>
+                  <option value="SERVICE">🔧 Service</option>
+                  <option value="RND">🔬 RND</option>
+                  <option value="FINANCE">💰 Finance</option>
+                </select>
+              </div>
+              <div class="owner-filter-group">
+                <label>TIPE PO</label>
+                <select id="ownerPoFilterType" onchange="renderOwnerPOTable()">
+                  <option value="">-- Semua --</option>
+                  <option value="LOKAL">Lokal</option>
+                  <option value="INTERNASIONAL">Internasional</option>
+                  <option value="UMUM">Umum</option>
+                </select>
+              </div>
+              <div class="owner-filter-group">
+                <label>MIN TOTAL (Rp)</label>
+                <input type="number" id="ownerPoFilterMinTotal" placeholder="0" oninput="renderOwnerPOTable()" />
+              </div>
+              <div class="owner-filter-search">
+                <label>SEARCH</label>
+                <input type="text" id="ownerPoSearchInput" placeholder="Cari No. PO / Supplier / Item..." oninput="renderOwnerPOTable()" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Bulk action bar -->
+          <div class="form-box-blue compact owner-bulk-bar" id="ownerPOBulkActionBar">
+            <strong style="color:#93C5FD;">Terpilih: <span id="ownerPoSelectedCount" style="color:#FCD34D; font-size:1.1rem;">0</span> / <span id="ownerPoTotalItems" style="color:#94A3B8;">0</span></strong>
+            <button class="btn-secondary owner-bulk-btn" onclick="ownerPoSelectAllVisible(true)">
+              <i class="fas fa-check-double"></i> Pilih Semua
+            </button>
+            <button class="btn-secondary owner-bulk-btn" onclick="ownerPoClearSelection()">
+              <i class="fas fa-eraser"></i> Bersihkan
+            </button>
+            <button class="btn-success owner-bulk-btn" id="btnBulkApprovePO" onclick="openOwnerPOApproveModal()" disabled>
+              <i class="fas fa-check"></i> Setujui Terpilih
+            </button>
+            <button class="btn-danger owner-bulk-btn" id="btnBulkRejectPO" onclick="openOwnerPORejectModal()" disabled>
+              <i class="fas fa-times"></i> Tolak Terpilih
+            </button>
+          </div>
+
+          <!-- Table -->
+          <div class="service-table-container" style="max-height:560px;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th style="width:40px; text-align:center;">
+                    <input type="checkbox" id="ownerPoSelectAllChk" onchange="ownerPoToggleSelectAll(this.checked)" />
+                  </th>
+                  <th>NO. PO</th>
+                  <th>TGL PO</th>
+                  <th>SUPPLIER</th>
+                  <th>TIPE</th>
+                  <th>SUMBER</th>
+                  <th>KEBUTUHAN</th>
+                  <th>TOTAL</th>
+                  <th>APPROVAL</th>
+                  <th>ORDER</th>
+                  <th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyOwnerPO">
+                <tr><td colspan="11" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 1: PENGAJUAN PEMBELIAN (Legacy — Warehouse)               -->
+        <!-- ============================================================ -->
+        <div id="tabPengajuanPR" class="tab-panel">
+          <h3 class="panel-heading">
+            <i class="fas fa-file-invoice"></i> Approval Pengajuan Pembelian (Legacy)
+            <small>(Review PR dari Warehouse — Setuju / Tolak / Revisi)</small>
+          </h3>
+
+          <div class="form-box-blue compact">
+            <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+              <span><strong style="color:#FCD34D;" id="ownerStatSubmitted">0</strong> <span style="color:#94A3B8;">MENUNGGU APPROVAL</span></span>
+              <span><strong style="color:#FBBF24;" id="ownerStatRevisi">0</strong> <span style="color:#94A3B8;">REVISI</span></span>
+              <span><strong style="color:#6EE7B7;" id="ownerStatApproved">0</strong> <span style="color:#94A3B8;">APPROVED</span></span>
+              <span><strong style="color:#FCA5A5;" id="ownerStatRejected">0</strong> <span style="color:#94A3B8;">REJECTED</span></span>
+              <span><strong style="color:#93C5FD;" id="ownerStatOrdered">0</strong> <span style="color:#94A3B8;">ORDERED</span></span>
+              <span><strong style="color:#86EFAC;" id="ownerStatReceived">0</strong> <span style="color:#94A3B8;">RECEIVED</span></span>
+              <button class="btn-secondary" style="padding:4px 12px; font-size:0.75rem; margin-left:auto;" onclick="loadOwnerPR()">
+                <i class="fas fa-sync"></i> Refresh
+              </button>
+            </div>
+          </div>
+
+          <div class="owner-subtab-bar" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:1rem;">
+            <button class="btn-secondary pjt-subtab active" id="btnOwnerPrPending" onclick="switchOwnerPrSub('pending')">
+              <i class="fas fa-hourglass-half"></i> Menunggu Approval
+              <span class="notif-badge" id="badgePendingCount" style="display:none; margin-left:6px;">0</span>
+            </button>
+            <button class="btn-secondary pjt-subtab" id="btnOwnerPrRevisi" onclick="switchOwnerPrSub('revisi')">
+              <i class="fas fa-undo-alt"></i> Revisi
+              <span class="notif-badge" id="badgeRevisiCount" style="display:none; margin-left:6px;">0</span>
+            </button>
+            <button class="btn-secondary pjt-subtab" id="btnOwnerPrAll" onclick="switchOwnerPrSub('all')">
+              <i class="fas fa-list"></i> Semua PR
+            </button>
+            <button class="btn-secondary pjt-subtab" id="btnOwnerPrHistory" onclick="switchOwnerPrSub('history')">
+              <i class="fas fa-history"></i> Riwayat Keputusan
+            </button>
+          </div>
+
+          <div class="form-box-blue compact">
+            <div class="owner-filter-row">
+              <div class="owner-filter-group">
+                <label>PRIORITY:</label>
+                <select id="ownerPrFilterPriority" onchange="renderOwnerPrTable()">
+                  <option value="">Semua</option>
+                  <option value="URGENT">🟥 URGENT</option>
+                  <option value="NORMAL">🟦 NORMAL</option>
+                  <option value="LOW">⬜ LOW</option>
+                </select>
+              </div>
+              <div class="owner-filter-group">
+                <label>MANUFACTURER:</label>
+                <select id="ownerPrFilterManuf" onchange="renderOwnerPrTable()">
+                  <option value="">-- Semua --</option>
+                </select>
+              </div>
+              <div class="owner-filter-search">
+                <label>SEARCH:</label>
+                <input type="text" id="ownerPrSearchInput" placeholder="Cari PR/Item..." oninput="renderOwnerPrTable()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-box-blue compact owner-bulk-bar" id="ownerBulkActionBar">
+            <strong style="color:#93C5FD;">Terpilih: <span id="ownerPrSelectedCount" style="color:#FCD34D; font-size:1.1rem;">0</span> / <span id="ownerPrTotalItems" style="color:#94A3B8;">0</span></strong>
+            <button class="btn-secondary owner-bulk-btn" onclick="ownerPrSelectAllVisible(true)">
+              <i class="fas fa-check-double"></i> Pilih Semua
+            </button>
+            <button class="btn-secondary owner-bulk-btn" onclick="ownerPrClearSelection()">
+              <i class="fas fa-eraser"></i> Bersihkan
+            </button>
+            <button class="btn-success owner-bulk-btn" id="btnBulkApprove" onclick="openOwnerBulkApproveModal()" disabled>
+              <i class="fas fa-check"></i> Setujui Terpilih
+            </button>
+            <button class="btn-danger owner-bulk-btn" id="btnBulkReject" onclick="openOwnerBulkRejectModal()" disabled>
+              <i class="fas fa-times"></i> Tolak Terpilih
+            </button>
+          </div>
+
+          <div class="service-table-container" style="max-height: 560px;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th style="width:40px; text-align:center;">
+                    <input type="checkbox" id="ownerPrSelectAllChk" onchange="ownerPrToggleSelectAll(this.checked)" />
+                  </th>
+                  <th>PR NO</th>
+                  <th>GROUP</th>
+                  <th>TANGGAL</th>
+                  <th>DIAJUKAN OLEH</th>
+                  <th>ITEM CODE</th>
+                  <th>ITEM NAME</th>
+                  <th>QTY REQ</th>
+                  <th>QTY APP</th>
+                  <th>PRIORITY</th>
+                  <th>STATUS</th>
+                  <th>REVISI</th>
+                  <th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyOwnerPr">
+                <tr><td colspan="13" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: DASHBOARD KPI                                          -->
+        <!-- ============================================================ -->
+        <div id="tabDashboardKPI" class="tab-panel">
+          <h3 class="panel-heading">
+            <i class="fas fa-chart-pie"></i> Key Performance Indicators
+            <small>(Ringkasan operasional &amp; keuangan)</small>
+          </h3>
+
+          <!-- ✅ KPI PO baru -->
+          <h4 style="font-size:0.85rem; color:#93C5FD; margin-bottom:0.75rem;">
+            <i class="fas fa-file-contract"></i> Ringkasan PO
+          </h4>
+          <div class="dashboard-cards">
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#FCD34D;"><i class="fas fa-hourglass-half"></i></div>
+              <div class="stat-value" id="kpiPoWaiting">0</div>
+              <div class="stat-label">PO Waiting Owner</div>
+              <div class="stat-hint">Perlu approval Anda</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#6EE7B7;"><i class="fas fa-check-double"></i></div>
+              <div class="stat-value" id="kpiPoApproved">0</div>
+              <div class="stat-label">PO Approved</div>
+              <div class="stat-hint">Sudah Anda setujui</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#FCA5A5;"><i class="fas fa-times-circle"></i></div>
+              <div class="stat-value" id="kpiPoRejected">0</div>
+              <div class="stat-label">PO Rejected</div>
+              <div class="stat-hint">Ditolak / revisi</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#C4B5FD;"><i class="fas fa-shopping-cart"></i></div>
+              <div class="stat-value" id="kpiPoOrdered">0</div>
+              <div class="stat-label">PO Ordered</div>
+              <div class="stat-hint">Sudah order ke vendor</div>
+            </div>
+          </div>
+
+          <!-- KPI Cards Row 1 -->
+          <h4 style="font-size:0.85rem; color:#93C5FD; margin-bottom:0.75rem; margin-top:1rem;">
+            <i class="fas fa-file-invoice"></i> Ringkasan PR
+          </h4>
+          <div class="dashboard-cards">
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+              <div class="stat-value" id="kpiTotalPr">0</div>
+              <div class="stat-label">Total PR Bulan Ini</div>
+              <div class="stat-hint">Semua pengajuan pembelian</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#FCD34D;"><i class="fas fa-hourglass-half"></i></div>
+              <div class="stat-value" id="kpiPendingPr">0</div>
+              <div class="stat-label">Menunggu Approval</div>
+              <div class="stat-hint">Perlu tindakan Anda</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#6EE7B7;"><i class="fas fa-check-double"></i></div>
+              <div class="stat-value" id="kpiApprovalRate">0%</div>
+              <div class="stat-label">Approval Rate</div>
+              <div class="stat-hint">% PR yang disetujui</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#93C5FD;"><i class="fas fa-coins"></i></div>
+              <div class="stat-value" id="kpiTotalNilai">Rp 0</div>
+              <div class="stat-label">Estimasi Nilai Order</div>
+              <div class="stat-hint">Total nilai PR</div>
+            </div>
+          </div>
+
+          <!-- KPI Cards Row 2 -->
+          <div class="dashboard-cards">
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#FCA5A5;"><i class="fas fa-exclamation-triangle"></i></div>
+              <div class="stat-value" id="kpiStockWarning">0</div>
+              <div class="stat-label">Item Stok Warning</div>
+              <div class="stat-hint">Butuh reorder segera</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#EF4444;"><i class="fas fa-battery-empty"></i></div>
+              <div class="stat-value" id="kpiStockHabis">0</div>
+              <div class="stat-label">Item Stok Habis</div>
+              <div class="stat-hint">Prioritas tinggi</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#60A5FA;"><i class="fas fa-cubes"></i></div>
+              <div class="stat-value" id="kpiTotalItems">0</div>
+              <div class="stat-label">Total Jenis Item</div>
+              <div class="stat-hint">Di master stok</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#22C55E;"><i class="fas fa-shopping-cart"></i></div>
+              <div class="stat-value" id="kpiOrderedPr">0</div>
+              <div class="stat-label">PR in Progress</div>
+              <div class="stat-hint">Ordered + Partial</div>
+            </div>
+          </div>
+
+          <div class="kpi-chart-box">
+            <h4><i class="fas fa-chart-bar"></i> Top 5 Item Butuh Order (berdasarkan Warning/Habis)</h4>
+            <div class="kpi-bars" id="kpiBarsChart">
+              <div class="kpi-bar"><div class="bar" style="height:0%;"></div><div class="val">0</div><div class="lbl">-</div></div>
+              <div class="kpi-bar"><div class="bar" style="height:0%;"></div><div class="val">0</div><div class="lbl">-</div></div>
+              <div class="kpi-bar"><div class="bar" style="height:0%;"></div><div class="val">0</div><div class="lbl">-</div></div>
+              <div class="kpi-bar"><div class="bar" style="height:0%;"></div><div class="val">0</div><div class="lbl">-</div></div>
+              <div class="kpi-bar"><div class="bar" style="height:0%;"></div><div class="val">0</div><div class="lbl">-</div></div>
+            </div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-clipboard-list"></i> Ringkasan PR per Status</h4>
+            <div class="service-table-container" style="max-height: 280px;">
+              <table class="service-table">
+                <thead>
+                  <tr>
+                    <th>STATUS</th>
+                    <th>JUMLAH PR</th>
+                    <th>TOTAL QTY REQ</th>
+                    <th>TOTAL QTY APPROVED</th>
+                    <th>PERSENTASE</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBodyKpiStatusSummary">
+                  <tr><td colspan="5" class="text-center text-muted">Memuat data...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="form-box-blue">
+            <h4><i class="fas fa-industry"></i> Ringkasan Item Warning/Habis per Manufacturer</h4>
+            <div class="service-table-container" style="max-height: 280px;">
+              <table class="service-table">
+                <thead>
+                  <tr>
+                    <th>MANUFACTURER</th>
+                    <th>TOTAL ITEM</th>
+                    <th>ITEM WARNING</th>
+                    <th>ITEM HABIS</th>
+                    <th>PERSENTASE WARNING</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBodyKpiManufSummary">
+                  <tr><td colspan="5" class="text-center text-muted">Memuat data...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TAB 3: STOK GUDANG                                            -->
+        <!-- ============================================================ -->
+        <div id="tabStokGudang" class="tab-panel">
+          <h3 class="panel-heading">
+            <i class="fas fa-warehouse"></i> Monitoring Stok Gudang
+            <small>(Read-only — auto-sync dari Warehouse)</small>
+          </h3>
+
+          <div class="dashboard-cards" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-cubes"></i></div>
+              <div class="stat-value" id="stokTotalItems">0</div>
+              <div class="stat-label">Total Item</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#10B981;"><i class="fas fa-check-circle"></i></div>
+              <div class="stat-value" id="stokAman">0</div>
+              <div class="stat-label">Stok Aman</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#F59E0B;"><i class="fas fa-exclamation-circle"></i></div>
+              <div class="stat-value" id="stokWarning">0</div>
+              <div class="stat-label">Warning Reorder</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="color:#EF4444;"><i class="fas fa-times-circle"></i></div>
+              <div class="stat-value" id="stokHabis">0</div>
+              <div class="stat-label">Stok Habis</div>
+            </div>
+          </div>
+
+          <div class="form-box-blue compact">
+            <div class="owner-filter-row">
+              <div class="owner-filter-group">
+                <label>MANUFACTURER:</label>
+                <select id="ownerStokFilterManuf" onchange="renderOwnerStokTable()">
+                  <option value="">-- Semua --</option>
+                </select>
+              </div>
+              <div class="owner-filter-group">
+                <label>CATEGORY:</label>
+                <select id="ownerStokFilterCategory" onchange="renderOwnerStokTable()">
+                  <option value="">-- Semua --</option>
+                </select>
+              </div>
+              <div class="owner-filter-group">
+                <label>STATUS:</label>
+                <select id="ownerStokFilterStatus" onchange="renderOwnerStokTable()">
+                  <option value="">Semua</option>
+                  <option value="Aman">✅ Aman</option>
+                  <option value="Warning">🟡 Warning</option>
+                  <option value="Habis">🔴 Habis</option>
+                </select>
+              </div>
+              <div class="owner-filter-search">
+                <label>SEARCH:</label>
+                <input type="text" id="ownerStokSearchInput" placeholder="Cari item..." oninput="renderOwnerStokTable()" />
+              </div>
+              <button class="btn-secondary" style="padding:6px 12px;font-size:0.78rem;min-height:38px;" onclick="loadOwnerStok()">
+                <i class="fas fa-sync"></i> Refresh
+              </button>
+            </div>
+          </div>
+
+          <div class="service-table-container" style="max-height: 600px;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>ITEM CODE</th>
+                  <th>ITEM NAME</th>
+                  <th>MANUFACTURER</th>
+                  <th>CATEGORY</th>
+                  <th>LIST CATEGORY</th>
+                  <th>UNIT</th>
+                  <th>TOTAL IN</th>
+                  <th>TOTAL OUT</th>
+                  <th>CURRENT STOCK</th>
+                  <th>DEMO</th>
+                  <th>FG</th>
+                  <th>L1 MENTAH</th>
+                  <th>MIN STOCK</th>
+                  <th>STATUS</th>
+                  <th>LAST UPDATED</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyOwnerStok">
+                <tr><td colspan="15" class="text-center text-muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="msgContainer"></div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: APPROVE PO (NEW — unified)                             -->
+<!-- ============================================================ -->
+<div id="ownerPOApproveModal" class="modal-overlay">
+  <div class="modal-box modal-wide">
+    <h3>
+      <i class="fas fa-check-circle" style="color:#10B981;"></i>
+      Setujui Purchase Order
+    </h3>
+    <p style="font-size:0.78rem; color:#94A3B8; margin-bottom:1rem;">
+      Anda dapat menyesuaikan <strong style="color:#6EE7B7;">Qty yang disetujui</strong> per item.
+      Perubahan qty akan otomatis memperbarui <strong>Grand Total PO</strong>.
+    </p>
+
+    <div class="modal-quick-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;align-items:center;">
+      <label style="font-weight:600;font-size:0.78rem;color:#93C5FD;">
+        <i class="fas fa-magic"></i> Aksi Cepat:
+      </label>
+      <button class="btn-secondary btn-icon-only" onclick="ownerPOApproveSetAllToRequested()">
+        <i class="fas fa-check"></i> Set Full
+      </button>
+      <button class="btn-secondary btn-icon-only" onclick="ownerPOApproveResetAll()">
+        <i class="fas fa-undo"></i> Reset
+      </button>
+    </div>
+
+    <div class="service-table-container" style="max-height: 380px; margin-bottom:1rem;">
+      <table class="service-table">
+        <thead>
+          <tr>
+            <th>NO. PO</th>
+            <th>NAMA BARANG</th>
+            <th>MERK</th>
+            <th>TIPE</th>
+            <th>SPESIFIKASI</th>
+            <th>QTY REQ</th>
+            <th>QTY APPROVED</th>
+            <th>SATUAN</th>
+            <th>HARGA SATUAN</th>
+            <th>TOTAL</th>
+          </tr>
+        </thead>
+        <tbody id="tableBodyOwnerPOApproveItems"></tbody>
+      </table>
+    </div>
+
+    <div id="ownerPOApproveSummary" style="background:rgba(30,58,138,0.25);border:1px solid #3B82F6;padding:0.8rem 1rem;border-radius:10px;margin-bottom:1rem;font-size:0.85rem;">
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;">
+        <span>Subtotal Baru: <strong style="color:#93C5FD;" id="ownerPOApproveSubtotal">Rp 0</strong></span>
+        <span>Grand Total PO: <strong style="color:#6EE7B7;" id="ownerPOApproveGrandTotal">Rp 0</strong></span>
+        <span>Selisih: <strong style="color:#FCA5A5;" id="ownerPOApproveDiff">Rp 0</strong></span>
+      </div>
+    </div>
+
+    <div class="input-group full-width" style="margin-bottom:1rem;">
+      <label><i class="fas fa-sticky-note"></i> CATATAN APPROVAL (Opsional)</label>
+      <textarea id="ownerPOApproveNotes" rows="2" placeholder="Contoh: Setuju, prioritaskan PO minggu ini..."></textarea>
+    </div>
+
+    <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn-danger" onclick="closeOwnerPOApproveModal()">
+        <i class="fas fa-times"></i> Batal
+      </button>
+      <button class="btn-success" onclick="submitOwnerPOApprove()">
+        <i class="fas fa-check-double"></i> SETUJUI PO
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: REJECT PO (NEW — unified)                              -->
+<!-- ============================================================ -->
+<div id="ownerPORejectModal" class="modal-overlay">
+  <div class="modal-box modal-sm">
+    <h3>
+      <i class="fas fa-times-circle" style="color:#EF4444;"></i>
+      Tolak Purchase Order
+    </h3>
+    <p style="font-size:0.78rem; color:#94A3B8; margin-bottom:1rem;">
+      Berikan alasan penolakan agar Purchasing dapat merevisi PO.
+    </p>
+
+    <div id="ownerPORejectSummary" style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); padding:10px 14px; border-radius:10px; font-size:0.82rem; margin-bottom:1rem;"></div>
+
+    <div class="input-group full-width" style="margin-bottom:1rem;">
+      <label style="color:#FCA5A5;"><i class="fas fa-exclamation-triangle"></i> ALASAN PENOLAKAN *</label>
+      <textarea id="ownerPORejectReason" rows="3" placeholder="Contoh: Anggaran belum tersedia, harga terlalu tinggi, ganti vendor lain..." required></textarea>
+    </div>
+
+    <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn-secondary" onclick="closeOwnerPORejectModal()">
+        <i class="fas fa-times"></i> Batal
+      </button>
+      <button class="btn-danger" onclick="submitOwnerPOReject()">
+        <i class="fas fa-ban"></i> TOLAK PO
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: DETAIL PO (NEW — unified)                              -->
+<!-- ============================================================ -->
+<div id="ownerPODetailModal" class="modal-overlay">
+  <div class="modal-box modal-wide">
+    <h3>
+      <i class="fas fa-file-contract"></i>
+      Detail PO — <span id="ownerPODetailNumber">-</span>
+    </h3>
+    <div id="ownerPODetailBody" style="font-size:0.85rem; line-height:1.6;"></div>
+    <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;margin-top:1rem;">
+      <button class="btn-secondary" onclick="closeOwnerPODetailModal()">
+        <i class="fas fa-times"></i> Tutup
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: APPROVE PR (Legacy)                                    -->
+<!-- ============================================================ -->
+<div id="ownerApproveModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3>
+      <i class="fas fa-check-circle" style="color:#10B981;"></i>
+      Setujui Pengajuan Pembelian (Legacy)
+    </h3>
+    <p style="font-size:0.78rem; color:#94A3B8; margin-bottom:1rem;">
+      Anda dapat menyesuaikan <strong style="color:#6EE7B7;">Qty yang disetujui</strong> per item.
+    </p>
+
+    <div class="modal-quick-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;align-items:center;">
+      <label style="font-weight:600;font-size:0.78rem;color:#93C5FD;">
+        <i class="fas fa-magic"></i> Aksi Cepat:
+      </label>
+      <button class="btn-secondary btn-icon-only" onclick="ownerApproveSetAllToRequested()">
+        <i class="fas fa-check"></i> Set Full
+      </button>
+      <button class="btn-secondary btn-icon-only" onclick="ownerApproveResetAll()">
+        <i class="fas fa-undo"></i> Reset
+      </button>
+    </div>
+
+    <div class="service-table-container" style="max-height: 340px; margin-bottom:1rem;">
+      <table class="service-table">
+        <thead>
+          <tr>
+            <th>PR NO</th>
+            <th>ITEM CODE</th>
+            <th>ITEM NAME</th>
+            <th>QTY REQ</th>
+            <th>QTY APPROVED (Edit)</th>
+            <th>SATUAN</th>
+            <th>PRIORITY</th>
+          </tr>
+        </thead>
+        <tbody id="tableBodyOwnerApproveItems"></tbody>
+      </table>
+    </div>
+
+    <div class="input-group full-width" style="margin-bottom:1rem;">
+      <label><i class="fas fa-sticky-note"></i> CATATAN APPROVAL (Opsional)</label>
+      <textarea id="ownerApproveNotes" rows="2" placeholder="Contoh: Setuju, prioritaskan PO minggu ini..."></textarea>
+    </div>
+
+    <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn-danger" onclick="closeOwnerApproveModal()">
+        <i class="fas fa-times"></i> Batal
+      </button>
+      <button class="btn-success" onclick="submitOwnerApprove()">
+        <i class="fas fa-check-double"></i> SETUJUI
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: REJECT PR (Legacy)                                     -->
+<!-- ============================================================ -->
+<div id="ownerRejectModal" class="modal-overlay">
+  <div class="modal-box modal-sm">
+    <h3>
+      <i class="fas fa-times-circle" style="color:#EF4444;"></i>
+      Tolak Pengajuan Pembelian (Legacy)
+    </h3>
+    <p style="font-size:0.78rem; color:#94A3B8; margin-bottom:1rem;">
+      Berikan alasan penolakan agar Warehouse mengerti.
+    </p>
+
+    <div id="ownerRejectSummary" style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); padding:10px 14px; border-radius:10px; font-size:0.82rem; margin-bottom:1rem;"></div>
+
+    <div class="input-group full-width" style="margin-bottom:1rem;">
+      <label style="color:#FCA5A5;"><i class="fas fa-exclamation-triangle"></i> ALASAN PENOLAKAN *</label>
+      <textarea id="ownerRejectReason" rows="3" placeholder="Contoh: Anggaran belum tersedia, stok masih cukup, dsb..." required></textarea>
+    </div>
+
+    <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn-secondary" onclick="closeOwnerRejectModal()">
+        <i class="fas fa-times"></i> Batal
+      </button>
+      <button class="btn-danger" onclick="submitOwnerReject()">
+        <i class="fas fa-ban"></i> TOLAK
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: REVISI PR (Legacy)                                     -->
+<!-- ============================================================ -->
+<div id="ownerRevisiModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3>
+      <i class="fas fa-undo-alt" style="color:#F59E0B;"></i>
+      Revisi Pengajuan Pembelian (Legacy)
+    </h3>
+    <p style="font-size:0.78rem; color:#94A3B8; margin-bottom:1rem;">
+      PR akan dikirim kembali ke Warehouse untuk direvisi.
+    </p>
+
+    <div class="modal-quick-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;align-items:center;">
+      <label style="font-weight:600;font-size:0.78rem;color:#93C5FD;">
+        <i class="fas fa-magic"></i> Aksi Cepat:
+      </label>
+      <button class="btn-secondary btn-icon-only" onclick="ownerRevisiSetAllToHalf()">
+        <i class="fas fa-percentage"></i> Set Semua 50%
+      </button>
+      <button class="btn-secondary btn-icon-only" onclick="ownerRevisiSetAllToRequested()">
+        <i class="fas fa-check"></i> Set = Qty Request
+      </button>
+      <button class="btn-secondary btn-icon-only" onclick="ownerRevisiResetAll()">
+        <i class="fas fa-undo"></i> Reset
+      </button>
+    </div>
+
+    <div class="service-table-container" style="max-height: 340px; margin-bottom:1rem;">
+      <table class="service-table">
+        <thead>
+          <tr>
+            <th>PR NO</th>
+            <th>ITEM CODE</th>
+            <th>ITEM NAME</th>
+            <th>QTY REQ</th>
+            <th>QTY REVISI (Saran)</th>
+            <th>SATUAN</th>
+            <th>PRIORITY</th>
+          </tr>
+        </thead>
+        <tbody id="tableBodyOwnerRevisiItems"></tbody>
+      </table>
+    </div>
+
+    <div class="input-group full-width" style="margin-bottom:1rem;">
+      <label style="color:#FBBF24;"><i class="fas fa-comment-dots"></i> CATATAN REVISI *</label>
+      <textarea id="ownerRevisiNotes" rows="3" placeholder="Contoh: Kurangi qty jadi 50%..." required></textarea>
+    </div>
+
+    <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn-secondary" onclick="closeOwnerRevisiModal()">
+        <i class="fas fa-times"></i> Batal
+      </button>
+      <button class="btn-warning" onclick="submitOwnerRevisi()">
+        <i class="fas fa-paper-plane"></i> KIRIM REVISI
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: DETAIL PR (Legacy)                                     -->
+<!-- ============================================================ -->
+<div id="ownerPrDetailModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3>
+      <i class="fas fa-info-circle"></i>
+      Detail PR — <span id="ownerPrDetailGroupNo">-</span>
+    </h3>
+    <div id="ownerPrDetailBody" style="font-size:0.85rem; line-height:1.8;"></div>
+    <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;margin-top:1rem;">
+      <button class="btn-secondary" onclick="closeOwnerPrDetailModal()">
+        <i class="fas fa-times"></i> Tutup
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Memuat Data...</div>
+
+<script src="owner.js"></script>
+</body>
+</html>

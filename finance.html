@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>Finance & Treasury Center · NAB ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120, #0F172A);
+      color: #E9EDF2;
+      padding: 1.5rem;
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dashboard-container { max-width: 1600px; margin: 0 auto; }
+
+    /* HEADER */
+    .header-section {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 1rem;
+    }
+    .brand-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .brand-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .custom-logo { height: 45px; width: auto; object-fit: contain; flex-shrink: 0; }
+    .brand-name { font-size: 1.5rem; font-weight: 800; color: #3B82F6; letter-spacing: 1.5px; text-transform: uppercase; line-height: 1.1; }
+    .brand-title {
+      font-size: 2rem; font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, #94A3B8);
+      -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.2;
+    }
+    .header-actions { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+    .badge-status {
+      background: rgba(6, 182, 212, 0.12); padding: 6px 16px; border-radius: 40px; font-size: .8rem;
+      border: 1px solid rgba(6, 182, 212, 0.3); color: #A5F3FC;
+      display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .user-profile-widget {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(30, 41, 59, 0.85); padding: 6px 18px 6px 8px; border-radius: 40px;
+      border: 1px solid rgba(59, 130, 246, 0.4); box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .user-profile-widget .avatar-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #10B981, #059669);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: #FFF; font-size: 0.9rem; flex-shrink: 0;
+    }
+    .user-info { display: flex; flex-direction: column; text-align: left; }
+    .user-name { font-size: 0.85rem; font-weight: 700; color: #F8FAFC; line-height: 1.2; }
+    .user-role { font-size: 0.68rem; color: #A5F3FC; text-transform: uppercase; font-weight: 600; letter-spacing: 0.3px; line-height: 1.2; margin-top: 2px; }
+
+    /* LAYOUT */
+    .main-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.5rem; align-items: start; }
+
+    /* SIDEBAR */
+    .sidebar-tabs {
+      background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(4px);
+      border-radius: 24px; border: 1px solid rgba(51, 65, 85, 0.5);
+      padding: 1rem; display: flex; flex-direction: column; gap: 0.4rem;
+      box-shadow: 0 15px 30px -10px rgba(0,0,0,0.5); max-height: 82vh; overflow-y: auto;
+    }
+    .tab-item {
+      padding: 0.75rem 0.9rem; font-weight: 600; font-size: .85rem;
+      color: #94A3B8; cursor: pointer; border-radius: 12px; transition: all .2s;
+      display: flex; align-items: center; gap: 10px; background: transparent;
+      border: none; width: 100%; text-align: left; font-family: inherit; position: relative;
+    }
+    .tab-item i { font-size: 1rem; color: #64748B; width: 20px; text-align: center; }
+    .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
+    .tab-item.active { color: #FFFFFF; background: linear-gradient(135deg, #059669, #047857); box-shadow: 0 4px 12px rgba(5,150,105,0.4); }
+    .tab-item.active i { color: #FFFFFF; }
+    .notif-badge {
+      margin-left: auto; background: linear-gradient(135deg, #EF4444, #DC2626);
+      color: #FFF; font-size: 0.65rem; font-weight: 800;
+      padding: 2px 7px; border-radius: 20px; min-width: 20px;
+      text-align: center; box-shadow: 0 2px 6px rgba(239,68,68,0.4);
+    }
+
+    /* CARD */
+    .card-elegant {
+      background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(2px);
+      border-radius: 24px; border: 1px solid rgba(51, 65, 85, 0.5);
+      box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5); overflow: hidden;
+    }
+    .form-header {
+      background: rgba(15, 23, 42, 0.7); padding: 1rem 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .form-header-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .form-header i { font-size: 1.5rem; color: #10B981; flex-shrink: 0; }
+    .form-header h3 { font-weight: 600; font-size: 1.2rem; }
+
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(4px);} to{opacity:1;transform:translateY(0);} }
+    .form-body { padding: 1.5rem; }
+
+    /* FORM */
+    .grid-pro { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .input-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .input-group label { font-size: .7rem; font-weight: 600; text-transform: uppercase; color: #9CA3AF; display: flex; align-items: center; gap: 6px; }
+    .input-group label i { font-size: .7rem; color: #10B981; }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; background: #020617CC;
+      border: 1px solid #1E293B; color: #F1F5F9; border-radius: 12px;
+      font-family: 'Inter', sans-serif; font-size: .85rem;
+      transition: all .2s; outline: none; min-height: 42px;
+    }
+    input[readonly] { background: #090D16; color: #93C5FD; cursor: default; }
+    input:disabled, select:disabled { background: #090D16; color: #475569; cursor: not-allowed; }
+    input:focus, select:focus, textarea:focus { border-color: #10B981; box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
+    .full-width { grid-column: 1 / -1; }
+
+    /* BUTTONS */
+    .btn-secondary {
+      background: rgba(37,99,235,0.2); border: 1px solid #3B82F6;
+      padding: 8px 16px; border-radius: 30px; font-weight: 600;
+      font-size: .85rem; color: #93C5FD; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; transition: .2s; font-family: inherit; min-height: 40px;
+    }
+    .btn-secondary:hover { background: rgba(37,99,235,0.4); color: white; }
+    .btn-secondary:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-success {
+      background: #059669; border: 1px solid #10B981; color: white;
+      padding: 8px 16px; border-radius: 30px; font-weight: 600;
+      font-size: .85rem; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; gap: 8px;
+      transition: .2s; font-family: inherit; min-height: 40px;
+    }
+    .btn-success:hover { background: #047857; }
+    .btn-success:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-danger {
+      background: #dc2626; color: white; border: none;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-size: 0.75rem; font-family: inherit; min-height: 32px;
+    }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-danger:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-sm { padding: 5px 11px; font-size: 0.72rem; min-height: 32px; }
+
+    /* TABLE */
+    .service-table-container {
+      background: #0F172A; border-radius: 16px; border: 1px solid #1E293B;
+      margin-top: 0.5rem; overflow-x: auto; overflow-y: auto;
+      max-height: 520px; -webkit-overflow-scrolling: touch;
+    }
+    .service-table { width: 100%; border-collapse: collapse; font-size: .75rem; white-space: nowrap; }
+    .service-table thead th {
+      position: sticky; top: 0; z-index: 10; background: #065F46; color: #6EE7B7;
+      text-align: left; padding: 10px 8px; font-weight: 600; border-bottom: 2px solid #1E293B;
+    }
+    .service-table td { padding: 8px; border-bottom: 1px solid #1E293B; }
+    .service-table tbody tr:hover { background: rgba(16,185,129,0.1); }
+    .text-center { text-align: center; }
+    .text-muted { color: #6b7280; }
+
+    /* STAT CARDS */
+    .dashboard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card {
+      background: rgba(15, 23, 42, 0.7); border-radius: 18px;
+      padding: 1.2rem; border: 1px solid rgba(16,185,129,0.3); position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #10B981, #059669);
+    }
+    .stat-icon { font-size: 1.5rem; color: #10B981; margin-bottom: .4rem; }
+    .stat-value { font-size: 1.5rem; font-weight: 800; color: white; }
+    .stat-label { font-size: .7rem; text-transform: uppercase; color: #9CA3AF; letter-spacing: 1px; }
+    .stat-hint { font-size: .68rem; color: #64748B; margin-top: .3rem; }
+
+    /* INFO BOX */
+    .info-box {
+      background: rgba(15,23,42,0.7); border: 1px solid rgba(16,185,129,0.35);
+      padding: 0.9rem 1.15rem; border-radius: 12px; margin-bottom: 1rem;
+      font-size: 0.82rem; color: #A7F3D0; display: flex; align-items: flex-start; gap: 12px; line-height: 1.5;
+    }
+    .info-box.warning { border-color: rgba(245,158,11,0.45); background: rgba(120,53,15,0.1); color: #FCD34D; }
+    .info-box.danger { border-color: rgba(239,68,68,0.45); background: rgba(120,20,20,0.1); color: #FCA5A5; }
+    .info-box i { font-size: 1.1rem; flex-shrink: 0; margin-top: 2px; }
+
+    /* STATUS CHIPS */
+    .status-chip { padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.2px; display: inline-flex; align-items: center; gap: 5px; }
+    .status-UNPAID   { background: rgba(239,68,68,0.15); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.4); }
+    .status-DP       { background: rgba(245,158,11,0.15); color: #FCD34D; border: 1px solid rgba(245,158,11,0.4); }
+    .status-LUNAS    { background: rgba(16,185,129,0.15); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); }
+    .status-OVERDUE  { background: rgba(220,38,38,0.2); color: #FCA5A5; border: 1px solid rgba(220,38,38,0.5); }
+    .status-DRAFT    { background: rgba(148,163,184,0.15); color: #CBD5E1; border: 1px solid rgba(148,163,184,0.4); }
+    .status-TERKIRIM { background: rgba(59,130,246,0.15); color: #93C5FD; border: 1px solid rgba(59,130,246,0.4); }
+    .status-PARTIAL  { background: rgba(245,158,11,0.15); color: #FCD34D; border: 1px solid rgba(245,158,11,0.4); }
+
+    /* FILTER BAR */
+    .filter-bar {
+      display: flex; gap: 12px; align-items: end; flex-wrap: wrap;
+      padding: 0.85rem 1rem; background: rgba(15,23,42,0.7);
+      border: 1px solid rgba(59,130,246,0.3); border-radius: 12px; margin-bottom: 1rem;
+    }
+
+    /* CHART */
+    .chart-box { background: rgba(15,23,42,0.7); border: 1px solid rgba(59,130,246,0.3); border-radius: 14px; padding: 1.2rem; margin-bottom: 1rem; }
+    .chart-box h4 { font-size: 0.9rem; color: #93C5FD; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+    .chart-bars { display: flex; align-items: flex-end; justify-content: space-around; height: 160px; gap: 12px; padding: 0 10px; }
+    .chart-bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .chart-bar .bar { width: 100%; background: linear-gradient(180deg, #34D399, #059669); border-radius: 6px 6px 0 0; transition: height .4s; min-height: 4px; }
+    .chart-bar .lbl { font-size: 0.68rem; color: #94A3B8; text-align: center; }
+    .chart-bar .val { font-size: 0.72rem; color: #6EE7B7; font-weight: 700; }
+
+    /* LOADING & MSG */
+    #loadingOverlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.75); display: none; align-items: center;
+      justify-content: center; z-index: 9999; color: white; font-size: 1.2rem;
+      backdrop-filter: blur(4px); gap: 14px; pointer-events: none;
+    }
+    #loadingOverlay.show { display: flex; pointer-events: auto; }
+    #loadingOverlay i { font-size: 2.5rem; color: #10B981; }
+    .msg-success { background: rgba(16,185,129,0.2); border: 1px solid #10B981; color: #6EE7B7; padding: 10px; border-radius: 8px; margin-top: 10px; }
+    .msg-error { background: rgba(239,68,68,0.2); border: 1px solid #EF4444; color: #FCA5A5; padding: 10px; border-radius: 8px; margin-top: 10px; }
+
+    /* MODAL */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      z-index: 9998; display: none; align-items: center; justify-content: center;
+      padding: 1rem; overflow-y: auto;
+    }
+    .modal-bg.show { display: flex; }
+    .modal-box {
+      background: #0F172A; border: 1px solid #10B981; padding: 1.5rem;
+      border-radius: 16px; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto;
+    }
+    .modal-box.wide { max-width: 780px; }
+    .modal-box h3 { color: #10B981; font-size: 1.05rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 10px; }
+
+    @media (max-width: 1024px) {
+      body { padding: 1rem; }
+      .main-layout { grid-template-columns: 1fr; gap: 1rem; }
+      .sidebar-tabs {
+        flex-direction: row; flex-wrap: nowrap; overflow-x: auto;
+        padding: 0.55rem; gap: 0.4rem; border-radius: 16px;
+        position: sticky; top: 0; z-index: 50; max-height: none;
+      }
+      .tab-item { width: auto; flex-shrink: 0; white-space: nowrap; padding: 0.55rem 0.9rem; font-size: 0.78rem; border-radius: 30px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <header class="header-section">
+    <div class="brand-block">
+      <div class="brand-row">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" onerror="this.style.display='none'" />
+        <span class="brand-name">NAB ERP SYSTEM</span>
+      </div>
+      <h1 class="brand-title">Finance & Treasury Center</h1>
+    </div>
+    <div class="header-actions">
+      <div class="user-profile-widget">
+        <div class="avatar-circle" id="userAvatar">-</div>
+        <div class="user-info">
+          <span class="user-name" id="userNameDisplay">MEMUAT...</span>
+          <span class="user-role" id="userRoleDisplay">-</span>
+        </div>
+      </div>
+      <div class="badge-status"><i class="fas fa-wallet"></i> Integrated Modules</div>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <div class="sidebar-tabs" id="tabHeaders">
+      <button type="button" class="tab-item active" data-tab="tabDashboard"><i class="fas fa-chart-pie"></i> <span>1. Dashboard & KPI</span></button>
+      <button type="button" class="tab-item" data-tab="tabPOInbox"><i class="fas fa-inbox"></i> <span>2. AP & Payment (PO)</span><span class="notif-badge" id="sidebarInboxBadge" style="display:none;">0</span></button>
+      <button type="button" class="tab-item" data-tab="tabPaymentHistory"><i class="fas fa-history"></i> <span>Payment History</span></button>
+      <button type="button" class="tab-item" data-tab="tabVendorSummary"><i class="fas fa-store"></i> <span>Vendor Summary</span></button>
+      <button type="button" class="tab-item" data-tab="tabARBilling"><i class="fas fa-file-invoice-dollar"></i> <span>3. AR & Billing</span></button>
+      <button type="button" class="tab-item" data-tab="tabCollection"><i class="fas fa-phone-alt"></i> <span>4. Collection</span></button>
+      <button type="button" class="tab-item" data-tab="tabPettyCash"><i class="fas fa-coins"></i> <span>5. Petty Cash</span></button>
+      <button type="button" class="tab-item" data-tab="tabTreasury"><i class="fas fa-university"></i> <span>6. Treasury & Bank</span></button>
+      <button type="button" class="tab-item" data-tab="tabReconciliation"><i class="fas fa-balance-scale"></i> <span>7. Bank Reconciliation</span></button>
+      <button type="button" class="tab-item" data-tab="tabDocumentControl"><i class="fas fa-folder-open"></i> <span>8. Doc Control & Admin</span></button>
+      <button type="button" class="tab-item" data-tab="tabMasterAkun"><i class="fas fa-book"></i> <span>9. Master Akun</span></button>
+      <button type="button" class="tab-item" data-tab="tabFinUtility"><i class="fas fa-bolt"></i> <span>10. Utility & Tagihan</span></button>
+    </div>
+
+    <div class="card-elegant">
+      <div class="form-header">
+        <div class="form-header-title">
+          <i class="fas fa-shield-alt"></i>
+          <h3>PT Nusantara Alkesindo Berdikari — Finance & Treasury Center</h3>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-secondary btn-sm" onclick="location.href='surat-jalan.html'" style="border-color:#10B981; color:#6EE7B7;">
+            <i class="fas fa-truck-loading"></i> Kelola Surat Jalan
+          </button>
+          <button type="button" class="btn-secondary btn-sm" onclick="safeRefreshData()">
+            <i class="fas fa-sync"></i> Refresh Data
+          </button>
+        </div>
+      </div>
+
+      <div class="form-body">
+        <!-- 1. DASHBOARD -->
+        <div id="tabDashboard" class="tab-panel active-panel">
+          <div class="dashboard-cards">
+            <div class="stat-card"><div class="stat-icon" style="color:#FCA5A5;"><i class="fas fa-hourglass-half"></i></div><div class="stat-value" id="kpiOutstandingCount">0</div><div class="stat-label">PO Belum Lunas</div><div class="stat-hint">Perlu tindakan pembayaran</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#FCD34D;"><i class="fas fa-coins"></i></div><div class="stat-value" id="kpiOutstandingTotal" style="font-size:1.1rem;">Rp 0</div><div class="stat-label">Total AP Outstanding</div><div class="stat-hint">Sisa tagihan PO</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#6EE7B7;"><i class="fas fa-file-invoice"></i></div><div class="stat-value" id="kpiAROutstanding" style="font-size:1.1rem;">Rp 0</div><div class="stat-label">Total AR Piutang</div><div class="stat-hint">Tagihan pelanggan berjalan</div></div>
+            <div class="stat-card"><div class="stat-icon" style="color:#93C5FD;"><i class="fas fa-clock"></i></div><div class="stat-value" id="kpiAvgAging">0 Hari</div><div class="stat-label">Rata-rata Aging PO</div><div class="stat-hint">Waktu tunggu pembayaran</div></div>
+          </div>
+          <div class="chart-box">
+            <h4><i class="fas fa-chart-bar"></i> Distribusi Aging PO Belum Lunas</h4>
+            <div class="chart-bars" id="agingChart">
+              <div class="chart-bar"><div class="bar" style="height:0%;"></div><div class="val">0</div><div class="lbl">0-7 hari</div></div>
+              <div class="chart-bar"><div class="bar" style="height:0%;"></div><div class="val">0</div><div class="lbl">8-30 hari</div></div>
+              <div class="chart-bar"><div class="bar" style="height:0%;"></div><div class="val">0</div><div class="lbl">31-60 hari</div></div>
+              <div class="chart-bar"><div class="bar" style="height:0%;"></div><div class="val">0</div><div class="lbl">60+ hari</div></div>
+            </div>
+          </div>
+          <div class="info-box">
+            <i class="fas fa-info-circle"></i>
+            <div>
+              <strong>Panduan Modul Terpadu Finance & Treasury:</strong>
+              <br>• <strong>AP & Payment:</strong> Mengelola pembayaran Purchase Order (PO Lokal & Internasional) dengan gate persetujuan Owner.
+              <br>• <strong>AR & Billing:</strong> Memantau penagihan faktur dan piutang pelanggan Rumah Sakit/Klinik.
+              <br>• <strong>Collection & Petty Cash:</strong> Log penagihan dan pengoperasian kas kecil operasional.
+              <br>• <strong>Treasury & Reconciliation:</strong> Mengelola posisi kas bank dan pencocokan mutasi bank otomatis.
+              <br>• <strong>Master Akun:</strong> Pengelolaan Chart of Accounts (COA) untuk pencatatan keuangan.
+              <br>• <strong>Utility & Tagihan:</strong> Pengelolaan tagihan operasional bulanan (Listrik, Air, Internet).
+              <br>• <strong>Surat Jalan (DO):</strong> Terintegrasi langsung untuk validasi pengiriman peralatan medis.
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. PO INBOX -->
+        <div id="tabPOInbox" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;">
+            <i class="fas fa-inbox" style="color:#FCD34D;"></i> PO Menunggu Pembayaran (AP Center)
+          </h3>
+          <div class="info-box warning">
+            <i class="fas fa-lock"></i>
+            <div><strong>Gate:</strong> Hanya PO berstatus <strong>APPROVED</strong> oleh Owner yang muncul di sini. PO Internasional wajib LUNAS sebelum order/pengiriman.</div>
+          </div>
+          <div class="filter-bar">
+            <div class="input-group" style="min-width:180px;">
+              <label><i class="fas fa-filter"></i> Filter Tipe</label>
+              <select id="inboxFilterType" onchange="renderPOInbox()">
+                <option value="">-- Semua PO --</option>
+                <option value="INTERNASIONAL">📦 INTERNASIONAL</option>
+                <option value="LOKAL">🏠 LOKAL</option>
+                <option value="UMUM">📋 UMUM</option>
+              </select>
+            </div>
+            <div class="input-group" style="min-width:160px;">
+              <label><i class="fas fa-filter"></i> Status</label>
+              <select id="inboxFilterStatus" onchange="renderPOInbox()">
+                <option value="">-- Semua --</option>
+                <option value="UNPAID">🔴 UNPAID</option>
+                <option value="DP">🟡 DP</option>
+                <option value="OVERDUE">🔴 OVERDUE (>30d)</option>
+              </select>
+            </div>
+            <div class="input-group" style="flex:1;min-width:200px;">
+              <label><i class="fas fa-search"></i> Cari</label>
+              <input type="text" id="inboxSearch" placeholder="No. PO / Supplier..." oninput="debouncedRenderPOInbox()" />
+            </div>
+          </div>
+          <div class="dashboard-cards" style="grid-template-columns: repeat(4, 1fr); margin-bottom:1rem;">
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="inboxStatUnpaid">0</div><div class="stat-label">UNPAID</div></div>
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="inboxStatDP">0</div><div class="stat-label">DP (Partial)</div></div>
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="inboxStatOverdue">0</div><div class="stat-label">Overdue >30d</div></div>
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="inboxStatTotal" style="font-size:1rem;">Rp 0</div><div class="stat-label">Total Sisa</div></div>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>NO. PO</th><th>TGL PO</th><th>SUPPLIER</th><th>TIPE</th><th>GRAND TOTAL</th><th>SUDAH BAYAR</th><th>SISA</th><th>AGING</th><th>APPROVED BY</th><th>STATUS</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyPOInbox"><tr><td colspan="11" class="text-center text-muted">Memuat data...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PAYMENT HISTORY -->
+        <div id="tabPaymentHistory" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;">
+            <i class="fas fa-history" style="color:#10B981;"></i> Riwayat Pembayaran Supplier
+          </h3>
+          <div class="filter-bar">
+            <div class="input-group"><label>Dari Tanggal</label><input type="date" id="histFilterFrom" onchange="renderPaymentHistory()" /></div>
+            <div class="input-group"><label>Sampai</label><input type="date" id="histFilterTo" onchange="renderPaymentHistory()" /></div>
+            <div class="input-group" style="flex:1;"><label>Cari</label><input type="text" id="histSearch" placeholder="No. PO / Supplier / Ref..." oninput="debouncedRenderPaymentHistory()" /></div>
+            <button type="button" class="btn-secondary btn-sm" onclick="clearHistoryFilter()"><i class="fas fa-eraser"></i> Clear</button>
+          </div>
+          <div class="dashboard-cards" style="grid-template-columns: repeat(2, 200px); margin-bottom:1rem;">
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="histStatCount">0</div><div class="stat-label">Total Transaksi</div></div>
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="histStatAmount" style="font-size:1.1rem;">Rp 0</div><div class="stat-label">Total Nominal</div></div>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>TANGGAL</th><th>NO. PO</th><th>SUPPLIER</th><th>NOMINAL</th><th>METODE & AKUN</th><th>REFERENSI</th><th>BANK</th><th>DIBAYAR OLEH</th><th>CATATAN</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyPaymentHistory"><tr><td colspan="10" class="text-center text-muted">Memuat data...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VENDOR SUMMARY -->
+        <div id="tabVendorSummary" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;">
+            <i class="fas fa-store" style="color:#93C5FD;"></i> Ringkasan Per Vendor
+          </h3>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>SUPPLIER</th><th>TOTAL PO</th><th>TOTAL TAGIHAN</th><th>TOTAL DIBAYAR</th><th>OUTSTANDING</th><th>% PAID</th><th>STATUS</th></tr></thead>
+              <tbody id="tableBodyVendorSummary"><tr><td colspan="7" class="text-center text-muted">Memuat data...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. AR & BILLING -->
+        <div id="tabARBilling" class="tab-panel">
+          <div class="form-header" style="background:transparent; padding:0 0 1rem 0; border:none;">
+            <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;"><i class="fas fa-file-invoice-dollar" style="color:#6EE7B7;"></i> AR & Billing (Tagihan Pelanggan)</h3>
+            <button type="button" class="btn-success btn-sm" onclick="openARModal()"><i class="fas fa-plus"></i> Tambah Invoice</button>
+          </div>
+          <div class="info-box">
+            <i class="fas fa-info-circle"></i>
+            <div>Mencatat tagihan ke Rumah Sakit, distributor, klinik, dan memantau sisa piutang secara otomatis.</div>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>NO. INVOICE</th><th>TGL INVOICE</th><th>PELANGGAN</th><th>NO. SO/PO</th><th>NILAI INVOICE</th><th>DIBAYAR</th><th>SISA PIUTANG</th><th>JATUH TEMPO</th><th>STATUS</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyARBilling"><tr><td colspan="10" class="text-center text-muted">Memuat data AR...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. COLLECTION -->
+        <div id="tabCollection" class="tab-panel">
+          <div class="form-header" style="background:transparent; padding:0 0 1rem 0; border:none;">
+            <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;"><i class="fas fa-phone-alt" style="color:#FCD34D;"></i> Collection (Aktivitas Penagihan)</h3>
+            <button type="button" class="btn-success btn-sm" onclick="openCollectionModal()"><i class="fas fa-plus"></i> Catat Follow-Up</button>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>TANGGAL</th><th>NO. INVOICE</th><th>PIC COLLECTION</th><th>KONTAK PELANGGAN</th><th>METODE</th><th>HASIL</th><th>JANJI BAYAR</th><th>ALASAN KETERLAMBATAN</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyCollection"><tr><td colspan="9" class="text-center text-muted">Memuat data collection...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 5. PETTY CASH -->
+        <div id="tabPettyCash" class="tab-panel">
+          <div class="form-header" style="background:transparent; padding:0 0 1rem 0; border:none;">
+            <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;"><i class="fas fa-coins" style="color:#34D399;"></i> Petty Cash (Kas Kecil)</h3>
+            <button type="button" class="btn-success btn-sm" onclick="openPettyCashModal()"><i class="fas fa-plus"></i> Transaksi Baru</button>
+          </div>
+          <div class="dashboard-cards" style="grid-template-columns: repeat(2, 240px); margin-bottom:1rem;">
+            <div class="stat-card" style="padding:0.9rem;">
+              <div class="stat-value" id="pettyCashBalance" style="color:#6EE7B7;">Rp 0</div>
+              <div class="stat-label">Saldo Kas Kecil Berjalan</div>
+            </div>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>TANGGAL</th><th>NO. VOUCHER</th><th>PEMOHON / DEPT</th><th>KATEGORI</th><th>DESKRIPSI</th><th>NOMINAL</th><th>APPROVAL</th><th>STATUS</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyPettyCash"><tr><td colspan="9" class="text-center text-muted">Memuat data kas kecil...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 6. TREASURY -->
+        <div id="tabTreasury" class="tab-panel">
+          <div class="form-header" style="background:transparent; padding:0 0 1rem 0; border:none;">
+            <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;"><i class="fas fa-university" style="color:#93C5FD;"></i> Treasury & Rekening Bank</h3>
+            <button type="button" class="btn-success btn-sm" onclick="openTreasuryModal()"><i class="fas fa-plus"></i> Tambah Rekening</button>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>NAMA BANK</th><th>NOMOR REKENING</th><th>ATAS NAMA</th><th>MATA UANG</th><th>SALDO BERJALAN</th><th>STATUS</th></tr></thead>
+              <tbody id="tableBodyTreasury"><tr><td colspan="6" class="text-center text-muted">Memuat data treasury...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 7. RECONCILIATION -->
+        <div id="tabReconciliation" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;"><i class="fas fa-balance-scale" style="color:#C4B5FD;"></i> Bank Reconciliation (Pencocokan Mutasi)</h3>
+          <div class="info-box">
+            <i class="fas fa-info-circle"></i>
+            <div>Pencocokan mutasi rekening bank dengan transaksi pembayaran supplier & penerimaan pelanggan NAB ERP.</div>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>TANGGAL</th><th>DESKRIPSI MUTASI</th><th>DEBIT (KELUAR)</th><th>KREDIT (MASUK)</th><th>SALDO</th><th>STATUS MATCH</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyRecon"><tr><td colspan="7" class="text-center text-muted">Belum ada mutasi staging...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 8. DOC CONTROL -->
+        <div id="tabDocumentControl" class="tab-panel">
+          <div class="form-header" style="background:transparent; padding:0 0 1rem 0; border:none;">
+            <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;"><i class="fas fa-folder-open" style="color:#FCD34D;"></i> Finance Document Control & Administrasi Perbankan</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-success btn-sm" onclick="openDocModal()"><i class="fas fa-upload"></i> Arsip Dokumen</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="openBankAdminModal()"><i class="fas fa-file-alt"></i> Pengajuan Bank</button>
+              <button type="button" class="btn-secondary btn-sm" style="border-color:#10B981; color:#6EE7B7;" onclick="location.href='surat-jalan.html'"><i class="fas fa-truck-loading"></i> Kelola Surat Jalan</button>
+            </div>
+          </div>
+          <div style="font-size:0.9rem; font-weight:700; color:#93C5FD; margin:1rem 0 0.5rem 0;">Arsip Dokumen Keuangan (Scope G)</div>
+          <div class="service-table-container" style="max-height:240px; margin-bottom:1.5rem;">
+            <table class="service-table">
+              <thead><tr><th>NO. DOKUMEN</th><th>JENIS</th><th>PIHAK TERKAIT</th><th>TGL DOKUMEN</th><th>PENGUNGGAH</th><th>STATUS</th><th>FILE</th></tr></thead>
+              <tbody id="tableBodyFinDocs"><tr><td colspan="7" class="text-center text-muted">Belum ada arsip dokumen...</td></tr></tbody>
+            </table>
+          </div>
+          <div style="font-size:0.9rem; font-weight:700; color:#93C5FD; margin-bottom:0.5rem;">Administrasi & Layanan Perbankan (Scope H)</div>
+          <div class="service-table-container" style="max-height:240px;">
+            <table class="service-table">
+              <thead><tr><th>NO. SURAT / PENGAJUAN</th><th>BANK</th><th>JENIS PERMOHONAN</th><th>TGL PENGAJUAN</th><th>PIC</th><th>PENANDATANGAN</th><th>STATUS</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyBankAdmin"><tr><td colspan="8" class="text-center text-muted">Belum ada pengajuan bank...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 9. MASTER AKUN -->
+        <div id="tabMasterAkun" class="tab-panel">
+          <div class="form-header" style="background:transparent; padding:0 0 1rem 0; border:none;">
+            <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;"><i class="fas fa-book" style="color:#6EE7B7;"></i> Master Akun (Chart of Accounts)</h3>
+            <button type="button" class="btn-success btn-sm" onclick="openMasterAkunModal()"><i class="fas fa-plus"></i> Tambah Akun</button>
+          </div>
+          <div class="info-box">
+            <i class="fas fa-info-circle"></i>
+            <div>Daftar akun/COA yang wajib digunakan untuk setiap transaksi pencatatan pembayaran PO, kas kecil, dan perbendaharaan perusahaan.</div>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>NO. AKUN</th><th>NAMA AKUN</th><th>TIPE AKUN</th><th>DIBUAT TGL</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyMasterAkun"><tr><td colspan="5" class="text-center text-muted">Memuat data Master Akun...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 10. UTILITY -->
+        <div id="tabFinUtility" class="tab-panel">
+          <div class="form-header" style="background:transparent; padding:0 0 1rem 0; border:none;">
+            <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;"><i class="fas fa-bolt" style="color:#F59E0B;"></i> Utility & Tagihan Bulanan (Listrik, Air, Internet)</h3>
+            <button type="button" class="btn-success btn-sm" onclick="openUtilityModal()"><i class="fas fa-plus"></i> Catat Tagihan</button>
+          </div>
+          <div class="dashboard-cards" style="grid-template-columns: repeat(4, 1fr); margin-bottom:1rem;">
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="gaUtilStatListrik" style="font-size:1.1rem;">Rp 0</div><div class="stat-label">Listrik PLN</div></div>
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="gaUtilStatAir" style="font-size:1.1rem;">Rp 0</div><div class="stat-label">Air PDAM</div></div>
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="gaUtilStatInternet" style="font-size:1.1rem;">Rp 0</div><div class="stat-label">Internet / Telp</div></div>
+            <div class="stat-card" style="padding:0.8rem;"><div class="stat-value" id="gaUtilStatTotal" style="font-size:1.1rem;">Rp 0</div><div class="stat-label">Total Tagihan</div></div>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead><tr><th>BULAN</th><th>TIPE UTILITY</th><th>METER AWAL</th><th>METER AKHIR</th><th>PEMAKAIAN</th><th>TARIF/UNIT</th><th>TOTAL TAGIHAN</th><th>STATUS</th><th>TGL BAYAR</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBodyGaUtility"><tr><td colspan="10" class="text-center text-muted">Memuat data utility...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="msgContainer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<div class="modal-bg" id="paymentModal" role="dialog" aria-modal="true">
+  <div class="modal-box wide">
+    <h3><i class="fas fa-money-bill-wave"></i> Catat Pembayaran PO — <span id="payPONumber">-</span></h3>
+    <input type="hidden" id="payPONumberHidden" />
+    <div id="payWarningBox"></div>
+    <div class="info-box" style="background:rgba(16,185,129,0.06);">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.85rem; width:100%;">
+        <div><strong>Supplier:</strong><br><span id="payInfoSupplier" style="color:#93C5FD;">-</span></div>
+        <div><strong>Tipe PO:</strong><br><span id="payInfoType" style="color:#93C5FD;">-</span></div>
+        <div><strong>Grand Total:</strong><br><span id="payInfoGrandTotal" style="color:#FCD34D; font-weight:700;">Rp 0</span></div>
+        <div><strong>Sudah Dibayar:</strong><br><span id="payInfoPaid" style="color:#6EE7B7; font-weight:700;">Rp 0</span></div>
+        <div style="grid-column:1/-1;"><strong>Sisa Tagihan:</strong> <span id="payInfoSisa" style="color:#FCA5A5; font-weight:800; font-size:1.1rem;">Rp 0</span></div>
+      </div>
+    </div>
+    <div class="grid-pro">
+      <div class="input-group"><label>Tanggal Bayar *</label><input type="date" id="payDate" required /></div>
+      <div class="input-group"><label>Nominal Bayar *</label><input type="number" id="payAmount" min="1" step="0.01" required /></div>
+      <div class="input-group"><label>Metode</label>
+        <select id="payMethod"><option value="TT">TT</option><option value="SWIFT">SWIFT</option><option value="Transfer Bank">Transfer Bank Lokal</option><option value="Cash">Cash</option></select>
+      </div>
+      <div class="input-group"><label>Bank Pengirim</label><input type="text" id="payBank" placeholder="BCA / Mandiri" /></div>
+      <div class="input-group full-width">
+        <label>Akun Pembayaran (Master Akun) *</label>
+        <select id="payAccount" required><option value="">-- Pilih Akun Pembayaran --</option></select>
+      </div>
+      <div class="input-group full-width"><label>No. Referensi / Bukti Transfer *</label><input type="text" id="payReference" placeholder="No. TT / Ref" /></div>
+      <div class="input-group full-width"><label>Catatan</label><textarea id="payNotes" rows="2"></textarea></div>
+    </div>
+    <div style="margin-top:1.5rem; display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closePaymentModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="savePayment(this)">Simpan Pembayaran</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="poDetailModal" role="dialog" aria-modal="true">
+  <div class="modal-box wide">
+    <h3><i class="fas fa-info-circle"></i> Detail PO — <span id="detailPONumber">-</span></h3>
+    <div id="detailPOBody" style="font-size:0.85rem; line-height:1.7;"></div>
+    <div style="margin-top:1rem; display:flex; justify-content:flex-end;"><button type="button" class="btn-secondary" onclick="closePODetailModal()">Tutup</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="arModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3><i class="fas fa-file-invoice-dollar"></i> Tambah / Edit AR Invoice</h3>
+    <input type="hidden" id="arId" />
+    <form id="arForm" class="grid-pro" onsubmit="event.preventDefault();">
+      <div class="input-group"><label>Nomor Invoice *</label><input type="text" id="arNomorInvoice" required /></div>
+      <div class="input-group"><label>Tanggal Invoice *</label><input type="date" id="arTanggalInvoice" required /></div>
+      <div class="input-group full-width"><label>Nama Pelanggan (Rumah Sakit/Klinik) *</label><input type="text" id="arNamaPelanggan" required /></div>
+      <div class="input-group full-width"><label>NPWP & Alamat Pajak</label><input type="text" id="arNpwpAlamat" /></div>
+      <div class="input-group"><label>Nomor SO / PO Pelanggan</label><input type="text" id="arNomorSoPo" /></div>
+      <div class="input-group"><label>Nilai Invoice (Rp) *</label><input type="number" id="arNilaiInvoice" required /></div>
+      <div class="input-group"><label>Tanggal Jatuh Tempo *</label><input type="date" id="arJatuhTempo" required /></div>
+      <div class="input-group"><label>Status</label>
+        <select id="arStatus">
+          <option value="DRAFT">Draft</option>
+          <option value="TERKIRIM">Terkirim</option>
+          <option value="LUNAS">Lunas</option>
+        </select>
+      </div>
+    </form>
+    <div style="margin-top:1.5rem; display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeARModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="saveARInvoice(this)">Simpan Invoice</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="collectionModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3><i class="fas fa-phone-alt"></i> Catat Log Collection & Follow-Up</h3>
+    <div class="grid-pro">
+      <div class="input-group"><label>Nomor Invoice *</label><input type="text" id="collInvoiceId" required /></div>
+      <div class="input-group"><label>PIC Collection *</label><input type="text" id="collPic" required /></div>
+      <div class="input-group"><label>Tanggal Follow-Up *</label><input type="date" id="collDate" required /></div>
+      <div class="input-group"><label>Kontak Pelanggan (Nama/Telp)</label><input type="text" id="collKontak" /></div>
+      <div class="input-group"><label>Metode Follow-Up</label><select id="collMetode"><option value="Telepon">Telepon</option><option value="Email">Email</option><option value="Kunjungan">Kunjungan</option><option value="Surat">Surat</option></select></div>
+      <div class="input-group"><label>Hasil Follow-Up</label><select id="collHasil"><option value="Belum direspons">Belum direspons</option><option value="Diproses">Diproses</option><option value="Janji Bayar">Janji Bayar</option><option value="Dispute">Dispute</option></select></div>
+      <div class="input-group"><label>Tanggal Janji Bayar</label><input type="date" id="collJanjiDate" /></div>
+      <div class="input-group"><label>Nominal Janji Bayar</label><input type="number" id="collJanjiNominal" /></div>
+      <div class="input-group full-width"><label>Alasan Keterlambatan</label><textarea id="collAlasan" rows="2"></textarea></div>
+    </div>
+    <div style="margin-top:1.5rem; display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeCollectionModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="saveCollectionLog(this)">Simpan Log</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="pettyCashModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3><i class="fas fa-coins"></i> Catat Transaksi Kas Kecil</h3>
+    <div class="grid-pro">
+      <div class="input-group"><label>Tanggal Transaksi *</label><input type="date" id="pcDate" required /></div>
+      <div class="input-group"><label>Nomor Voucher *</label><input type="text" id="pcVoucher" required /></div>
+      <div class="input-group"><label>Pemohon *</label><input type="text" id="pcPemohon" required /></div>
+      <div class="input-group"><label>Departemen</label><input type="text" id="pcDept" value="Finance" /></div>
+      <div class="input-group"><label>Jenis</label><select id="pcJenis"><option value="PENGELUARAN">Pengeluaran</option><option value="TOPUP">Pengisian Kembali (Topup)</option></select></div>
+      <div class="input-group"><label>Kategori Biaya</label><select id="pcKategori"><option value="Transportasi">Transportasi</option><option value="ATK">ATK & Kantor</option><option value="Konsumsi">Konsumsi</option><option value="Lainnya">Lainnya</option></select></div>
+      <div class="input-group full-width"><label>Deskripsi Tujuan *</label><input type="text" id="pcDeskripsi" required /></div>
+      <div class="input-group"><label>Nominal (Rp) *</label><input type="number" id="pcNominal" required /></div>
+    </div>
+    <div style="margin-top:1.5rem; display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closePettyCashModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="savePettyCash(this)">Simpan Transaksi</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="treasuryModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3><i class="fas fa-university"></i> Tambah Rekening Bank Perusahaan</h3>
+    <div class="grid-pro">
+      <div class="input-group"><label>Nama Bank *</label><input type="text" id="trBankName" placeholder="BCA / Mandiri" required /></div>
+      <div class="input-group"><label>Nomor Rekening *</label><input type="text" id="trAccNumber" required /></div>
+      <div class="input-group"><label>Atas Nama (Pemilik) *</label><input type="text" id="trAccHolder" value="PT Nusantara Alkesindo Berdikari" required /></div>
+      <div class="input-group"><label>Mata Uang</label><select id="trCurrency"><option value="IDR">IDR</option><option value="USD">USD</option></select></div>
+      <div class="input-group full-width"><label>Saldo Awal *</label><input type="number" id="trBalance" value="0" required /></div>
+    </div>
+    <div style="margin-top:1.5rem; display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeTreasuryModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="saveTreasuryAccount(this)">Simpan Rekening</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="finDocModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3><i class="fas fa-folder-open"></i> Arsip Dokumen Keuangan</h3>
+    <div class="grid-pro">
+      <div class="input-group"><label>Jenis Dokumen</label>
+        <select id="docType">
+          <option value="Invoice">Invoice</option>
+          <option value="Surat Jalan">Surat Jalan (DO)</option>
+          <option value="Bukti Transfer">Bukti Transfer</option>
+          <option value="Faktur Pajak">Faktur Pajak</option>
+          <option value="BAST">BAST (Berita Acara)</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+      <div class="input-group"><label>Nomor Dokumen *</label><input type="text" id="docNumber" required /></div>
+      <div class="input-group"><label>Tanggal Dokumen *</label><input type="date" id="docDate" required /></div>
+      <div class="input-group"><label>Pihak Terkait *</label><input type="text" id="docParty" placeholder="Supplier / Pelanggan" required /></div>
+      <div class="input-group full-width"><label>URL File / Link Dokumen</label><input type="text" id="docUrl" placeholder="https://..." /></div>
+    </div>
+    <div style="margin-top:1.5rem; display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeDocModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="saveFinDoc(this)">Arsipkan</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="masterAkunModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3><i class="fas fa-book"></i> Tambah / Edit Master Akun</h3>
+    <input type="hidden" id="maId" />
+    <form id="masterAkunForm" class="grid-pro" onsubmit="event.preventDefault();">
+      <div class="input-group"><label>No. Akun *</label><input type="text" id="maNoAkun" placeholder="1.000,00" required /></div>
+      <div class="input-group"><label>Nama Akun *</label><input type="text" id="maNamaAkun" placeholder="Kas & Bank" required /></div>
+      <div class="input-group full-width"><label>Tipe Akun *</label><input type="text" id="maTipeAkun" placeholder="Kas/Bank" required /></div>
+    </form>
+    <div style="margin-top:1.5rem; display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeMasterAkunModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="saveMasterAkun(this)">Simpan Akun</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="bankAdminModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3><i class="fas fa-file-alt"></i> Pengajuan Administrasi Perbankan</h3>
+    <div class="grid-pro">
+      <div class="input-group"><label>Nama Bank *</label><input type="text" id="baBankName" placeholder="BCA / Mandiri" required /></div>
+      <div class="input-group"><label>Jenis Permohonan</label>
+        <select id="baAppType">
+          <option value="Perubahan Signatories">Perubahan Signatories</option>
+          <option value="Penerbitan LC/SKBDN">Penerbitan LC/SKBDN</option>
+          <option value="Penambahan Limit">Penambahan Limit</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+      <div class="input-group"><label>Tanggal Pengajuan *</label><input type="date" id="baDate" required /></div>
+      <div class="input-group"><label>No. Surat Pengajuan *</label><input type="text" id="baLetterNo" required /></div>
+      <div class="input-group"><label>PIC Pengajuan *</label><input type="text" id="baPic" required /></div>
+      <div class="input-group"><label>Pejabat Penandatangan *</label><input type="text" id="baSigners" required /></div>
+    </div>
+    <div style="margin-top:1.5rem; display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeBankAdminModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="saveBankAdmin(this)">Kirim Pengajuan</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="utilityModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3><i class="fas fa-bolt"></i> Catat Tagihan Utility Bulanan</h3>
+    <div class="grid-pro">
+      <div class="input-group"><label>Bulan Tagihan (YYYY-MM) *</label><input type="month" id="gaUtilMonth" required /></div>
+      <div class="input-group"><label>Jenis Utility *</label>
+        <select id="gaUtilType">
+          <option value="LISTRIK">Listrik PLN</option>
+          <option value="AIR">Air PDAM</option>
+          <option value="INTERNET">Internet / Wifi / Telp</option>
+          <option value="LAINNYA">Lainnya</option>
+        </select>
+      </div>
+      <div class="input-group"><label>Meter Awal</label><input type="number" id="gaUtilMeterStart" oninput="calcUtilTotal()" value="0" /></div>
+      <div class="input-group"><label>Meter Akhir</label><input type="number" id="gaUtilMeterEnd" oninput="calcUtilTotal()" value="0" /></div>
+      <div class="input-group"><label>Jumlah Pemakaian</label><input type="number" id="gaUtilUsage" readonly /></div>
+      <div class="input-group"><label>Tarif per Unit (Rp)</label><input type="number" id="gaUtilRate" oninput="calcUtilTotal()" value="0" /></div>
+      <div class="input-group full-width"><label>Total Tagihan (Rp) *</label><input type="number" id="gaUtilTotal" required /></div>
+      <div class="input-group"><label>Status Pembayaran</label><select id="gaUtilStatus"><option value="UNPAID">UNPAID</option><option value="PAID">PAID (Lunas)</option></select></div>
+      <div class="input-group"><label>Tanggal Bayar</label><input type="date" id="gaUtilPaidDate" /></div>
+    </div>
+    <div style="margin-top:1.5rem; display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn-secondary" onclick="closeUtilityModal()">Batal</button>
+      <button type="button" class="btn-success" onclick="saveUtility(this)">Simpan Tagihan</button>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Memuat Data Modul...</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" crossorigin="anonymous"></script>
+<script>
+// ================================================================
+// FINANCE & TREASURY CENTER — v3.0 (Fixed: error handling, escape, missing fns)
+// ================================================================
+const SUPABASE_URL = "https://vwhqesnfmbkstivudyne.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR";
+
+let _supabase = null;
+try {
+  if (typeof window.supabase !== 'undefined' && typeof window.supabase.createClient === 'function') {
+    _supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    console.log('[Finance & Treasury] ✓ Supabase siap');
+  } else { console.error('[Finance & Treasury] ✗ Supabase SDK gagal load'); }
+} catch (e) { console.error('[Finance & Treasury] Init error:', e); }
+
+let currentSession = {};
+let userAccessLevel = 'NONE';
+let globalPOs = [], globalPayments = [], globalARInvoices = [], globalCollections = [];
+let globalPettyCash = [], globalTreasuryAccs = [], globalBankMutasi = [], globalFinDocs = [];
+let globalBankAdmin = [], globalUtilities = [], globalMasterAkuns = [];
+let currentPayPO = null;
+let _busy = false; // [FIX] double-submit guard
+const FINANCE_ALLOWED_ROLES = ['FINANCE','ADMIN','SUPERADMIN','DIRECTOR','OWNER','MANAGER','PIMPINAN','TREASURY'];
+
+// =============== HELPERS ===============
+function escapeHtml(s) { // [FIX] proper escaping
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function formatRupiah(n, currency = 'IDR') {
+  const num = Number(n || 0);
+  if (currency === 'USD') return 'USD ' + num.toLocaleString('en-US');
+  return 'Rp ' + num.toLocaleString('id-ID');
+}
+function formatDate(d) {
+  if (!d) return '-';
+  try { return new Date(d).toLocaleDateString('id-ID', {day:'2-digit',month:'short',year:'numeric'}); }
+  catch { return d; }
+}
+function daysBetween(a, b) {
+  if (!a) return 0;
+  const x = new Date(a), y = b ? new Date(b) : new Date();
+  return Math.max(0, Math.ceil((y - x) / 86400000));
+}
+function getTodayISO() {
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - off * 60000);
+  return local.toISOString().slice(0, 10);
+}
+function normalizePOType(t) {
+  const s = String(t || 'UMUM').toUpperCase().trim();
+  if (s === 'IMPOR' || s === 'INTERNATIONAL') return 'INTERNASIONAL';
+  return s || 'UMUM';
+}
+function debounce(fn, ms = 300) {
+  let t;
+  return function(...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms); };
+}
+function showLoading(show = true) {
+  const el = document.getElementById('loadingOverlay');
+  if (el) el.style.display = show ? 'flex' : 'none';
+}
+function showMessage(msg, isError = false) {
+  const c = document.getElementById('msgContainer');
+  if (!c) return;
+  c.innerHTML = `<div class="${isError ? 'msg-error' : 'msg-success'}">${escapeHtml(msg)}</div>`;
+  setTimeout(() => { c.innerHTML = ''; }, 6000);
+}
+function getCurrentUserName() { return currentSession.username || currentSession.full_name || 'FINANCE_USER'; }
+
+// =============== DB HELPERS WITH ERROR CHECK =============== [FIX]
+async function dbSelect(table, selectStr = '*', orderCol = null, ascending = false) {
+  let q = _supabase.from(table).select(selectStr);
+  if (orderCol) q = q.order(orderCol, { ascending });
+  const { data, error } = await q;
+  if (error) throw new Error(`[${table}] ${error.message}`);
+  return data || [];
+}
+async function dbInsert(table, rows) {
+  const { data, error } = await _supabase.from(table).insert(rows).select();
+  if (error) throw new Error(`[${table}] ${error.message}`);
+  return data;
+}
+async function dbUpdate(table, patch, matchCol, matchVal) {
+  const { data, error } = await _supabase.from(table).update(patch).eq(matchCol, matchVal).select();
+  if (error) throw new Error(`[${table}] ${error.message}`);
+  return data;
+}
+async function dbDelete(table, matchCol, matchVal) {
+  const { error } = await _supabase.from(table).delete().eq(matchCol, matchVal);
+  if (error) throw new Error(`[${table}] ${error.message}`);
+}
+async function safeQuery(table, selectStr, orderCol, asc = false) {
+  try { return await dbSelect(table, selectStr, orderCol, asc); }
+  catch (e) { console.warn(`[Finance] Skip '${table}':`, e.message); return []; }
+}
+
+// =============== SESSION & AUTH ===============
+function loadUserSession() {
+  try {
+    const saved = localStorage.getItem('currentUser');
+    if (saved) currentSession = JSON.parse(saved) || {};
+  } catch { currentSession = {}; }
+  if (!currentSession || !currentSession.user_id) { userAccessLevel = 'NONE'; return; }
+  const roles = (currentSession.roles || []).map(r => String(r).toUpperCase());
+  if (currentSession.role) roles.push(String(currentSession.role).toUpperCase());
+  const perms = currentSession.permissions || [];
+  const finPerm = perms.find(p => ['finance','treasury'].includes(String(p.menu || '').toLowerCase()));
+  if (roles.some(r => FINANCE_ALLOWED_ROLES.includes(r)) || finPerm) {
+    userAccessLevel = finPerm ? String(finPerm.access).toUpperCase() : 'FULL';
+    if (userAccessLevel === 'NONE') userAccessLevel = 'FULL';
+  } else { userAccessLevel = 'NONE'; }
+}
+function renderUserWidget() {
+  const fullName = currentSession.full_name || currentSession.username || 'GUEST';
+  const n = document.getElementById('userNameDisplay');
+  const r = document.getElementById('userRoleDisplay');
+  const a = document.getElementById('userAvatar');
+  if (n) n.textContent = fullName;
+  if (r) {
+    const roles = (currentSession.roles || []).join(', ') || currentSession.role || 'FINANCE & TREASURY';
+    r.textContent = roles.toUpperCase();
+  }
+  if (a) a.textContent = fullName.charAt(0).toUpperCase();
+}
+function blockEntirePage() {
+  document.body.innerHTML = `
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#0B1120,#0F172A);font-family:'Inter',sans-serif;color:#E9EDF2;padding:2rem;">
+      <div style="max-width:540px;width:100%;text-align:center;padding:3rem 2rem;background:rgba(17,24,39,0.9);border:2px solid rgba(239,68,68,0.5);border-radius:24px;">
+        <div style="width:100px;height:100px;margin:0 auto 1.5rem;border-radius:50%;background:rgba(239,68,68,0.15);border:2px solid rgba(239,68,68,0.4);display:flex;align-items:center;justify-content:center;">
+          <i class="fas fa-ban" style="font-size:3rem;color:#EF4444;"></i>
+        </div>
+        <h1 style="font-size:1.8rem;margin-bottom:0.8rem;color:#FCA5A5;">🚫 AKSES DITOLAK</h1>
+        <p style="font-size:1rem;color:#94A3B8;line-height:1.6;margin-bottom:1rem;">
+          Akun <strong style="color:#FCD34D;">${escapeHtml(currentSession.username || 'GUEST')}</strong>
+          tidak memiliki akses ke Modul Finance & Treasury.
+        </p>
+        <p style="font-size:0.85rem;color:#64748B;">Hubungi Administrator untuk meminta akses.</p>
+        <div style="margin-top:2rem;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button onclick="window.location.href='Mainmenu.html'" style="padding:10px 24px;border-radius:40px;background:rgba(59,130,246,0.2);border:1px solid #3B82F6;color:#93C5FD;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:8px;">
+            <i class="fas fa-arrow-left"></i> Menu Utama
+          </button>
+          <button onclick="localStorage.removeItem('currentUser');window.location.href='index.html';" style="padding:10px 24px;border-radius:40px;background:rgba(239,68,68,0.15);border:1px solid #EF4444;color:#FCA5A5;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:8px;">
+            <i class="fas fa-sign-out-alt"></i> Logout
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// =============== INIT ===============
+function initApp() {
+  loadUserSession();
+  if (userAccessLevel === 'NONE') { renderUserWidget(); blockEntirePage(); return; }
+  renderUserWidget();
+
+  // Tab switching
+  const container = document.getElementById('tabHeaders');
+  if (container && !container.dataset.bound) {
+    container.dataset.bound = '1';
+    container.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-item');
+      if (!btn) return;
+      e.preventDefault();
+      const targetId = btn.getAttribute('data-tab');
+      if (!targetId) return;
+      document.querySelectorAll('.tab-item').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active-panel'));
+      btn.classList.add('active');
+      const panel = document.getElementById(targetId);
+      if (panel) panel.classList.add('active-panel');
+      if (targetId === 'tabFinUtility') renderUtility();
+      if (targetId === 'tabMasterAkun') renderMasterAkun();
+    });
+  }
+
+  // [FIX] Event delegation for data-action buttons
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const a = btn.dataset.action;
+    const id = btn.dataset.id;
+    const po = btn.dataset.po;
+    switch (a) {
+      case 'pay': openPaymentModal(po); break;
+      case 'view-po': viewPODetail(po); break;
+      case 'delete-payment': deletePayment(id); break;
+      case 'edit-ar': openARModal(id); break;
+      case 'pay-ar': recordARPayment(id); break;
+      case 'delete-petty': deletePettyCash(id); break;
+      case 'match-mutasi': matchMutasi(id); break;
+      case 'delete-collection': deleteCollection(id); break;
+      case 'edit-master-akun': openMasterAkunModal(id); break;
+      case 'delete-master-akun': deleteMasterAkun(id); break;
+      case 'mark-paid-utility': markUtilityPaid(id); break;
+      case 'delete-fin-doc': deleteFinDoc(id); break;
+    }
+  });
+
+  // [FIX] ESC closes any open modal
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-bg.show').forEach(m => m.classList.remove('show'));
+    }
+  });
+
+  const histFrom = document.getElementById('histFilterFrom');
+  if (histFrom && !histFrom.value) {
+    const d = new Date(); d.setDate(1);
+    histFrom.value = d.toISOString().slice(0, 10);
+  }
+
+  if (_supabase) loadAllData();
+  else showMessage('Supabase belum siap. Periksa koneksi CDN.', true);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+else initApp();
+
+// [FIX] Debounced render
+const debouncedRenderPOInbox = debounce(renderPOInbox, 300);
+const debouncedRenderPaymentHistory = debounce(renderPaymentHistory, 300);
+
+// =============== LOAD ALL DATA ===============
+async function loadAllData() {
+  if (!_supabase) return;
+  showLoading(true);
+  try {
+    const [rPO, rPay] = await Promise.all([
+      _supabase.from('purchase_orders').select('*').eq('approval_status','APPROVED').order('created_at',{ascending:false}),
+      _supabase.from('payment_records').select('*').order('payment_date',{ascending:false})
+    ]);
+    globalPOs = rPO.error ? [] : (rPO.data || []);
+    globalPayments = rPay.error ? [] : (rPay.data || []);
+
+    globalARInvoices = await safeQuery('ar_invoices', '*', 'tanggal_invoice', false);
+    globalCollections = await safeQuery('collection_logs', '*', 'follow_up_date', false);
+    globalPettyCash = await safeQuery('petty_cash_transactions', '*', 'transaction_date', false);
+    globalTreasuryAccs = await safeQuery('treasury_accounts', '*', 'bank_name', true);
+    globalBankMutasi = await safeQuery('bank_mutasi_staging', '*', 'transaction_date', false);
+    globalFinDocs = await safeQuery('finance_documents', '*', 'document_date', false);
+    globalBankAdmin = await safeQuery('bank_administrations', '*', 'submission_date', false);
+    globalUtilities = await safeQuery('utility_bills', '*', 'billing_month', false);
+    globalMasterAkuns = await safeQuery('master_accounts', '*', 'no_akun', true);
+
+    syncPaymentTotals();
+    renderDashboardKPIs();
+    renderPOInbox();
+    renderPaymentHistory();
+    renderVendorSummary();
+    renderARBilling();
+    renderCollection();
+    renderPettyCash();
+    renderTreasury();
+    renderBankReconciliation();
+    renderFinanceDocuments();
+    renderBankAdmin();
+    renderUtility();
+    renderMasterAkun();
+    updateSidebarBadges();
+  } catch (e) {
+    console.error('[Finance] Load error:', e);
+    showMessage('Gagal memuat data: ' + e.message, true);
+  } finally { showLoading(false); }
+}
+
+function safeRefreshData() { loadAllData(); } // [FIX]
+
+// =============== PO HELPERS ===============
+function syncPaymentTotals() {
+  globalPOs.forEach(po => {
+    const rel = globalPayments.filter(p => String(p.po_number) === String(po.po_number));
+    po._computedPaid = rel.length === 0
+      ? (Number(po.payment_amount) || 0)
+      : rel.reduce((s,p)=> s + (Number(p.payment_amount)||0), 0);
+  });
+}
+function getPaidAmount(po) { return po._computedPaid != null ? po._computedPaid : (Number(po.payment_amount)||0); }
+function getGrandTotal(po) { return Number(po.grand_total) || 0; }
+function getSisa(po) { return Math.max(0, getGrandTotal(po) - getPaidAmount(po)); }
+function getPaymentStatus(po) {
+  const paid = getPaidAmount(po), total = getGrandTotal(po);
+  if (paid <= 0) return 'UNPAID';
+  if (paid >= total - 0.01) return 'LUNAS';
+  return 'DP';
+}
+function isOverdue(po) {
+  if (getPaymentStatus(po) === 'LUNAS') return false;
+  const s = po.approved_at || po.po_date || po.created_at;
+  return s ? daysBetween(s) > 30 : false;
+}
+
+// =============== 1. DASHBOARD ===============
+function renderDashboardKPIs() {
+  const unpaid = globalPOs.filter(po => getGrandTotal(po) > 0 && getPaymentStatus(po) !== 'LUNAS');
+  const outstanding = unpaid.reduce((s,po) => s + getSisa(po), 0);
+  let totalAging = 0, n = 0;
+  unpaid.forEach(po => {
+    const s = po.approved_at || po.po_date || po.created_at;
+    if (s) { totalAging += daysBetween(s); n++; }
+  });
+  const avg = n > 0 ? (totalAging/n).toFixed(1) : 0;
+  const arTotal = globalARInvoices.reduce((s,inv) => s + Math.max(0,(Number(inv.invoice_value)||0) - (Number(inv.nilai_dibayar)||0)), 0);
+  const set = (id,v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('kpiOutstandingCount', unpaid.length);
+  set('kpiOutstandingTotal', formatRupiah(outstanding));
+  set('kpiAvgAging', avg + ' Hari');
+  set('kpiAROutstanding', formatRupiah(arTotal));
+  renderAgingChart(unpaid);
+}
+function renderAgingChart(unpaid) {
+  const b = { '0-7':0, '8-30':0, '31-60':0, '60+':0 };
+  unpaid.forEach(po => {
+    const s = po.approved_at || po.po_date || po.created_at;
+    if (!s) return;
+    const a = daysBetween(s);
+    if (a <= 7) b['0-7']++; else if (a <= 30) b['8-30']++; else if (a <= 60) b['31-60']++; else b['60+']++;
+  });
+  const vals = [b['0-7'],b['8-30'],b['31-60'],b['60+']];
+  const max = Math.max(...vals, 1);
+  const labels = ['0-7 hari','8-30 hari','31-60 hari','60+ hari'];
+  const cont = document.getElementById('agingChart');
+  if (!cont) return;
+  cont.innerHTML = vals.map((v,i) => {
+    const pct = Math.round((v/max)*100);
+    return `<div class="chart-bar"><div class="val">${v}</div><div class="bar" style="height:${Math.max(pct,4)}%;"></div><div class="lbl">${labels[i]}</div></div>`;
+  }).join('');
+}
+
+// =============== 2. PO INBOX ===============
+function renderPOInbox() {
+  const tbody = document.getElementById('tableBodyPOInbox');
+  if (!tbody) return;
+  const unpaid = globalPOs.filter(po => getGrandTotal(po) > 0 && getPaymentStatus(po) !== 'LUNAS');
+  const cnt = st => unpaid.filter(po => getPaymentStatus(po) === st).length;
+  const set = (id,v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('inboxStatUnpaid', cnt('UNPAID'));
+  set('inboxStatDP', cnt('DP'));
+  set('inboxStatOverdue', unpaid.filter(isOverdue).length);
+  set('inboxStatTotal', formatRupiah(unpaid.reduce((s,po)=>s+getSisa(po),0)));
+
+  const fType = (document.getElementById('inboxFilterType')?.value || '').toUpperCase();
+  const fStatus = (document.getElementById('inboxFilterStatus')?.value || '').toUpperCase();
+  const search = (document.getElementById('inboxSearch')?.value || '').trim().toUpperCase();
+  let list = unpaid.slice();
+  if (fType) list = list.filter(po => normalizePOType(po.po_type) === normalizePOType(fType));
+  if (fStatus === 'OVERDUE') list = list.filter(isOverdue);
+  else if (fStatus) list = list.filter(po => getPaymentStatus(po) === fStatus);
+  if (search) list = list.filter(po =>
+    String(po.po_number || '').toUpperCase().includes(search) ||
+    String(po.supplier || '').toUpperCase().includes(search));
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted">Tidak ada PO menunggu pembayaran. 🎉</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(po => {
+    const paid = getPaidAmount(po), total = getGrandTotal(po), sisa = getSisa(po);
+    const status = getPaymentStatus(po);
+    const s = po.approved_at || po.po_date || po.created_at;
+    const aging = daysBetween(s);
+    const agingColor = aging > 60 ? '#EF4444' : aging > 30 ? '#F59E0B' : '#6EE7B7';
+    const statusChip = status === 'UNPAID'
+      ? (isOverdue(po) ? `<span class="status-chip status-OVERDUE">🔴 OVERDUE</span>` : `<span class="status-chip status-UNPAID">🔴 UNPAID</span>`)
+      : (isOverdue(po) ? `<span class="status-chip status-OVERDUE">🟡 OVERDUE</span>` : `<span class="status-chip status-DP">🟡 DP</span>`);
+    const poType = normalizePOType(po.po_type);
+    const approvedCell = po.approved_at
+      ? `<strong style="font-size:0.72rem;">${escapeHtml(po.approved_by || '-')}</strong><br><small style="color:#94A3B8;">${formatDate(po.approved_at)}</small>`
+      : '—';
+    return `<tr>
+      <td><strong style="color:#FCD34D;">${escapeHtml(po.po_number)}</strong></td>
+      <td>${formatDate(po.po_date || po.created_at)}</td>
+      <td>${escapeHtml(po.supplier || '-')}</td>
+      <td style="color:${poType === 'INTERNASIONAL' ? '#C4B5FD' : '#93C5FD'};">${poType}</td>
+      <td>${formatRupiah(total)}</td>
+      <td style="color:#6EE7B7;">${formatRupiah(paid)}</td>
+      <td style="color:#FCA5A5; font-weight:700;">${formatRupiah(sisa)}</td>
+      <td style="color:${agingColor};">${aging} hr</td>
+      <td>${approvedCell}</td>
+      <td>${statusChip}</td>
+      <td>
+        <button type="button" class="btn-success btn-sm" data-action="pay" data-po="${escapeHtml(po.po_number)}"><i class="fas fa-money-bill-wave"></i> Bayar</button>
+        <button type="button" class="btn-secondary btn-sm" data-action="view-po" data-po="${escapeHtml(po.po_number)}"><i class="fas fa-eye"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function updateSidebarBadges() {
+  const b = document.getElementById('sidebarInboxBadge');
+  if (!b) return;
+  const c = globalPOs.filter(po => getGrandTotal(po) > 0 && getPaymentStatus(po) !== 'LUNAS' && po.approval_status === 'APPROVED').length;
+  if (c > 0) { b.textContent = c; b.style.display = 'inline-block'; } else b.style.display = 'none';
+}
+
+// =============== PAYMENT MODAL ===============
+function openPaymentModal(poNumber) {
+  const po = globalPOs.find(p => String(p.po_number) === String(poNumber));
+  if (!po) return;
+  currentPayPO = po;
+  document.getElementById('payPONumberHidden').value = po.po_number;
+  document.getElementById('payPONumber').textContent = po.po_number;
+  document.getElementById('payInfoSupplier').textContent = po.supplier || '-';
+  document.getElementById('payInfoType').textContent = normalizePOType(po.po_type);
+  document.getElementById('payInfoGrandTotal').textContent = formatRupiah(getGrandTotal(po));
+  document.getElementById('payInfoPaid').textContent = formatRupiah(getPaidAmount(po));
+  document.getElementById('payInfoSisa').textContent = formatRupiah(getSisa(po));
+  document.getElementById('payDate').value = getTodayISO();
+  document.getElementById('payAmount').value = getSisa(po);
+  document.getElementById('payAmount').max = getSisa(po);
+  document.getElementById('payReference').value = '';
+  document.getElementById('payNotes').value = '';
+  document.getElementById('payBank').value = '';
+
+  // [FIX] Warning untuk PO Internasional
+  const warn = document.getElementById('payWarningBox');
+  if (normalizePOType(po.po_type) === 'INTERNASIONAL' && getSisa(po) > 0) {
+    warn.innerHTML = `<div class="info-box danger"><i class="fas fa-exclamation-triangle"></i><div><strong>Perhatian:</strong> PO Internasional ini belum LUNAS. Sesuai kebijakan, PO Internasional harus LUNAS sebelum order/pengiriman.</div></div>`;
+  } else { warn.innerHTML = ''; }
+
+  const acc = document.getElementById('payAccount');
+  if (acc) {
+    acc.innerHTML = '<option value="">-- Pilih Akun Pembayaran --</option>' + (globalMasterAkuns.length === 0
+      ? '<option value="" disabled>-- Belum ada Master Akun --</option>'
+      : globalMasterAkuns.map(a => `<option value="${escapeHtml(a.no_akun)}">${escapeHtml(a.no_akun)} — ${escapeHtml(a.nama_akun)} (${escapeHtml(a.tipe_akun)})</option>`).join(''));
+  }
+  document.getElementById('paymentModal').classList.add('show');
+}
+function closePaymentModal() {
+  document.getElementById('paymentModal').classList.remove('show');
+  currentPayPO = null;
+}
+async function savePayment(btn) {
+  if (!currentPayPO || _busy) return; // [FIX] double-submit guard
+  const poNumber = currentPayPO.po_number;
+  const paymentDate = document.getElementById('payDate').value;
+  const paymentAmount = parseFloat(document.getElementById('payAmount').value) || 0;
+  const paymentMethod = document.getElementById('payMethod').value;
+  const bankName = document.getElementById('payBank').value.trim();
+  const paymentReference = document.getElementById('payReference').value.trim();
+  const noAkun = document.getElementById('payAccount')?.value || '';
+  const notes = document.getElementById('payNotes').value.trim();
+
+  if (!paymentDate || paymentAmount <= 0 || !paymentReference) return showMessage('Lengkapi tanggal, nominal (>0), dan No. Referensi!', true);
+  if (!noAkun) return showMessage('Pilih Akun Pembayaran (Master Akun)!', true);
+  if (paymentAmount > getSisa(currentPayPO) + 0.01) return showMessage('Nominal melebihi sisa tagihan!', true);
+
+  _busy = true;
+  if (btn) btn.disabled = true;
+  const origText = btn ? btn.innerHTML : '';
+  if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+  showLoading(true);
+  try {
+    const paymentId = `PAY-${Date.now()}-${Math.floor(Math.random()*1e6)}`;
+    const userName = getCurrentUserName();
+    const nowStr = new Date().toISOString();
+
+    await dbInsert('payment_records', [{
+      payment_id: paymentId, po_number: poNumber, po_id: currentPayPO.po_id || null,
+      supplier_name: currentPayPO.supplier || null, payment_date: paymentDate,
+      payment_amount: paymentAmount, payment_method: paymentMethod,
+      payment_reference: paymentReference, bank_name: bankName || null,
+      no_akun: noAkun, notes: notes || null, paid_by: userName, created_at: nowStr
+    }]);
+
+    const allPays = await dbSelect('payment_records', 'payment_amount', null);
+    const related = allPays.filter(p => true); // placeholder - use re-query below
+    const { data: poPays, error: poErr } = await _supabase.from('payment_records').select('payment_amount').eq('po_number', poNumber);
+    if (poErr) throw new Error(poErr.message);
+    const newPaid = (poPays || []).reduce((s,p) => s + (Number(p.payment_amount)||0), 0);
+    const newStatus = newPaid >= getGrandTotal(currentPayPO) - 0.01 ? 'LUNAS' : (newPaid > 0 ? 'DP' : 'UNPAID');
+
+    try {
+      await dbUpdate('purchase_orders', {
+        payment_amount: newPaid, payment_status: newStatus, updated_at: nowStr,
+        finance_paid_by: userName, ...(newStatus === 'LUNAS' ? { finance_paid_at: nowStr } : {})
+      }, 'po_number', poNumber);
+    } catch (updErr) {
+      // [FIX] Best-effort rollback if update fails
+      await _supabase.from('payment_records').delete().eq('payment_id', paymentId);
+      throw updErr;
+    }
+
+    showMessage(`✅ Pembayaran dicatat. Status PO: ${newStatus}`);
+    closePaymentModal();
+    loadAllData();
+  } catch (e) {
+    showMessage('Gagal simpan pembayaran: ' + e.message, true);
+  } finally {
+    _busy = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = origText; }
+    showLoading(false);
+  }
+}
+
+// =============== PAYMENT HISTORY ===============
+function renderPaymentHistory() {
+  const tbody = document.getElementById('tableBodyPaymentHistory');
+  if (!tbody) return;
+  const from = document.getElementById('histFilterFrom')?.value || '';
+  const to = document.getElementById('histFilterTo')?.value || '';
+  const search = (document.getElementById('histSearch')?.value || '').trim().toUpperCase();
+  let list = globalPayments.slice();
+  if (from) list = list.filter(p => String(p.payment_date||'') >= from);
+  if (to) list = list.filter(p => String(p.payment_date||'') <= to);
+  if (search) list = list.filter(p =>
+    String(p.po_number||'').toUpperCase().includes(search) ||
+    String(p.supplier_name||'').toUpperCase().includes(search));
+  const cEl = document.getElementById('histStatCount'); if (cEl) cEl.textContent = list.length;
+  const aEl = document.getElementById('histStatAmount'); if (aEl) aEl.textContent = formatRupiah(list.reduce((s,p)=>s+(Number(p.payment_amount)||0),0));
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted">Belum ada riwayat pembayaran.</td></tr>`; return; }
+  tbody.innerHTML = list.map(p => `<tr>
+    <td>${formatDate(p.payment_date)}</td>
+    <td><strong style="color:#FCD34D;">${escapeHtml(p.po_number)}</strong></td>
+    <td>${escapeHtml(p.supplier_name || '-')}</td>
+    <td style="color:#6EE7B7; font-weight:700;">${formatRupiah(p.payment_amount)}</td>
+    <td>${escapeHtml(p.payment_method || '-')} (${escapeHtml(p.no_akun || 'Akun Default')})</td>
+    <td>${escapeHtml(p.payment_reference || '-')}</td>
+    <td>${escapeHtml(p.bank_name || '-')}</td>
+    <td>${escapeHtml(p.paid_by || '-')}</td>
+    <td>${escapeHtml(p.notes || '-')}</td>
+    <td><button type="button" class="btn-danger btn-sm" data-action="delete-payment" data-id="${escapeHtml(p.payment_id)}"><i class="fas fa-trash"></i></button></td>
+  </tr>`).join('');
+}
+async function deletePayment(paymentId) {
+  if (!confirm('Hapus riwayat pembayaran ini? Status PO akan disesuaikan.')) return;
+  showLoading(true);
+  try {
+    const pay = globalPayments.find(p => String(p.payment_id) === String(paymentId));
+    if (!pay) return;
+    await dbDelete('payment_records', 'payment_id', paymentId);
+    const { data: remain, error } = await _supabase.from('payment_records').select('payment_amount').eq('po_number', pay.po_number);
+    if (error) throw new Error(error.message);
+    const newPaid = (remain || []).reduce((s,p) => s + (Number(p.payment_amount)||0), 0);
+    const po = globalPOs.find(p => String(p.po_number) === String(pay.po_number));
+    const newStatus = po
+      ? (newPaid >= getGrandTotal(po) - 0.01 ? 'LUNAS' : (newPaid > 0 ? 'DP' : 'UNPAID'))
+      : 'UNPAID';
+    await dbUpdate('purchase_orders', {
+      payment_amount: newPaid, payment_status: newStatus,
+      finance_paid_at: newStatus === 'LUNAS' ? undefined : null // [FIX] clear paid_at when not LUNAS
+    }, 'po_number', pay.po_number);
+    showMessage('✅ Pembayaran dihapus.');
+    loadAllData();
+  } catch (e) { showMessage('Gagal hapus: ' + e.message, true); }
+  finally { showLoading(false); }
+}
+function clearHistoryFilter() {
+  ['histFilterFrom','histFilterTo','histSearch'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  renderPaymentHistory();
+}
+
+// =============== VENDOR SUMMARY ===============
+function renderVendorSummary() {
+  const tbody = document.getElementById('tableBodyVendorSummary');
+  if (!tbody) return;
+  const map = {};
+  globalPOs.forEach(po => {
+    const v = String(po.supplier || '-').trim();
+    if (!map[v]) map[v] = { totalPO:0, grandTotal:0, paidTotal:0 };
+    map[v].totalPO++;
+    map[v].grandTotal += getGrandTotal(po);
+    map[v].paidTotal += getPaidAmount(po);
+  });
+  const list = Object.keys(map).map(v => {
+    const d = map[v];
+    const out = Math.max(0, d.grandTotal - d.paidTotal);
+    const pct = d.grandTotal > 0 ? Math.round((d.paidTotal/d.grandTotal)*100) : 100;
+    return { vendor:v, ...d, outstanding:out, percentPaid:pct, status: out > 0 ? (pct >= 50 ? 'PARTIAL' : 'UNPAID') : 'LUNAS' };
+  }).sort((a,b) => b.outstanding - a.outstanding);
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Belum ada data vendor.</td></tr>`; return; }
+  tbody.innerHTML = list.map(v => `<tr>
+    <td><strong style="color:#93C5FD;">${escapeHtml(v.vendor)}</strong></td>
+    <td class="text-center">${v.totalPO}</td>
+    <td>${formatRupiah(v.grandTotal)}</td>
+    <td style="color:#6EE7B7;">${formatRupiah(v.paidTotal)}</td>
+    <td style="color:${v.outstanding>0?'#FCA5A5':'#6EE7B7'}; font-weight:700;">${formatRupiah(v.outstanding)}</td>
+    <td class="text-center">${v.percentPaid}%</td>
+    <td><span class="status-chip status-${v.status === 'PARTIAL' ? 'PARTIAL' : v.status}">${v.status}</span></td>
+  </tr>`).join('');
+}
+
+function viewPODetail(poNumber) {
+  const po = globalPOs.find(p => String(p.po_number) === String(poNumber));
+  if (!po) return;
+  const pays = globalPayments.filter(p => String(p.po_number) === poNumber);
+  document.getElementById('detailPONumber').textContent = po.po_number;
+  const paysHtml = pays.length === 0
+    ? `<tr><td colspan="4" class="text-center text-muted">Belum ada pembayaran</td></tr>`
+    : pays.map(p => `<tr>
+        <td>${formatDate(p.payment_date)}</td>
+        <td style="color:#6EE7B7;">${formatRupiah(p.payment_amount)}</td>
+        <td>${escapeHtml(p.payment_method||'-')} (${escapeHtml(p.no_akun||'-')})</td>
+        <td>${escapeHtml(p.payment_reference||'-')}</td>
+      </tr>`).join('');
+  document.getElementById('detailPOBody').innerHTML = `
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:1rem;">
+      <div><span style="color:#94A3B8;font-size:0.7rem;">SUPPLIER</span><br><strong>${escapeHtml(po.supplier)}</strong></div>
+      <div><span style="color:#94A3B8;font-size:0.7rem;">TIPE PO</span><br><strong>${normalizePOType(po.po_type)}</strong></div>
+      <div><span style="color:#94A3B8;font-size:0.7rem;">GRAND TOTAL</span><br><strong style="color:#93C5FD;">${formatRupiah(getGrandTotal(po))}</strong></div>
+      <div><span style="color:#94A3B8;font-size:0.7rem;">SISA TAGIHAN</span><br><strong style="color:#FCA5A5;">${formatRupiah(getSisa(po))}</strong></div>
+    </div>
+    <div style="font-size:0.85rem; font-weight:700; color:#93C5FD; margin-bottom:0.5rem;">Riwayat Pembayaran</div>
+    <table class="service-table"><thead><tr><th>TANGGAL</th><th>NOMINAL</th><th>METODE & AKUN</th><th>REFERENSI</th></tr></thead><tbody>${paysHtml}</tbody></table>`;
+  document.getElementById('poDetailModal').classList.add('show');
+}
+function closePODetailModal() { document.getElementById('poDetailModal').classList.remove('show'); }
+
+// =============== 3. AR & BILLING ===============
+function renderARBilling() {
+  const tbody = document.getElementById('tableBodyARBilling');
+  if (!tbody) return;
+  const list = globalARInvoices;
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted">Belum ada data AR & Billing.</td></tr>`; return; }
+  tbody.innerHTML = list.map(inv => {
+    const sisa = Math.max(0, (Number(inv.invoice_value)||0) - (Number(inv.nilai_dibayar)||0));
+    const status = inv.status_invoice || 'DRAFT';
+    const chipCls = ['LUNAS','UNPAID','DP','DRAFT','TERKIRIM'].includes(status) ? status : 'DRAFT';
+    return `<tr>
+      <td><strong style="color:#FCD34D;">${escapeHtml(inv.nomor_invoice)}</strong></td>
+      <td>${formatDate(inv.tanggal_invoice)}</td>
+      <td>${escapeHtml(inv.nama_pelanggan)}</td>
+      <td>${escapeHtml(inv.nomor_so_po || '-')}</td>
+      <td>${formatRupiah(inv.invoice_value)}</td>
+      <td style="color:#6EE7B7;">${formatRupiah(inv.nilai_dibayar)}</td>
+      <td style="color:#FCA5A5; font-weight:700;">${formatRupiah(sisa)}</td>
+      <td>${formatDate(inv.tanggal_jatuh_tempo)}</td>
+      <td><span class="status-chip status-${chipCls}">${escapeHtml(status)}</span></td>
+      <td>
+        <button type="button" class="btn-secondary btn-sm" data-action="edit-ar" data-id="${escapeHtml(inv.id)}"><i class="fas fa-edit"></i></button>
+        ${sisa > 0 ? `<button type="button" class="btn-success btn-sm" data-action="pay-ar" data-id="${escapeHtml(inv.id)}"><i class="fas fa-money-bill"></i></button>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+}
+function openARModal(id = '') {
+  const form = document.getElementById('arForm');
+  if (form) form.reset();
+  document.getElementById('arId').value = '';
+  if (id) {
+    const inv = globalARInvoices.find(x => String(x.id) === String(id));
+    if (inv) { // [FIX] prefill data for edit
+      document.getElementById('arId').value = inv.id;
+      document.getElementById('arNomorInvoice').value = inv.nomor_invoice || '';
+      document.getElementById('arTanggalInvoice').value = inv.tanggal_invoice || '';
+      document.getElementById('arNamaPelanggan').value = inv.nama_pelanggan || '';
+      document.getElementById('arNpwpAlamat').value = inv.npwp_alamat || '';
+      document.getElementById('arNomorSoPo').value = inv.nomor_so_po || '';
+      document.getElementById('arNilaiInvoice').value = inv.invoice_value || '';
+      document.getElementById('arJatuhTempo').value = inv.tanggal_jatuh_tempo || '';
+      document.getElementById('arStatus').value = inv.status_invoice || 'DRAFT';
+    }
+  }
+  document.getElementById('arModal').classList.add('show');
+}
+function closeARModal() { document.getElementById('arModal').classList.remove('show'); }
+async function saveARInvoice(btn) {
+  if (_busy) return;
+  const id = document.getElementById('arId').value;
+  const data = {
+    nomor_invoice: document.getElementById('arNomorInvoice').value.trim(),
+    tanggal_invoice: document.getElementById('arTanggalInvoice').value,
+    nama_pelanggan: document.getElementById('arNamaPelanggan').value.trim(),
+    npwp_alamat: document.getElementById('arNpwpAlamat').value.trim(),
+    nomor_so_po: document.getElementById('arNomorSoPo').value.trim(),
+    invoice_value: parseFloat(document.getElementById('arNilaiInvoice').value) || 0,
+    tanggal_jatuh_tempo: document.getElementById('arJatuhTempo').value,
+    status_invoice: document.getElementById('arStatus').value
+  };
+  if (!data.nomor_invoice || !data.nama_pelanggan || !data.invoice_value) return showMessage('Nomor Invoice, Nama Pelanggan, dan Nilai wajib diisi!', true);
+  _busy = true; if (btn) btn.disabled = true;
+  showLoading(true);
+  try {
+    if (id) await dbUpdate('ar_invoices', data, 'id', id);
+    else await dbInsert('ar_invoices', [data]);
+    showMessage('✅ AR Invoice tersimpan.'); closeARModal(); loadAllData();
+  } catch (e) { showMessage('Gagal simpan AR: ' + e.message, true); }
+  finally { _busy = false; if (btn) btn.disabled = false; showLoading(false); }
+}
+async function recordARPayment(invId) { // [FIX] add AR payment flow
+  const inv = globalARInvoices.find(x => String(x.id) === String(invId));
+  if (!inv) return;
+  const sisa = Math.max(0, (Number(inv.invoice_value)||0) - (Number(inv.nilai_dibayar)||0));
+  const input = prompt(`Nominal pembayaran (sisa piutang: ${formatRupiah(sisa)}):`, sisa);
+  if (input == null) return;
+  const amount = parseFloat(input) || 0;
+  if (amount <= 0) return showMessage('Nominal tidak valid.', true);
+  if (amount > sisa + 0.01) return showMessage('Nominal melebihi sisa piutang!', true);
+  const newPaid = (Number(inv.nilai_dibayar)||0) + amount;
+  const newStatus = newPaid >= (Number(inv.invoice_value)||0) - 0.01 ? 'LUNAS' : 'TERKIRIM';
+  showLoading(true);
+  try {
+    await dbUpdate('ar_invoices', { nilai_dibayar: newPaid, status_invoice: newStatus }, 'id', invId);
+    showMessage('✅ Pembayaran AR dicatat.'); loadAllData();
+  } catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { showLoading(false); }
+}
+
+// =============== 4. COLLECTION ===============
+function renderCollection() {
+  const tbody = document.getElementById('tableBodyCollection');
+  if (!tbody) return;
+  const list = globalCollections;
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">Belum ada catatan aktivitas collection.</td></tr>`; return; }
+  tbody.innerHTML = list.map(c => `<tr>
+    <td>${formatDate(c.follow_up_date)}</td>
+    <td><strong style="color:#FCD34D;">${escapeHtml(c.invoice_id)}</strong></td>
+    <td>${escapeHtml(c.pic_collection)}</td>
+    <td>${escapeHtml(c.kontak_pelanggan || '-')}</td>
+    <td>${escapeHtml(c.metode_follow_up || '-')}</td>
+    <td><span class="status-chip status-DP">${escapeHtml(c.hasil_follow_up || '-')}</span></td>
+    <td>${c.janji_pembayaran ? formatDate(c.janji_pembayaran) + '<br><strong>' + formatRupiah(c.nominal_janji||0) + '</strong>' : '-'}</td>
+    <td>${escapeHtml(c.alasan_keterlambatan || '-')}</td>
+    <td><button type="button" class="btn-danger btn-sm" data-action="delete-collection" data-id="${escapeHtml(c.id)}"><i class="fas fa-trash"></i></button></td>
+  </tr>`).join('');
+}
+function openCollectionModal() {
+  const d = document.getElementById('collDate'); if (d) d.value = getTodayISO();
+  document.getElementById('collectionModal').classList.add('show');
+}
+function closeCollectionModal() { document.getElementById('collectionModal').classList.remove('show'); }
+async function saveCollectionLog(btn) {
+  if (_busy) return;
+  const data = {
+    invoice_id: document.getElementById('collInvoiceId').value.trim(),
+    pic_collection: document.getElementById('collPic').value.trim(),
+    follow_up_date: document.getElementById('collDate').value,
+    kontak_pelanggan: document.getElementById('collKontak').value.trim(),
+    metode_follow_up: document.getElementById('collMetode').value,
+    hasil_follow_up: document.getElementById('collHasil').value,
+    janji_pembayaran: document.getElementById('collJanjiDate').value || null,
+    nominal_janji: parseFloat(document.getElementById('collJanjiNominal').value) || 0,
+    alasan_keterlambatan: document.getElementById('collAlasan').value.trim()
+  };
+  if (!data.invoice_id || !data.pic_collection) return showMessage('Invoice ID dan PIC wajib diisi!', true);
+  _busy = true; if (btn) btn.disabled = true;
+  showLoading(true);
+  try {
+    await dbInsert('collection_logs', [data]);
+    showMessage('✅ Log Collection dicatat.'); closeCollectionModal(); loadAllData();
+  } catch (e) { showMessage('Gagal simpan: ' + e.message, true); }
+  finally { _busy = false; if (btn) btn.disabled = false; showLoading(false); }
+}
+async function deleteCollection(id) {
+  if (!confirm('Hapus log collection ini?')) return;
+  showLoading(true);
+  try { await dbDelete('collection_logs', 'id', id); showMessage('✅ Dihapus.'); loadAllData(); }
+  catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { showLoading(false); }
+}
+
+// =============== 5. PETTY CASH ===============
+function renderPettyCash() {
+  const tbody = document.getElementById('tableBodyPettyCash');
+  if (!tbody) return;
+  const list = globalPettyCash;
+  let balance = 5000000; // saldo awal - ideally from treasury config
+  list.slice().reverse().forEach(t => {
+    if (t.jenis === 'TOPUP') balance += Number(t.nominal)||0;
+    else balance -= Number(t.nominal)||0;
+  });
+  const bEl = document.getElementById('pettyCashBalance'); if (bEl) bEl.textContent = formatRupiah(balance);
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">Belum ada transaksi kas kecil.</td></tr>`; return; }
+  tbody.innerHTML = list.map(tx => `<tr>
+    <td>${formatDate(tx.transaction_date)}</td>
+    <td><strong style="color:#FCD34D;">${escapeHtml(tx.nomor_voucher)}</strong></td>
+    <td>${escapeHtml(tx.pemohon)} (${escapeHtml(tx.departemen||'-')})</td>
+    <td><span class="status-chip status-DP">${escapeHtml(tx.kategori_biaya||'-')}</span></td>
+    <td>${escapeHtml(tx.deskripsi)}</td>
+    <td style="color:${tx.jenis==='TOPUP'?'#6EE7B7':'#FCA5A5'}; font-weight:700;">${tx.jenis==='TOPUP'?'+':'-'}${formatRupiah(tx.nominal)}</td>
+    <td>${escapeHtml(tx.approval||'-')}</td>
+    <td>${escapeHtml(tx.status||'APPROVED')}</td>
+    <td><button type="button" class="btn-danger btn-sm" data-action="delete-petty" data-id="${escapeHtml(tx.id)}"><i class="fas fa-trash"></i></button></td>
+  </tr>`).join('');
+}
+function openPettyCashModal() {
+  ['pcVoucher','pcPemohon','pcDeskripsi','pcNominal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const d = document.getElementById('pcDate'); if (d) d.value = getTodayISO();
+  document.getElementById('pcJenis').value = 'PENGELUARAN';
+  document.getElementById('pettyCashModal').classList.add('show');
+}
+function closePettyCashModal() { document.getElementById('pettyCashModal').classList.remove('show'); }
+async function savePettyCash(btn) {
+  if (_busy) return;
+  const data = {
+    cash_account_id: 'PC-01',
+    transaction_date: document.getElementById('pcDate').value,
+    nomor_voucher: document.getElementById('pcVoucher').value.trim(),
+    pemohon: document.getElementById('pcPemohon').value.trim(),
+    departemen: document.getElementById('pcDept').value.trim(),
+    kategori_biaya: document.getElementById('pcKategori').value,
+    jenis: document.getElementById('pcJenis').value,
+    deskripsi: document.getElementById('pcDeskripsi').value.trim(),
+    nominal: parseFloat(document.getElementById('pcNominal').value) || 0,
+    approval: getCurrentUserName(),
+    status: 'APPROVED'
+  };
+  if (!data.nomor_voucher || !data.pemohon || data.nominal <= 0) return showMessage('Voucher, Pemohon, dan Nominal (>0) wajib diisi!', true);
+  _busy = true; if (btn) btn.disabled = true;
+  showLoading(true);
+  try {
+    await dbInsert('petty_cash_transactions', [data]);
+    showMessage('✅ Kas kecil dicatat.'); closePettyCashModal(); loadAllData();
+  } catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { _busy = false; if (btn) btn.disabled = false; showLoading(false); }
+}
+async function deletePettyCash(id) {
+  if (!confirm('Hapus transaksi kas kecil ini?')) return;
+  showLoading(true);
+  try { await dbDelete('petty_cash_transactions', 'id', id); showMessage('✅ Dihapus.'); loadAllData(); }
+  catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { showLoading(false); }
+}
+
+// =============== 6. TREASURY ===============
+function renderTreasury() {
+  const tbody = document.getElementById('tableBodyTreasury');
+  if (!tbody) return;
+  const list = globalTreasuryAccs;
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Belum ada rekening bank.</td></tr>`; return; }
+  tbody.innerHTML = list.map(a => `<tr>
+    <td><strong style="color:#93C5FD;">${escapeHtml(a.bank_name)}</strong></td>
+    <td>${escapeHtml(a.account_number)}</td>
+    <td>${escapeHtml(a.account_holder||'-')}</td>
+    <td>${escapeHtml(a.currency||'IDR')}</td>
+    <td style="color:#6EE7B7; font-weight:700;">${formatRupiah(a.current_balance, a.currency||'IDR')}</td>
+    <td><span class="status-chip status-LUNAS">AKTIF</span></td>
+  </tr>`).join('');
+}
+function openTreasuryModal() {
+  ['trBankName','trAccNumber'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('trAccHolder').value = 'PT Nusantara Alkesindo Berdikari';
+  document.getElementById('trBalance').value = '0';
+  document.getElementById('treasuryModal').classList.add('show');
+}
+function closeTreasuryModal() { document.getElementById('treasuryModal').classList.remove('show'); }
+async function saveTreasuryAccount(btn) {
+  if (_busy) return;
+  const data = {
+    bank_name: document.getElementById('trBankName').value.trim(),
+    account_number: document.getElementById('trAccNumber').value.trim(),
+    account_holder: document.getElementById('trAccHolder').value.trim(),
+    currency: document.getElementById('trCurrency').value,
+    current_balance: parseFloat(document.getElementById('trBalance').value) || 0
+  };
+  if (!data.bank_name || !data.account_number) return showMessage('Nama Bank dan No. Rekening wajib diisi!', true);
+  _busy = true; if (btn) btn.disabled = true;
+  showLoading(true);
+  try {
+    await dbInsert('treasury_accounts', [data]);
+    showMessage('✅ Rekening tersimpan.'); closeTreasuryModal(); loadAllData();
+  } catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { _busy = false; if (btn) btn.disabled = false; showLoading(false); }
+}
+
+// =============== 7. RECONCILIATION ===============
+function renderBankReconciliation() {
+  const tbody = document.getElementById('tableBodyRecon');
+  if (!tbody) return;
+  const list = globalBankMutasi;
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Belum ada mutasi bank.</td></tr>`; return; }
+  tbody.innerHTML = list.map(m => `<tr>
+    <td>${formatDate(m.transaction_date)}</td>
+    <td>${escapeHtml(m.description)}</td>
+    <td style="color:#FCA5A5;">${m.debit > 0 ? formatRupiah(m.debit) : '-'}</td>
+    <td style="color:#6EE7B7;">${m.credit > 0 ? formatRupiah(m.credit) : '-'}</td>
+    <td>${formatRupiah(m.balance)}</td>
+    <td><span class="status-chip status-${m.match_status==='MATCHED'?'LUNAS':'DP'}">${escapeHtml(m.match_status||'UNMATCHED')}</span></td>
+    <td><button type="button" class="btn-success btn-sm" data-action="match-mutasi" data-id="${escapeHtml(m.id)}" ${m.match_status==='MATCHED'?'disabled':''}>Cocokkan</button></td>
+  </tr>`).join('');
+}
+async function matchMutasi(id) {
+  showLoading(true);
+  try {
+    await dbUpdate('bank_mutasi_staging', { match_status: 'MATCHED' }, 'id', id);
+    showMessage('✅ Mutasi dicocokkan.'); loadAllData();
+  } catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { showLoading(false); }
+}
+
+// =============== 8. DOCUMENT CONTROL ===============
+function renderFinanceDocuments() {
+  const tbody = document.getElementById('tableBodyFinDocs');
+  if (!tbody) return;
+  const list = globalFinDocs;
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Belum ada arsip dokumen keuangan.</td></tr>`; return; }
+  tbody.innerHTML = list.map(doc => `<tr>
+    <td><strong style="color:#FCD34D;">${escapeHtml(doc.document_number)}</strong></td>
+    <td>${escapeHtml(doc.document_type)}</td>
+    <td>${escapeHtml(doc.related_party)}</td>
+    <td>${formatDate(doc.document_date)}</td>
+    <td>${escapeHtml(doc.uploaded_by||'-')}</td>
+    <td><span class="status-chip status-LUNAS">${escapeHtml(doc.verification_status||'VERIFIED')}</span></td>
+    <td>${doc.file_url ? `<a href="${escapeHtml(doc.file_url)}" target="_blank" rel="noopener noreferrer" style="color:#93C5FD;"><i class="fas fa-external-link-alt"></i> Buka</a>` : '-'}</td>
+  </tr>`).join('');
+}
+function openDocModal() {
+  ['docNumber','docParty','docUrl'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const d = document.getElementById('docDate'); if (d) d.value = getTodayISO();
+  document.getElementById('finDocModal').classList.add('show');
+}
+function closeDocModal() { document.getElementById('finDocModal').classList.remove('show'); }
+async function saveFinDoc(btn) {
+  if (_busy) return;
+  const data = {
+    document_type: document.getElementById('docType').value,
+    document_number: document.getElementById('docNumber').value.trim(),
+    document_date: document.getElementById('docDate').value,
+    related_party: document.getElementById('docParty').value.trim(),
+    file_url: document.getElementById('docUrl').value.trim(),
+    uploaded_by: getCurrentUserName(),
+    verification_status: 'VERIFIED'
+  };
+  if (!data.document_number || !data.document_date || !data.related_party) return showMessage('Nomor, Tanggal, dan Pihak Terkait wajib diisi!', true);
+  _busy = true; if (btn) btn.disabled = true;
+  showLoading(true);
+  try {
+    await dbInsert('finance_documents', [data]);
+    showMessage('✅ Dokumen diarsipkan.'); closeDocModal(); loadAllData();
+  } catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { _busy = false; if (btn) btn.disabled = false; showLoading(false); }
+}
+async function deleteFinDoc(id) {
+  if (!confirm('Hapus dokumen ini?')) return;
+  showLoading(true);
+  try { await dbDelete('finance_documents', 'id', id); showMessage('✅ Dihapus.'); loadAllData(); }
+  catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { showLoading(false); }
+}
+
+function renderBankAdmin() {
+  const tbody = document.getElementById('tableBodyBankAdmin');
+  if (!tbody) return;
+  const list = globalBankAdmin;
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">Belum ada pengajuan bank.</td></tr>`; return; }
+  tbody.innerHTML = list.map(a => `<tr>
+    <td><strong style="color:#FCD34D;">${escapeHtml(a.letter_number)}</strong></td>
+    <td>${escapeHtml(a.bank_name)}</td>
+    <td>${escapeHtml(a.application_type)}</td>
+    <td>${formatDate(a.submission_date)}</td>
+    <td>${escapeHtml(a.pic||'-')}</td>
+    <td>${escapeHtml(a.signers||'-')}</td>
+    <td><span class="status-chip status-DP">${escapeHtml(a.status||'SUBMITTED')}</span></td>
+    <td><button type="button" class="btn-danger btn-sm" onclick="deleteBankAdmin('${escapeHtml(a.id)}')"><i class="fas fa-trash"></i></button></td>
+  </tr>`).join('');
+}
+function openBankAdminModal() {
+  ['baBankName','baLetterNo','baPic','baSigners'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const d = document.getElementById('baDate'); if (d) d.value = getTodayISO();
+  document.getElementById('bankAdminModal').classList.add('show');
+}
+function closeBankAdminModal() { document.getElementById('bankAdminModal').classList.remove('show'); }
+async function saveBankAdmin(btn) {
+  if (_busy) return;
+  const data = {
+    bank_name: document.getElementById('baBankName').value.trim(),
+    application_type: document.getElementById('baAppType').value,
+    submission_date: document.getElementById('baDate').value,
+    letter_number: document.getElementById('baLetterNo').value.trim(),
+    pic: document.getElementById('baPic').value.trim(),
+    signers: document.getElementById('baSigners').value.trim(),
+    status: 'SUBMITTED'
+  };
+  if (!data.bank_name || !data.letter_number || !data.submission_date) return showMessage('Bank, No. Surat, dan Tanggal wajib diisi!', true);
+  _busy = true; if (btn) btn.disabled = true;
+  showLoading(true);
+  try {
+    await dbInsert('bank_administrations', [data]);
+    showMessage('✅ Pengajuan terkirim.'); closeBankAdminModal(); loadAllData();
+  } catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { _busy = false; if (btn) btn.disabled = false; showLoading(false); }
+}
+async function deleteBankAdmin(id) {
+  if (!confirm('Hapus pengajuan ini?')) return;
+  showLoading(true);
+  try { await dbDelete('bank_administrations', 'id', id); showMessage('✅ Dihapus.'); loadAllData(); }
+  catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { showLoading(false); }
+}
+
+// =============== 9. MASTER AKUN ===============
+function renderMasterAkun() {
+  const tbody = document.getElementById('tableBodyMasterAkun');
+  if (!tbody) return;
+  const list = globalMasterAkuns;
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Belum ada Master Akun.</td></tr>`; return; }
+  tbody.innerHTML = list.map(a => `<tr>
+    <td><strong style="color:#FCD34D;">${escapeHtml(a.no_akun)}</strong></td>
+    <td>${escapeHtml(a.nama_akun)}</td>
+    <td>${escapeHtml(a.tipe_akun)}</td>
+    <td>${formatDate(a.created_at)}</td>
+    <td>
+      <button type="button" class="btn-secondary btn-sm" data-action="edit-master-akun" data-id="${escapeHtml(a.id)}"><i class="fas fa-edit"></i></button>
+      <button type="button" class="btn-danger btn-sm" data-action="delete-master-akun" data-id="${escapeHtml(a.id)}"><i class="fas fa-trash"></i></button>
+    </td>
+  </tr>`).join('');
+}
+function openMasterAkunModal(id = '') {
+  const form = document.getElementById('masterAkunForm');
+  if (form) form.reset();
+  document.getElementById('maId').value = '';
+  if (id) {
+    const acc = globalMasterAkuns.find(a => String(a.id) === String(id));
+    if (acc) {
+      document.getElementById('maId').value = acc.id;
+      document.getElementById('maNoAkun').value = acc.no_akun || '';
+      document.getElementById('maNamaAkun').value = acc.nama_akun || '';
+      document.getElementById('maTipeAkun').value = acc.tipe_akun || '';
+    }
+  }
+  document.getElementById('masterAkunModal').classList.add('show');
+}
+function closeMasterAkunModal() { document.getElementById('masterAkunModal').classList.remove('show'); }
+async function saveMasterAkun(btn) {
+  if (_busy) return;
+  const id = document.getElementById('maId').value;
+  const data = {
+    no_akun: document.getElementById('maNoAkun').value.trim(),
+    nama_akun: document.getElementById('maNamaAkun').value.trim(),
+    tipe_akun: document.getElementById('maTipeAkun').value.trim()
+  };
+  if (!data.no_akun || !data.nama_akun || !data.tipe_akun) return showMessage('Semua field wajib diisi!', true);
+  _busy = true; if (btn) btn.disabled = true;
+  showLoading(true);
+  try {
+    if (id) await dbUpdate('master_accounts', data, 'id', id);
+    else await dbInsert('master_accounts', [{ ...data, created_at: new Date().toISOString() }]);
+    showMessage('✅ Master Akun tersimpan.'); closeMasterAkunModal(); loadAllData();
+  } catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { _busy = false; if (btn) btn.disabled = false; showLoading(false); }
+}
+async function deleteMasterAkun(id) {
+  if (!confirm('Hapus akun ini? Pastikan tidak dipakai di transaksi.')) return;
+  showLoading(true);
+  try { await dbDelete('master_accounts', 'id', id); showMessage('✅ Dihapus.'); loadAllData(); }
+  catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { showLoading(false); }
+}
+
+// =============== 10. UTILITY ===============
+function renderUtility() {
+  const tbody = document.getElementById('tableBodyGaUtility');
+  if (!tbody) return;
+  const list = globalUtilities;
+  const totals = { LISTRIK:0, AIR:0, INTERNET:0, LAINNYA:0 };
+  let grand = 0;
+  list.forEach(u => {
+    const t = Number(u.total_bill) || 0;
+    const k = u.utility_type || 'LAINNYA';
+    totals[k] = (totals[k]||0) + t;
+    grand += t;
+  });
+  const set = (id,v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('gaUtilStatListrik', formatRupiah(totals.LISTRIK));
+  set('gaUtilStatAir', formatRupiah(totals.AIR));
+  set('gaUtilStatInternet', formatRupiah(totals.INTERNET));
+  set('gaUtilStatTotal', formatRupiah(grand));
+
+  if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted">Belum ada tagihan utility.</td></tr>`; return; }
+  tbody.innerHTML = list.map(u => {
+    const usage = (Number(u.meter_end)||0) - (Number(u.meter_start)||0);
+    const paid = u.status === 'PAID';
+    return `<tr>
+      <td><strong style="color:#FCD34D;">${escapeHtml(u.billing_month||'-')}</strong></td>
+      <td>${escapeHtml(u.utility_type||'-')}</td>
+      <td class="text-center">${Number(u.meter_start)||0}</td>
+      <td class="text-center">${Number(u.meter_end)||0}</td>
+      <td class="text-center">${usage}</td>
+      <td>${formatRupiah(u.rate)}</td>
+      <td style="color:#6EE7B7; font-weight:700;">${formatRupiah(u.total_bill)}</td>
+      <td><span class="status-chip status-${paid?'LUNAS':'UNPAID'}">${escapeHtml(u.status||'UNPAID')}</span></td>
+      <td>${u.paid_date ? formatDate(u.paid_date) : '-'}</td>
+      <td>${paid ? '<span class="text-muted">✓</span>' : `<button type="button" class="btn-success btn-sm" data-action="mark-paid-utility" data-id="${escapeHtml(u.id)}"><i class="fas fa-check"></i> Lunas</button>`}</td>
+    </tr>`;
+  }).join('');
+}
+function calcUtilTotal() {
+  const s = parseFloat(document.getElementById('gaUtilMeterStart').value) || 0;
+  const e = parseFloat(document.getElementById('gaUtilMeterEnd').value) || 0;
+  const rate = parseFloat(document.getElementById('gaUtilRate').value) || 0;
+  const usage = Math.max(0, e - s);
+  document.getElementById('gaUtilUsage').value = usage;
+  const total = usage * rate;
+  if (total > 0) document.getElementById('gaUtilTotal').value = total;
+}
+function openUtilityModal() {
+  ['gaUtilMeterStart','gaUtilMeterEnd','gaUtilUsage','gaUtilRate','gaUtilTotal','gaUtilPaidDate'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('gaUtilMeterStart').value = '0';
+  document.getElementById('gaUtilMeterEnd').value = '0';
+  document.getElementById('gaUtilRate').value = '0';
+  const now = new Date();
+  document.getElementById('gaUtilMonth').value = now.toISOString().slice(0,7);
+  document.getElementById('gaUtilStatus').value = 'UNPAID';
+  document.getElementById('utilityModal').classList.add('show');
+}
+function closeUtilityModal() { document.getElementById('utilityModal').classList.remove('show'); }
+async function saveUtility(btn) {
+  if (_busy) return;
+  const start = parseFloat(document.getElementById('gaUtilMeterStart').value) || 0;
+  const end = parseFloat(document.getElementById('gaUtilMeterEnd').value) || 0;
+  const total = parseFloat(document.getElementById('gaUtilTotal').value) || 0;
+  const status = document.getElementById('gaUtilStatus').value;
+  const data = {
+    billing_month: document.getElementById('gaUtilMonth').value,
+    utility_type: document.getElementById('gaUtilType').value,
+    meter_start: start,
+    meter_end: end,
+    usage: Math.max(0, end - start),
+    rate: parseFloat(document.getElementById('gaUtilRate').value) || 0,
+    total_bill: total,
+    status,
+    paid_date: status === 'PAID' ? (document.getElementById('gaUtilPaidDate').value || getTodayISO()) : null
+  };
+  if (!data.billing_month || !data.total_bill) return showMessage('Bulan dan Total Tagihan wajib diisi!', true);
+  _busy = true; if (btn) btn.disabled = true;
+  showLoading(true);
+  try {
+    await dbInsert('utility_bills', [data]);
+    showMessage('✅ Tagihan tersimpan.'); closeUtilityModal(); loadAllData();
+  } catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { _busy = false; if (btn) btn.disabled = false; showLoading(false); }
+}
+async function markUtilityPaid(id) {
+  showLoading(true);
+  try {
+    await dbUpdate('utility_bills', { status: 'PAID', paid_date: getTodayISO() }, 'id', id);
+    showMessage('✅ Tagihan ditandai lunas.'); loadAllData();
+  } catch (e) { showMessage('Gagal: ' + e.message, true); }
+  finally { showLoading(false); }
+}
+</script>
+</body>
+</html>

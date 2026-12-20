@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager QC · NAB ERP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: Inter, sans-serif; background: linear-gradient(145deg,#0B1120,#0F172A); color:#E2E8F0; }
+    .shell { max-width: 1500px; margin: 0 auto; padding: 1.5rem; }
+    .header { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1.25rem; padding-bottom:1rem; border-bottom:1px solid #1E293B; }
+    .header h1 { margin:.15rem 0 0; color:#C4B5FD; font-size:1.35rem; }
+    .header p { margin:.25rem 0 0; color:#94A3B8; font-size:.8rem; }
+    .user { display:flex; align-items:center; gap:.65rem; background:#172033; border:1px solid #334155; border-radius:30px; padding:.45rem .75rem .45rem .45rem; }
+    .avatar { width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#7C3AED;font-weight:700; }
+    .user-name { font-size:.78rem;font-weight:700; }
+    .user-role { font-size:.65rem;color:#C4B5FD; }
+    .layout { display:grid; grid-template-columns:230px 1fr; gap:1rem; align-items:start; }
+    .sidebar,.card { background:rgba(17,24,39,.92); border:1px solid #334155; border-radius:16px; }
+    .sidebar { padding:.75rem; display:flex; flex-direction:column; gap:.45rem; }
+    .manager-qc-tab { width:100%; border:0; border-radius:10px; background:transparent; color:#94A3B8; padding:.8rem .9rem; text-align:left; font-family:inherit; font-weight:700; cursor:pointer; }
+    .manager-qc-tab i { width:25px; }
+    .manager-qc-tab:hover,.manager-qc-tab.active { background:#4C1D95; color:white; }
+    .card { overflow:hidden; }
+    .card-header { padding:1rem 1.25rem; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; }
+    .card-header h2 { margin:0; font-size:1rem; color:#DDD6FE; }
+    .card-body { padding:1.25rem; }
+    .manager-qc-panel { display:none; }
+    .manager-qc-panel.active { display:block; }
+    .service-table-container { overflow:auto; }
+    .service-table { width:100%; border-collapse:collapse; font-size:.78rem; }
+    .service-table th,.service-table td { padding:.65rem; border-bottom:1px solid #1E293B; text-align:left; }
+    .service-table th { color:#CBD5E1; background:#111827; }
+    .btn-success,.btn-secondary,.btn-warning { border:0;border-radius:8px;padding:.55rem .75rem;color:white;font-weight:700;cursor:pointer;font-family:inherit; }
+    .btn-success { background:#059669; }
+    .btn-secondary { background:#475569; }
+    .btn-warning { background:#B45309; }
+    @media(max-width:800px){ .shell{padding:.75rem}.header{align-items:flex-start}.layout{grid-template-columns:1fr}.sidebar{flex-direction:row;overflow-x:auto}.manager-qc-tab{width:auto;white-space:nowrap}.card-body{padding:.75rem}.user-role{display:none} }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div>
+        <p>NAB ERP SYSTEM</p>
+        <h1><i class="fas fa-user-check"></i> Manager QC Center</h1>
+      </div>
+      <div class="user">
+        <div class="avatar" id="managerQcUserAvatar">-</div>
+        <div>
+          <div class="user-name" id="managerQcUserName">MEMUAT...</div>
+          <div class="user-role" id="managerQcUserRole">MANAGER QC</div>
+        </div>
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar">
+        <button class="manager-qc-tab active" data-manager-panel="managerQcDashboardPanel" onclick="switchManagerQcPanel('managerQcDashboardPanel')"><i class="fas fa-chart-line"></i> Dashboard</button>
+        <button class="manager-qc-tab" data-manager-panel="managerQcApprovalPanel" onclick="switchManagerQcPanel('managerQcApprovalPanel')"><i class="fas fa-file-signature"></i> Approval FIR</button>
+        <button class="manager-qc-tab" onclick="location.href='Mainmenu.html'"><i class="fas fa-arrow-left"></i> Menu Utama</button>
+      </aside>
+      <section class="card">
+        <div class="manager-qc-panel active" id="managerQcDashboardPanel">
+          <div class="card-header"><h2>Dashboard Manager QC</h2></div>
+          <div class="card-body">
+            <p style="color:#94A3B8;">Gunakan menu <strong style="color:#C4B5FD;">Approval FIR</strong> untuk meninjau dan menyetujui FIR sebelum diteruskan ke PJT.</p>
+          </div>
+        </div>
+        <div class="manager-qc-panel" id="managerQcApprovalPanel">
+          <div class="card-header">
+            <h2><i class="fas fa-file-signature"></i> FIR Menunggu Approval Manager QC</h2>
+            <button class="btn-secondary" onclick="loadManagerQcApprovalQueue()"><i class="fas fa-sync"></i> Refresh</button>
+          </div>
+          <div class="card-body">
+            <div id="qcApprovalQueue" class="service-table-container">Klik menu ini untuk memuat antrean FIR.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="manager-qc.js"></script>
+  <script src="qc-approval.js"></script>
+</body>
+</html>

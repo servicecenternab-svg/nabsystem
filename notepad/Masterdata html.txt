@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NAB · Master Data Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* ===== BASE ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(145deg, #0B1120, #0F172A);
+            color: #E9EDF2;
+            padding: 2rem 1.5rem;
+            min-height: 100vh;
+        }
+        .dashboard-container { max-width: 1400px; margin: 0 auto; }
+
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+            padding-bottom: 1rem;
+        }
+        .brand h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FFFFFF, #94A3B8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .custom-logo {
+            height: 45px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+            transition: transform .2s;
+        }
+        .custom-logo:hover { transform: scale(1.05); }
+        .tagline {
+            font-size: .75rem;
+            color: #7E8A98;
+            margin-top: 4px;
+            white-space: nowrap;
+        }
+        .title-wrapper { display: flex; flex-direction: column; }
+        .brand-main { display: flex; align-items: center; gap: 12px; }
+        .badge-status {
+            background: rgba(6, 182, 212, 0.12);
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: .8rem;
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            color: #A5F3FC;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-elegant {
+            background: rgba(17, 24, 39, 0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+        .form-header {
+            background: rgba(15, 23, 42, 0.7);
+            padding: 1.2rem 2rem;
+            border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .form-header i { font-size: 1.7rem; color: #3B82F6; }
+        .form-header h3 { font-weight: 600; font-size: 1.35rem; }
+
+        .tabs-container {
+            padding: 0 2rem;
+            background: rgba(15, 23, 42, 0.4);
+            border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: thin;
+            position: relative;
+        }
+        .tabs-container::after {
+            content: '→';
+            position: sticky;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, #0F172A);
+            padding: .85rem 10px;
+            display: inline-flex;
+            align-items: center;
+            pointer-events: none;
+            font-weight: bold;
+            color: #3B82F6;
+            opacity: .7;
+            font-size: 1.2rem;
+        }
+        .tabs {
+            display: inline-flex;
+            gap: .25rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .tab-item {
+            padding: .85rem 1.5rem;
+            font-weight: 600;
+            font-size: .9rem;
+            color: #94A3B8;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all .2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            border: none;
+            font-family: inherit;
+        }
+        .tab-item i { font-size: 1rem; color: #64748B; }
+        .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
+        .tab-item.active {
+            color: #3B82F6;
+            border-bottom-color: #3B82F6;
+            background: rgba(59,130,246,0.08);
+        }
+        .tab-item.active i { color: #3B82F6; }
+
+        .tab-panel { display: none; animation: fadeIn .25s ease; }
+        .tab-panel.active-panel { display: block; }
+        @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+
+        .form-body { padding: 2rem 2rem 1.8rem; }
+
+        .grid-pro {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem 1.5rem;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .input-group label {
+            font-size: .7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #9CA3AF;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .input-group label i { font-size: .7rem; color: #3B82F6; }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px 12px;
+            background: #020617CC;
+            border: 1px solid #1E293B;
+            color: #F1F5F9;
+            border-radius: 14px;
+            font-family: 'Inter', monospace;
+            font-size: .85rem;
+            transition: all .2s;
+            outline: none;
+        }
+        textarea { resize: vertical; min-height: 50px; }
+        input:focus, select:focus, textarea:focus {
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+            background: #0F172A;
+        }
+        .full-width { grid-column: 1 / -1; }
+
+        .btn-secondary {
+            background: rgba(37,99,235,0.2);
+            border: 1px solid #3B82F6;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: .8rem;
+            color: #93C5FD;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: .2s;
+            border: none;
+            font-family: inherit;
+        }
+        .btn-secondary:hover {
+            background: rgba(37,99,235,0.4);
+            color: white;
+        }
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: .7rem;
+        }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-success {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: .7rem;
+        }
+        .btn-success:hover { background: #15803d; }
+        .btn-warning {
+            background: #d97706;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: .7rem;
+        }
+        .btn-warning:hover { background: #b45309; }
+        .btn-info {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: .7rem;
+        }
+        .btn-info:hover { background: #0369a1; }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .service-table-container {
+            background: #0F172A;
+            border-radius: 18px;
+            padding: 0;
+            margin-top: 1rem;
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+        .service-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .7rem;
+            cursor: default;
+        }
+        .service-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #1E3A8A;
+            color: #93C5FD;
+            text-align: left;
+            padding: 8px 4px;
+            font-weight: 600;
+            border-bottom: 2px solid #1E293B;
+            white-space: nowrap;
+        }
+        .service-table td {
+            padding: 6px 4px;
+            border-bottom: 1px solid #1E293B;
+        }
+        .service-table tr:hover {
+            background: rgba(59,130,246,0.15);
+            cursor: pointer;
+        }
+        .text-center { text-align: center; }
+        .text-muted { color: #6b7280; }
+
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: rgba(15, 23, 42, 0.7);
+            border-radius: 24px;
+            padding: 1.2rem;
+            border: 1px solid rgba(59,130,246,0.3);
+            transition: transform .2s;
+        }
+        .stat-card:hover { transform: translateY(-4px); background: rgba(15,23,42,0.9); }
+        .stat-icon { font-size: 1.6rem; color: #3B82F6; margin-bottom: .4rem; }
+        .stat-value { font-size: 1.8rem; font-weight: 700; color: white; }
+        .stat-label { font-size: .65rem; text-transform: uppercase; color: #9CA3AF; letter-spacing: 1px; }
+
+        #msgContainer { margin-top: 1.5rem; }
+        .msg-success {
+            background: rgba(34,197,94,0.12);
+            border-left: 4px solid #22c55e;
+            padding: 12px 18px;
+            border-radius: 16px;
+            color: #6ee7b7;
+        }
+        .msg-error {
+            background: rgba(239,68,68,0.12);
+            border-left: 4px solid #EF4444;
+            padding: 12px 18px;
+            border-radius: 16px;
+            color: #fca5a5;
+        }
+        .msg-warning {
+            background: rgba(245,158,11,0.12);
+            border-left: 4px solid #f59e0b;
+            padding: 12px 18px;
+            border-radius: 16px;
+            color: #fcd34d;
+        }
+
+        #loadingOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+            font-size: 1.2rem;
+            backdrop-filter: blur(4px);
+        }
+        #loadingOverlay i {
+            font-size: 2.5rem;
+            color: #3B82F6;
+            margin-right: 14px;
+        }
+        .divider-light {
+            height: 1px;
+            background: radial-gradient(circle,#334155,transparent);
+            margin: 1rem 0 1.2rem;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #E9EDF2;
+            margin: 0 0 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title i { color: #3B82F6; }
+
+        /* ===== BOM LAYOUT ===== */
+        .bom-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            background: rgba(15,23,42,0.5);
+            padding: 1rem;
+            border-radius: 16px;
+            margin-bottom: 1rem;
+            gap: 1rem;
+        }
+        .bom-header-left h3 { margin: 0 0 0.5rem 0; }
+        .bom-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1.5rem;
+            font-size: 0.8rem;
+            color: #94A3B8;
+        }
+        .bom-info span { background: rgba(0,0,0,0.2); padding: 2px 8px; border-radius: 12px; }
+        .bom-info strong { color: #E9EDF2; }
+
+        .bom-header-right {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .bom-search {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.8rem;
+        }
+        .bom-search input {
+            flex: 1;
+            min-width: 120px;
+            padding: 6px 12px;
+            background: #020617CC;
+            border: 1px solid #1E293B;
+            color: #F1F5F9;
+            border-radius: 14px;
+            font-size: 0.8rem;
+        }
+
+        .bom-editor {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            background: rgba(15,23,42,0.3);
+            padding: 0.8rem 1rem;
+            border-radius: 16px;
+            margin-bottom: 1rem;
+        }
+        .bom-editor-field {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 150px;
+        }
+        .bom-editor-field label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #9CA3AF;
+            margin-bottom: 2px;
+        }
+
+        .bom-panels {
+            display: flex;
+            gap: 1rem;
+            height: 550px;
+            min-height: 450px;
+        }
+        .bom-panel {
+            background: rgba(15,23,42,0.4);
+            border-radius: 16px;
+            border: 1px solid rgba(51,65,85,0.4);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .tree-panel { flex: 2; }
+        .detail-panel { flex: 1.8; }
+        .library-panel { flex: 1.5; }
+
+        .panel-header {
+            background: rgba(0,0,0,0.2);
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(51,65,85,0.4);
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .panel-header span { font-weight: 600; font-size: 0.9rem; color: #E9EDF2; }
+        .tree-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .tree-toolbar .btn-secondary,
+        .tree-toolbar .btn-danger,
+        .tree-toolbar .btn-info {
+            padding: 2px 8px;
+            font-size: 0.7rem;
+        }
+
+        .tree-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+        .tree-root {
+            list-style: none;
+            padding-left: 0;
+        }
+        .tree-root ul {
+            list-style: none;
+            padding-left: 20px;
+        }
+        .tree-node {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 6px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+            font-size: 0.85rem;
+            position: relative;
+        }
+        .tree-node:hover { background: rgba(59,130,246,0.15); }
+        .tree-node.selected { background: rgba(59,130,246,0.25); border: 1px solid #3B82F6; }
+        .tree-node .toggle {
+            width: 16px;
+            cursor: pointer;
+            color: #94A3B8;
+            font-size: 0.7rem;
+            user-select: none;
+        }
+        .tree-node .icon { margin-right: 4px; font-size: 1.1rem; }
+        .tree-node .label { flex: 1; }
+        .tree-node .qty-badge {
+            font-size: 0.65rem;
+            background: rgba(59,130,246,0.2);
+            padding: 0 6px;
+            border-radius: 10px;
+            color: #93C5FD;
+        }
+        .tree-node.drag-over { background: rgba(59,130,246,0.3); }
+        .tree-node .node-actions {
+            display: none;
+            gap: 4px;
+        }
+        .tree-node:hover .node-actions { display: flex; }
+
+        .detail-panel .panel-tabs {
+            display: flex;
+            background: rgba(0,0,0,0.15);
+            border-bottom: 1px solid rgba(51,65,85,0.3);
+        }
+        .detail-panel .panel-tabs button {
+            background: transparent;
+            border: none;
+            color: #94A3B8;
+            padding: 6px 16px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-weight: 600;
+        }
+        .detail-panel .panel-tabs button.active {
+            color: #3B82F6;
+            border-bottom-color: #3B82F6;
+        }
+        .detail-panel .panel-tabs button:hover { color: #E9EDF2; }
+        .detail-tab-content { flex: 1; overflow-y: auto; }
+
+        .detail-form {
+            padding: 0.8rem 1rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem 1rem;
+            overflow-y: auto;
+        }
+        .detail-field { display: flex; flex-direction: column; gap: 2px; }
+        .detail-field label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            color: #9CA3AF;
+            font-weight: 600;
+        }
+        .detail-field input, .detail-field textarea, .detail-field select {
+            background: #020617CC;
+            border: 1px solid #1E293B;
+            color: #F1F5F9;
+            border-radius: 10px;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+        }
+        .detail-field input:read-only { opacity: 0.7; }
+        .full-width { grid-column: 1 / -1; }
+        .detail-actions {
+            grid-column: 1 / -1;
+            text-align: right;
+            margin-top: 0.2rem;
+        }
+
+        /* History tab */
+        .history-list {
+            padding: 0.8rem 1rem;
+            overflow-y: auto;
+            max-height: 100%;
+        }
+        .history-item {
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            padding: 0.6rem 1rem;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid #3B82F6;
+        }
+        .history-item .hdr {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #E9EDF2;
+        }
+        .history-item .hdr .rev { color: #3B82F6; }
+        .history-item .hdr .date { color: #94A3B8; font-weight: 400; }
+        .history-item .desc { font-size: 0.75rem; color: #94A3B8; margin-top: 4px; }
+        .history-item .changes {
+            font-size: 0.7rem;
+            color: #94A3B8;
+            margin-top: 4px;
+            padding-left: 12px;
+            list-style: disc;
+        }
+        .history-item .changes li { margin-bottom: 2px; }
+
+        /* Library Panel */
+        .library-search {
+            padding: 0.5rem 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            background: rgba(0,0,0,0.15);
+            border-bottom: 1px solid rgba(51,65,85,0.4);
+        }
+        .library-search input, .library-search select {
+            background: #020617CC;
+            border: 1px solid #1E293B;
+            color: #F1F5F9;
+            border-radius: 10px;
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            flex: 1;
+            min-width: 80px;
+        }
+        .library-table-wrap {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+        .library-table-wrap table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.7rem;
+        }
+        .library-table-wrap th {
+            text-align: left;
+            color: #93C5FD;
+            font-weight: 600;
+            border-bottom: 1px solid #1E293B;
+            padding: 4px 6px;
+            position: sticky;
+            top: 0;
+            background: #0F172A;
+        }
+        .library-table-wrap td {
+            padding: 4px 6px;
+            border-bottom: 1px solid rgba(51,65,85,0.2);
+        }
+        .library-table-wrap tr:hover { background: rgba(59,130,246,0.1); cursor: pointer; }
+        .library-table-wrap .add-btn {
+            background: rgba(37,99,235,0.2);
+            border: none;
+            color: #93C5FD;
+            border-radius: 12px;
+            padding: 2px 8px;
+            cursor: pointer;
+            font-size: 0.65rem;
+        }
+        .library-table-wrap .add-btn:hover { background: rgba(37,99,235,0.4); color: white; }
+
+        /* Cost Summary */
+        .bom-cost-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem 2rem;
+            background: rgba(15,23,42,0.3);
+            padding: 0.6rem 1.2rem;
+            border-radius: 16px;
+            margin-top: 0.8rem;
+            font-size: 0.8rem;
+            color: #94A3B8;
+            align-items: center;
+        }
+        .bom-cost-summary strong { color: #E9EDF2; }
+        .bom-cost-summary .cost-value { color: #34d399; font-weight: 700; }
+
+        /* Validation Result */
+        .validation-result {
+            background: rgba(15,23,42,0.3);
+            border-radius: 12px;
+            padding: 0.6rem 1rem;
+            margin-top: 0.8rem;
+            font-size: 0.75rem;
+        }
+        .validation-result .ok { color: #34d399; }
+        .validation-result .warn { color: #fbbf24; }
+        .validation-result .err { color: #f87171; }
+
+        .bom-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem 2rem;
+            background: rgba(15,23,42,0.3);
+            padding: 0.6rem 1.2rem;
+            border-radius: 16px;
+            margin-top: 0.8rem;
+            font-size: 0.8rem;
+            color: #94A3B8;
+        }
+        .bom-stats strong { color: #E9EDF2; }
+
+        .tree-context-menu {
+            position: fixed;
+            background: #1E293B;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 4px 0;
+            min-width: 180px;
+            z-index: 1000;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .tree-context-menu ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .tree-context-menu ul li {
+            padding: 6px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #E9EDF2;
+            font-size: 0.8rem;
+        }
+        .tree-context-menu ul li:hover { background: rgba(59,130,246,0.2); }
+        .tree-context-menu ul li.danger { color: #f87171; }
+        .tree-context-menu .sep {
+            height: 1px;
+            background: #334155;
+            margin: 4px 8px;
+        }
+
+        @media (max-width: 992px) {
+            .bom-panels { flex-direction: column; height: auto; }
+            .bom-panel { min-height: 300px; }
+        }
+        @media (max-width: 768px) {
+            .bom-header { flex-direction: column; }
+            .bom-editor { flex-direction: column; }
+            .bom-search input { flex: 1 1 100%; }
+            .tree-toolbar { flex-wrap: wrap; }
+            .detail-form { grid-template-columns: 1fr; }
+            .bom-info { font-size: 0.7rem; gap: 0.3rem 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+
+    <!-- ===== HEADER ===== -->
+    <header class="header-section">
+        <div class="brand">
+            <div class="brand-main">
+                <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" />
+                <div class="title-wrapper">
+                    <h1>Master Data Center</h1>
+                    <div class="tagline">Kelola Manufacturer · Product · Item · Customer · BOM</div>
+                </div>
+            </div>
+        </div>
+        <div style="display:flex;gap:15px;align-items:center;flex-wrap:wrap;">
+            <div class="badge-status"><i class="fas fa-user"></i> Admin</div>
+            <div class="badge-status"><i class="fas fa-database"></i> Google Sheet</div>
+        </div>
+    </header>
+
+    <!-- ===== CARD UTAMA ===== -->
+    <div class="card-elegant">
+        <div class="form-header">
+            <i class="fas fa-th-list"></i>
+            <h3>Master Data Management</h3>
+        </div>
+
+        <!-- TABS -->
+        <div class="tabs-container">
+            <ul class="tabs" id="tabHeaders">
+                <li class="tab-item active" data-tab="tabDashboard"><i class="fas fa-chart-pie"></i> Dashboard</li>
+                <li class="tab-item" data-tab="tabManufacturer"><i class="fas fa-building"></i> Manufacturer</li>
+                <li class="tab-item" data-tab="tabProduct"><i class="fas fa-box"></i> Product</li>
+                <li class="tab-item" data-tab="tabItem"><i class="fas fa-tools"></i> Item</li>
+                <li class="tab-item" data-tab="tabCustomer"><i class="fas fa-users"></i> Customer</li>
+                <li class="tab-item" data-tab="tabBOM"><i class="fas fa-sitemap"></i> BOM</li>
+            </ul>
+        </div>
+
+        <div class="form-body">
+
+            <!-- ===== DASHBOARD ===== -->
+            <div id="tabDashboard" class="tab-panel active-panel">
+                <div class="dashboard-cards">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-building"></i></div>
+                        <div class="stat-value" id="totalManufacturer">0</div>
+                        <div class="stat-label">Manufacturer</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-box"></i></div>
+                        <div class="stat-value" id="totalProduct">0</div>
+                        <div class="stat-label">Product</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-tools"></i></div>
+                        <div class="stat-value" id="totalItem">0</div>
+                        <div class="stat-label">Item</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-users"></i></div>
+                        <div class="stat-value" id="totalCustomer">0</div>
+                        <div class="stat-label">Customer</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-sitemap"></i></div>
+                        <div class="stat-value" id="totalBOM">0</div>
+                        <div class="stat-label">BOM</div>
+                    </div>
+                </div>
+                <p style="color:#94A3B8; font-size:0.9rem;"><i class="fas fa-info-circle"></i> Dashboard menampilkan jumlah data dari masing-masing tabel.</p>
+                <div class="divider-light"></div>
+                <button class="btn-secondary" onclick="refreshDashboard()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+
+            <!-- ===== MANUFACTURER ===== -->
+            <div id="tabManufacturer" class="tab-panel">
+                <h3 class="section-title"><i class="fas fa-building" style="color:#3B82F6;"></i> Manufacturer</h3>
+                <div class="grid-pro" style="grid-template-columns:1fr 1fr; gap:1.5rem;">
+                    <div class="input-group">
+                        <label><i class="fas fa-id-card"></i> ID</label>
+                        <input type="text" id="manufId" placeholder="Auto Generate" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-globe"></i> Country Type</label>
+                        <select id="manufCountryType">
+                            <option value="Lokal">Lokal</option>
+                            <option value="Luar Negeri">Luar Negeri</option>
+                        </select>
+                    </div>
+                    <div class="input-group full-width">
+                        <label><i class="fas fa-building"></i> Nama</label>
+                        <input type="text" id="manufName" oninput="this.value=this.value.toUpperCase()" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-flag"></i> Country</label>
+                        <select id="manufCountry"><option value="">Pilih Negara</option></select>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-toggle-on"></i> STATUS</label>
+                        <select id="manufStatus">
+                            <option value="Aktif">Aktif</option>
+                            <option value="Tidak Aktif">Tidak Aktif</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-user"></i> Created By</label>
+                        <input type="text" id="manufCreatedBy" placeholder="Auto" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-calendar-plus"></i> CREATED_DATE</label>
+                        <input type="text" id="manufCreatedDate" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-calendar-edit"></i> UPDATED_DATE</label>
+                        <input type="text" id="manufUpdatedDate" readonly />
+                    </div>
+                    <div class="input-group full-width" style="margin-top:0.5rem;">
+                        <div class="action-buttons">
+                            <button class="btn-secondary" onclick="saveManufacturer()"><i class="fas fa-save"></i> Simpan</button>
+                            <button class="btn-secondary" onclick="resetManufacturerForm()"><i class="fas fa-undo"></i> Reset</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="divider-light"></div>
+                <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:12px;"><i class="fas fa-list" style="color:#3B82F6;margin-right:8px;"></i> Daftar Manufacturer</h4>
+                <div class="service-table-container">
+                    <table class="service-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th><th>Nama</th><th>Country Type</th><th>Country</th>
+                                <th>Status</th>
+                                <th>Created By</th><th>Created Date</th><th>Updated Date</th><th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="manufTableBody"><tr><td colspan="9" class="text-center text-muted">Belum ada data</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== PRODUCT ===== -->
+            <div id="tabProduct" class="tab-panel">
+                <h3 class="section-title"><i class="fas fa-box" style="color:#3B82F6;"></i> Product</h3>
+                <div class="grid-pro" style="grid-template-columns:1fr 1fr; gap:1.5rem;">
+                    <div class="input-group">
+                        <label><i class="fas fa-id-card"></i> PRODUCT ID</label>
+                        <input type="text" id="prodId" placeholder="Auto Generate" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-building"></i> MANUFACTURER ID</label>
+                        <select id="prodManufacturer"><option value="">Pilih Manufacturer</option></select>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-tag"></i> PRODUCT NAME</label>
+                        <input type="text" id="prodName" oninput="this.value=this.value.toUpperCase()" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-code-branch"></i> MODEL</label>
+                        <input type="text" id="prodModel" oninput="this.value=this.value.toUpperCase()" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-toggle-on"></i> STATUS</label>
+                        <select id="prodStatus">
+                            <option value="Aktif">Aktif</option>
+                            <option value="Tidak Aktif">Tidak Aktif</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-user-check"></i> CREATED_BY</label>
+                        <input type="text" id="prodCreatedBy" placeholder="Nama Pembuat" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-calendar-plus"></i> CREATED_DATE</label>
+                        <input type="date" id="prodCreatedDate" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-calendar-edit"></i> UPDATED_DATE</label>
+                        <input type="date" id="prodUpdatedDate" readonly />
+                    </div>
+                    <div class="input-group full-width" style="margin-top:0.5rem;">
+                        <div class="action-buttons">
+                            <button class="btn-secondary" onclick="saveProduct()"><i class="fas fa-save"></i> Simpan</button>
+                            <button class="btn-secondary" onclick="resetProductForm()"><i class="fas fa-undo"></i> Reset</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="divider-light"></div>
+                <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:12px;"><i class="fas fa-list" style="color:#3B82F6;margin-right:8px;"></i> Daftar Product</h4>
+                <div class="service-table-container">
+                    <table class="service-table">
+                        <thead>
+                            <tr>
+                                <th>PRODUCT ID</th><th>MANUFACTURER ID</th>
+                                <th>PRODUCT NAME</th><th>MODEL</th><th>STATUS</th>
+                                <th>Created By</th><th>Created</th><th>Updated</th><th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="prodTableBody"><tr><td colspan="9" class="text-center text-muted">Belum ada data</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== ITEM ===== -->
+            <div id="tabItem" class="tab-panel">
+                <h3 class="section-title"><i class="fas fa-tools" style="color:#3B82F6;"></i> Item</h3>
+                <div class="grid-pro" style="grid-template-columns:1fr 1fr; gap:1.5rem;">
+                    <div class="input-group">
+                        <label><i class="fas fa-id-card"></i> ITEM_ID</label>
+                        <input type="text" id="ItemId" placeholder="Otomatis" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-building"></i> MANUFACTURER ID</label>
+                        <select id="ItemManufacturer"><option value="">Pilih Manufacturer</option></select>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-box"></i> PRODUCT ID</label>
+                        <select id="ItemProduct"><option value="">Pilih Product</option></select>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-layer-group"></i> ITEM CATEGORY</label>
+                        <select id="ItemCategory">
+                            <option value="SPAREPART">SPAREPART</option>
+                            <option value="RAW MATERIAL">RAW MATERIAL</option>
+                            <option value="PACKAGING">PACKAGING</option>
+                            <option value="CONSUMABLE">CONSUMABLE</option>
+                            <option value="ACCESSORY">ACCESSORY</option>
+                            <option value="OTHERS">OTHERS</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-hashtag"></i> ITEM CODE</label>
+                        <input type="text" id="ItemCode" oninput="upperCaseInput(this)" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-tag"></i> PART NAME</label>
+                        <input type="text" id="ItemName" oninput="upperCaseInput(this)" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-align-left"></i> DESCRIPTION</label>
+                        <textarea id="ItemDescription" placeholder="Deskripsi" rows="2"></textarea>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-weight-hanging"></i> UNIT</label>
+                        <input type="text" id="ItemUnit" placeholder="Unit (pcs, box, etc.)" oninput="upperCaseInput(this)" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-arrow-down"></i> MIN_STOCK</label>
+                        <input type="number" id="ItemMinStock" placeholder="0" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-arrow-up"></i> MAX_STOCK</label>
+                        <input type="number" id="ItemMaxStock" placeholder="0" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-toggle-on"></i> STATUS</label>
+                        <select id="ItemStatus">
+                            <option value="Aktif">Aktif</option>
+                            <option value="Tidak Aktif">Tidak Aktif</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-user-check"></i> CREATED_BY</label>
+                        <input type="text" id="ItemCreatedBy" value="SYSTEM" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-calendar-plus"></i> CREATED_DATE</label>
+                        <input type="text" id="ItemCreatedDate" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-calendar-edit"></i> UPDATED_DATE</label>
+                        <input type="text" id="ItemUpdatedDate" readonly />
+                    </div>
+                    <div class="input-group full-width" style="margin-top:0.5rem;">
+                        <div class="action-buttons">
+                            <button class="btn-secondary" onclick="saveItem()"><i class="fas fa-save"></i> Simpan</button>
+                            <button class="btn-secondary" onclick="resetItemForm()"><i class="fas fa-undo"></i> Reset</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="divider-light"></div>
+                <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:12px;"><i class="fas fa-list" style="color:#3B82F6;margin-right:8px;"></i> Daftar Item</h4>
+                <div class="service-table-container">
+                    <table class="service-table">
+                        <thead>
+                            <tr>
+                                <th>ITEM_ID</th><th>MANUFACTURER</th><th>PRODUCT</th><th>CATEGORY</th>
+                                <th>ITEM CODE</th><th>ITEM_NAME</th>
+                                <th>UNIT</th><th>MIN</th><th>MAX</th>
+                                <th>STATUS</th><th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemTableBody"><tr><td colspan="11" class="text-center text-muted">Belum ada data</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== CUSTOMER ===== -->
+            <div id="tabCustomer" class="tab-panel">
+                <h3 class="section-title"><i class="fas fa-users" style="color:#3B82F6;"></i> Customer</h3>
+                <div class="grid-pro" style="grid-template-columns:1fr 1fr; gap:1.5rem;">
+                    <div class="input-group">
+                        <label><i class="fas fa-id-card"></i> CUSTOMER_ID</label>
+                        <input type="text" id="custId" placeholder="Auto Generate" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-user"></i> CUSTOMER_NAME</label>
+                        <input type="text" id="custName" placeholder="Nama Customer" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-map-pin"></i> ADDRESS</label>
+                        <input type="text" id="custAddress" placeholder="Alamat" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-phone"></i> PHONE</label>
+                        <input type="text" id="custPhone" placeholder="No. Telp" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-envelope"></i> EMAIL</label>
+                        <input type="email" id="custEmail" placeholder="email@contoh.com" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-user-tie"></i> PIC</label>
+                        <input type="text" id="custPIC" placeholder="Nama PIC" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-city"></i> CITY</label>
+                        <input type="text" id="custCity" placeholder="Kota" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-map-marked-alt"></i> PROVINCE</label>
+                        <input type="text" id="custProvince" placeholder="Provinsi" />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-toggle-on"></i> STATUS</label>
+                        <select id="custStatus">
+                            <option value="Aktif">Aktif</option>
+                            <option value="Tidak Aktif">Tidak Aktif</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-user-check"></i> CREATED_BY</label>
+                        <input type="text" id="custCreatedBy" value="SYSTEM" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-calendar-plus"></i> CREATED_DATE</label>
+                        <input type="date" id="custCreatedDate" readonly />
+                    </div>
+                    <div class="input-group">
+                        <label><i class="fas fa-calendar-edit"></i> UPDATED_DATE</label>
+                        <input type="date" id="custUpdatedDate" readonly />
+                    </div>
+                    <div class="input-group full-width" style="margin-top:0.5rem;">
+                        <div class="action-buttons">
+                            <button class="btn-secondary" onclick="saveCustomer()"><i class="fas fa-save"></i> Simpan</button>
+                            <button class="btn-secondary" onclick="resetCustomerForm()"><i class="fas fa-undo"></i> Reset</button>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin: 1rem 0;">
+                    <input type="text" id="custSearch" placeholder="Cari Customer..." onkeyup="filterCustomer()" style="width:100%;" />
+                </div>
+                <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:12px;"><i class="fas fa-list" style="color:#3B82F6;margin-right:8px;"></i> Daftar Customer</h4>
+                <div class="service-table-container">
+                    <table class="service-table">
+                        <thead>
+                            <tr>
+                                <th>CUSTOMER_ID</th><th>CUSTOMER_NAME</th><th>ADDRESS</th><th>PHONE</th>
+                                <th>EMAIL</th><th>PIC</th><th>CITY</th><th>PROVINCE</th>
+                                <th>STATUS</th><th>Created</th><th>CREATED_DATE</th><th>Updated</th><th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="custTableBody"><tr><td colspan="13" class="text-center text-muted">Belum ada data</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== BOM ===== -->
+            <div id="tabBOM" class="tab-panel">
+                <!-- HEADER BOM -->
+                <div class="bom-header">
+                    <div class="bom-header-left">
+                        <h3><i class="fas fa-sitemap" style="color:#3B82F6;"></i> MASTER BOM</h3>
+                        <div class="bom-info">
+                            <span><strong>BOM ID:</strong> <span id="bomIdDisplay">-</span></span>
+                            <span><strong>Product:</strong> <span id="bomProductDisplay">-</span></span>
+                            <span><strong>Model:</strong> <span id="bomModelDisplay">-</span></span>
+                            <span><strong>Revision:</strong> <span id="bomRevisionDisplay">-</span></span>
+                            <span><strong>BOM Type:</strong> <span id="bomTypeDisplay">-</span></span>
+                            <span><strong>Lifecycle:</strong> <span id="bomLifecycleDisplay">-</span></span>
+                            <span><strong>Effective From:</strong> <span id="bomEffectiveFromDisplay">-</span></span>
+                            <span><strong>Effective Until:</strong> <span id="bomEffectiveUntilDisplay">-</span></span>
+                            <span><strong>Status:</strong> <span id="bomStatusDisplay">-</span></span>
+                            <span><strong>Created By:</strong> <span id="bomCreatedByDisplay">-</span></span>
+                            <span><strong>Created Date:</strong> <span id="bomCreatedDateDisplay">-</span></span>
+                            <span><strong>Updated Date:</strong> <span id="bomUpdatedDateDisplay">-</span></span>
+                        </div>
+                    </div>
+                    <div class="bom-header-right">
+                        <button class="btn-secondary" onclick="bomNew()"><i class="fas fa-file"></i> New</button>
+                        <button class="btn-secondary" onclick="bomOpen()"><i class="fas fa-folder-open"></i> Open</button>
+                        <button class="btn-secondary" onclick="bomSave()"><i class="fas fa-save"></i> Save</button>
+                        <button class="btn-secondary" onclick="bomSaveAs()"><i class="fas fa-save"></i> Save As</button>
+                        <button class="btn-secondary" onclick="bomNewRevision()"><i class="fas fa-code-branch"></i> Revision</button>
+                        <button class="btn-secondary" onclick="bomRelease()"><i class="fas fa-check-circle"></i> Release</button>
+                        <button class="btn-secondary" onclick="bomApprove()"><i class="fas fa-check-double"></i> Approve</button>
+                        <button class="btn-secondary" onclick="bomCopy()"><i class="fas fa-copy"></i> Copy</button>
+                        <button class="btn-secondary" onclick="bomImportExcel()"><i class="fas fa-file-import"></i> Import</button>
+                        <button class="btn-secondary" onclick="bomExportExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+                        <button class="btn-secondary" onclick="bomExportPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+                        <button class="btn-secondary" onclick="bomPrint()"><i class="fas fa-print"></i> Print</button>
+                        <button class="btn-danger" onclick="bomDelete()"><i class="fas fa-trash"></i> Delete</button>
+                    </div>
+                </div>
+
+                <!-- SEARCH -->
+                <div class="bom-search">
+                    <input type="text" id="bomSearchProduct" placeholder="Search Product..." />
+                    <input type="text" id="bomSearchBOM" placeholder="Search BOM..." />
+                    <input type="text" id="bomSearchRevision" placeholder="Search Revision..." />
+                    <button class="btn-secondary" onclick="bomSearch()"><i class="fas fa-search"></i> Search</button>
+                    <button class="btn-secondary" onclick="bomValidate()"><i class="fas fa-check-double"></i> Validate</button>
+                </div>
+
+                <!-- EDITOR -->
+                <div class="bom-editor">
+                    <div class="bom-editor-field">
+                        <label>Product</label>
+                        <select id="bomProductSelect"><option value="">-- Pilih Product --</option></select>
+                    </div>
+                    <div class="bom-editor-field">
+                        <label>Revision</label>
+                        <select id="bomRevisionSelect"><option value="">-- Pilih Revision --</option></select>
+                    </div>
+                    <div class="bom-editor-field">
+                        <label>BOM Type</label>
+                        <select id="bomTypeSelect">
+                            <option value="EBOM">Engineering BOM (EBOM)</option>
+                            <option value="MBOM" selected>Manufacturing BOM (MBOM)</option>
+                            <option value="SBOM">Service BOM (SBOM)</option>
+                            <option value="SPAREPART">Sparepart BOM</option>
+                            <option value="PACKAGING">Packaging BOM</option>
+                        </select>
+                    </div>
+                    <div class="bom-editor-field">
+                        <label>Lifecycle</label>
+                        <select id="bomLifecycleSelect">
+                            <option value="Draft" selected>Draft</option>
+                            <option value="Review">Review</option>
+                            <option value="Released">Released</option>
+                            <option value="Obsolete">Obsolete</option>
+                        </select>
+                    </div>
+                    <div class="bom-editor-field">
+                        <label>Effective From</label>
+                        <input type="date" id="bomEffectiveFrom" />
+                    </div>
+                    <div class="bom-editor-field">
+                        <label>Effective Until</label>
+                        <input type="date" id="bomEffectiveUntil" />
+                    </div>
+                    <div class="bom-editor-field" style="flex:2;">
+                        <label>Description</label>
+                        <input type="text" id="bomDescription" placeholder="Deskripsi BOM" />
+                    </div>
+                </div>
+
+                <!-- Validation Result -->
+                <div id="validationResult" class="validation-result" style="display:none;"></div>
+
+                <!-- THREE PANELS -->
+                <div class="bom-panels">
+                    <!-- Panel 1: Tree -->
+                    <div class="bom-panel tree-panel">
+                        <div class="panel-header">
+                            <span><i class="fas fa-sitemap"></i> Assembly Tree</span>
+                            <div class="tree-toolbar">
+                                <button class="btn-secondary" onclick="treeAddAssembly()"><i class="fas fa-plus"></i> Assembly</button>
+                                <button class="btn-secondary" onclick="treeAddSubAssembly()"><i class="fas fa-plus"></i> Sub</button>
+                                <button class="btn-secondary" onclick="treeAddComponent()"><i class="fas fa-plus"></i> Comp</button>
+                                <button class="btn-secondary" onclick="treeDuplicate()"><i class="fas fa-copy"></i></button>
+                                <button class="btn-secondary" onclick="treeCopyBranch()"><i class="fas fa-copy"></i> CP</button>
+                                <button class="btn-secondary" onclick="treePasteBranch()"><i class="fas fa-paste"></i></button>
+                                <button class="btn-secondary" onclick="treeMoveUp()"><i class="fas fa-arrow-up"></i></button>
+                                <button class="btn-secondary" onclick="treeMoveDown()"><i class="fas fa-arrow-down"></i></button>
+                                <button class="btn-secondary" onclick="treeExpandAll()"><i class="fas fa-expand"></i></button>
+                                <button class="btn-secondary" onclick="treeCollapseAll()"><i class="fas fa-compress"></i></button>
+                                <button class="btn-secondary" onclick="treeAutoNumber()"><i class="fas fa-sort-numeric-down"></i></button>
+                                <button class="btn-secondary" onclick="treeAutoSort()"><i class="fas fa-sort"></i></button>
+                                <button class="btn-danger" onclick="treeDelete()"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="tree-container" id="treeContainer">
+                            <ul id="treeRoot" class="tree-root">
+                                <!-- Tree akan di-render oleh JavaScript -->
+                            </ul>
+                        </div>
+                        <div class="tree-context-menu" id="treeContextMenu" style="display:none;">
+                            <ul>
+                                <li onclick="treeAddAssembly()"><i class="fas fa-plus"></i> Add Assembly</li>
+                                <li onclick="treeAddSubAssembly()"><i class="fas fa-plus"></i> Add Sub Assembly</li>
+                                <li onclick="treeAddComponent()"><i class="fas fa-plus"></i> Add Component</li>
+                                <li class="sep"></li>
+                                <li onclick="treeDuplicate()"><i class="fas fa-copy"></i> Duplicate</li>
+                                <li onclick="treeCopyBranch()"><i class="fas fa-copy"></i> Copy Branch</li>
+                                <li onclick="treePasteBranch()"><i class="fas fa-paste"></i> Paste Branch</li>
+                                <li class="sep"></li>
+                                <li onclick="treeRename()"><i class="fas fa-edit"></i> Rename</li>
+                                <li onclick="treeDelete()" class="danger"><i class="fas fa-trash"></i> Delete</li>
+                                <li class="sep"></li>
+                                <li onclick="treeMoveUp()"><i class="fas fa-arrow-up"></i> Move Up</li>
+                                <li onclick="treeMoveDown()"><i class="fas fa-arrow-down"></i> Move Down</li>
+                                <li class="sep"></li>
+                                <li onclick="treeExpandAll()"><i class="fas fa-expand"></i> Expand All</li>
+                                <li onclick="treeCollapseAll()"><i class="fas fa-compress"></i> Collapse All</li>
+                                <li onclick="treeAutoNumber()"><i class="fas fa-sort-numeric-down"></i> Auto Number</li>
+                                <li onclick="treeAutoSort()"><i class="fas fa-sort"></i> Auto Sort</li>
+                                <li onclick="treeProperties()"><i class="fas fa-info-circle"></i> Properties</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Panel 2: Detail -->
+                    <div class="bom-panel detail-panel">
+                        <div class="panel-header">
+                            <span><i class="fas fa-info-circle"></i> Item Detail</span>
+                            <div style="display:flex;gap:6px;">
+                                <button class="btn-secondary" onclick="detailSave()"><i class="fas fa-save"></i> Update</button>
+                            </div>
+                        </div>
+                        <div class="panel-tabs">
+                            <button class="active" data-tab="detailTab" onclick="switchDetailTab('detailTab')">Detail</button>
+                            <button data-tab="historyTab" onclick="switchDetailTab('historyTab')">History</button>
+                        </div>
+                        <div class="detail-tab-content">
+                            <!-- Detail Tab -->
+                            <div id="detailTab" class="detail-form">
+                                <div class="detail-field">
+                                    <label>Find Number</label>
+                                    <input type="text" id="detailFindNo" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Level</label>
+                                    <input type="text" id="detailLevel" readonly />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Item Code</label>
+                                    <input type="text" id="detailItemCode" readonly />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Item Name</label>
+                                    <input type="text" id="detailItemName" readonly />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Qty</label>
+                                    <input type="number" id="detailQty" min="1" step="1" value="1" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Unit</label>
+                                    <input type="text" id="detailUnit" readonly />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Reference Designator</label>
+                                    <input type="text" id="detailRefDes" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Position</label>
+                                    <input type="text" id="detailPosition" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Drawing Number</label>
+                                    <input type="text" id="detailDrawingNo" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Drawing Revision</label>
+                                    <input type="text" id="detailDrawingRev" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Manufacturer</label>
+                                    <input type="text" id="detailManufacturer" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Manufacturer Part No</label>
+                                    <input type="text" id="detailMfrPartNo" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Supplier</label>
+                                    <input type="text" id="detailSupplier" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Supplier Part No</label>
+                                    <input type="text" id="detailSupplierPartNo" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Item Category</label>
+                                    <input type="text" id="detailItemCategory" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Item Type</label>
+                                    <input type="text" id="detailItemType" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Stock Type</label>
+                                    <input type="text" id="detailStockType" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Lead Time (days)</label>
+                                    <input type="number" id="detailLeadTime" min="0" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Unit Cost</label>
+                                    <input type="number" step="0.01" id="detailUnitCost" min="0" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Total Cost</label>
+                                    <input type="text" id="detailTotalCost" readonly />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Weight (kg)</label>
+                                    <input type="number" step="0.001" id="detailWeight" min="0" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Color</label>
+                                    <input type="text" id="detailColor" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Material</label>
+                                    <input type="text" id="detailMaterial" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Dimension</label>
+                                    <input type="text" id="detailDimension" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Revision</label>
+                                    <input type="text" id="detailRevision" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Alternative Part</label>
+                                    <input type="text" id="detailAltPart" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Replace Part</label>
+                                    <input type="text" id="detailReplacePart" />
+                                </div>
+                                <div class="detail-field">
+                                    <label>Critical</label>
+                                    <select id="detailCritical">
+                                        <option value="No">No</option>
+                                        <option value="Yes">Yes</option>
+                                    </select>
+                                </div>
+                                <div class="detail-field">
+                                    <label>RoHS</label>
+                                    <select id="detailRoHS">
+                                        <option value="Yes">Yes</option>
+                                        <option value="No">No</option>
+                                    </select>
+                                </div>
+                                <div class="detail-field">
+                                    <label>CE</label>
+                                    <select id="detailCE">
+                                        <option value="Yes">Yes</option>
+                                        <option value="No">No</option>
+                                    </select>
+                                </div>
+                                <div class="detail-field">
+                                    <label>ISO</label>
+                                    <select id="detailISO">
+                                        <option value="Yes">Yes</option>
+                                        <option value="No">No</option>
+                                    </select>
+                                </div>
+                                <div class="detail-field full-width">
+                                    <label>Remark</label>
+                                    <textarea id="detailRemark" rows="2"></textarea>
+                                </div>
+                            </div>
+                            <!-- History Tab -->
+                            <div id="historyTab" style="display:none;" class="history-list">
+                                <!-- akan diisi oleh JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 3: Library -->
+                    <div class="bom-panel library-panel">
+                        <div class="panel-header">
+                            <span><i class="fas fa-book"></i> Item Library</span>
+                        </div>
+                        <div class="library-search">
+                            <input type="text" id="librarySearch" placeholder="Search..." oninput="libraryFilter()" />
+                            <select id="libraryCategoryFilter" onchange="libraryFilter()">
+                                <option value="">All Categories</option>
+                                <option value="RAW MATERIAL">RAW MATERIAL</option>
+                                <option value="FINISHED GOOD">FINISHED GOOD</option>
+                                <option value="PACKAGING">PACKAGING</option>
+                                <option value="CONSUMABLE">CONSUMABLE</option>
+                                <option value="SPAREPART">SPAREPART</option>
+                                <option value="ACCESSORY">ACCESSORY</option>
+                                <option value="OTHERS">OTHERS</option>
+                            </select>
+                            <select id="libraryManufacturerFilter" onchange="libraryFilter()">
+                                <option value="">All Manufacturers</option>
+                            </select>
+                            <select id="libraryProductFilter" onchange="libraryFilter()">
+                                <option value="">All Products</option>
+                            </select>
+                            <select id="libraryStockFilter" onchange="libraryFilter()">
+                                <option value="">All Stock</option>
+                                <option value="In Stock">In Stock</option>
+                                <option value="Out of Stock">Out of Stock</option>
+                            </select>
+                            <div style="display:flex;gap:6px;">
+                                <label style="color:#94A3B8;font-size:0.7rem;"><input type="checkbox" id="libraryOnlyAssembly" onchange="libraryFilter()" /> Assembly</label>
+                                <label style="color:#94A3B8;font-size:0.7rem;"><input type="checkbox" id="libraryOnlySparepart" onchange="libraryFilter()" /> Sparepart</label>
+                            </div>
+                        </div>
+                        <div class="library-table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Code</th><th>Name</th><th>Category</th><th>Manufacturer</th><th>Stock</th><th>Unit</th><th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="libraryTableBody">
+                                    <tr><td colspan="7" class="text-muted text-center">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COST SUMMARY -->
+                <div class="bom-cost-summary" id="costSummary">
+                    <span>Estimated Cost: <strong class="cost-value" id="costEstimate">0.00</strong></span>
+                    <span>Material Cost: <strong class="cost-value" id="costMaterial">0.00</strong></span>
+                    <span>Assembly Cost: <strong class="cost-value" id="costAssembly">0.00</strong></span>
+                    <span>Total Weight: <strong id="costWeight">0.000 kg</strong></span>
+                    <span>Total Qty: <strong id="costTotalQty">0</strong></span>
+                    <span>Total Lead Time: <strong id="costLeadTime">0 days</strong></span>
+                    <span>Total Raw Material: <strong id="costRawMat">0</strong></span>
+                    <span>Total Purchased: <strong id="costPurchased">0</strong></span>
+                    <span>Total Manufactured: <strong id="costManufactured">0</strong></span>
+                </div>
+
+                <!-- STATISTICS -->
+                <div class="bom-stats">
+                    <span>Total Assembly: <strong id="statAssembly">0</strong></span>
+                    <span>Total Component: <strong id="statComponent">0</strong></span>
+                    <span>Total Level: <strong id="statLevel">0</strong></span>
+                    <span>Last Revision: <strong id="statLastRevision">-</strong></span>
+                    <span>Status: <strong id="statStatus">-</strong></span>
+                </div>
+            </div>
+
+            <!-- MESSAGE -->
+            <div id="msgContainer"></div>
+
+        </div><!-- /form-body -->
+    </div><!-- /card-elegant -->
+</div><!-- /dashboard-container -->
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Memuat Data...</div>
+
+<!-- ============================================================= -->
+<!-- JAVASCRIPT EKSTERNAL                                          -->
+<!-- ============================================================= -->
+<script src="MASTERDATA.js"></script>
+
+</body>
+</html>

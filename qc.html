@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1120">
+  <title>NAB QC Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family:'Inter',sans-serif;
+      background:linear-gradient(145deg,#0B1120,#0F172A);
+      color:#E9EDF2;
+      padding:1.5rem;
+      min-height:100vh;
+      min-height:100dvh;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .dashboard-container { max-width:1400px; margin:0 auto; }
+
+    /* ================= HEADER ================= */
+    .header-section {
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-end;
+      flex-wrap:wrap;
+      margin-bottom:1.5rem;
+      border-bottom:1px solid rgba(59,130,246,0.25);
+      padding-bottom:1rem;
+      gap:1rem;
+    }
+    .brand { min-width:0; }
+    .brand-main { display:flex; align-items:center; gap:12px; min-width:0; }
+    .custom-logo {
+      height:45px; width:auto; object-fit:contain;
+      filter:drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+      transition:transform .2s;
+      flex-shrink:0;
+    }
+    .custom-logo:hover { transform:scale(1.05); }
+    .title-wrapper { display:flex; flex-direction:column; min-width:0; }
+    .brand h1 {
+      font-size:1.9rem; font-weight:700;
+      background:linear-gradient(135deg,#FFFFFF,#94A3B8);
+      -webkit-background-clip:text; background-clip:text;
+      color:transparent;
+      line-height:1.15;
+    }
+    .sub-tagline {
+      font-size:1rem; font-weight:600; color:#3B82F6;
+      margin-top:2px; line-height:1.3;
+    }
+    .header-actions {
+      display:flex; gap:15px; align-items:center; flex-wrap:wrap;
+    }
+    .badge-status {
+      background:rgba(6,182,212,0.12);
+      padding:6px 16px; border-radius:40px;
+      font-size:.8rem;
+      border:1px solid rgba(6,182,212,0.3);
+      color:#A5F3FC;
+      display:inline-flex; align-items:center; gap:8px;
+      white-space:nowrap;
+    }
+
+    /* ===== USER WIDGET ===== */
+    .user-profile-widget {
+      display:flex; align-items:center; gap:10px;
+      background:rgba(30, 41, 59, 0.85);
+      padding:6px 18px 6px 8px;
+      border-radius:40px;
+      border:1px solid rgba(59, 130, 246, 0.4);
+      box-shadow:0 4px 12px rgba(0,0,0,0.3);
+    }
+    .user-profile-widget .avatar-circle {
+      width:34px; height:34px; border-radius:50%;
+      background:linear-gradient(135deg, #3B82F6, #06B6D4);
+      display:flex; align-items:center; justify-content:center;
+      font-weight:700; color:#FFF; font-size:0.9rem;
+      flex-shrink:0;
+    }
+    .user-profile-widget .user-info { display:flex; flex-direction:column; text-align:left; }
+    .user-profile-widget .user-name {
+      font-size:0.85rem; font-weight:700; color:#F8FAFC; line-height:1.2;
+    }
+    .user-profile-widget .user-role {
+      font-size:0.68rem; color:#A5F3FC;
+      text-transform:uppercase; font-weight:600;
+      letter-spacing:0.3px; line-height:1.2; margin-top:2px;
+    }
+
+    /* ================= LAYOUT ================= */
+    .main-layout {
+      display:grid; grid-template-columns:260px 1fr;
+      gap:1.5rem; align-items:start;
+    }
+
+    /* ================= SIDEBAR ================= */
+    .sidebar-card {
+      background:rgba(17,24,39,0.85);
+      backdrop-filter:blur(2px);
+      border-radius:24px;
+      border:1px solid rgba(51,65,85,0.5);
+      box-shadow:0 25px 40px -12px rgba(0,0,0,0.5);
+      overflow:hidden;
+      padding:1rem;
+    }
+    .sidebar-menu { display:flex; flex-direction:column; gap:.5rem; list-style:none; }
+    .sidebar-item {
+      padding:.85rem 1.2rem;
+      font-weight:600; font-size:.9rem;
+      color:#94A3B8; cursor:pointer;
+      border-radius:12px; transition:all .2s;
+      display:flex; align-items:center; gap:10px;
+      background:transparent;
+      font-family:inherit;
+    }
+    .sidebar-item i { font-size:1rem; color:#64748B; }
+    .sidebar-item:hover { color:#E2E8F0; background:rgba(59,130,246,0.1); }
+    .sidebar-item.active {
+      color:#3B82F6;
+      background:rgba(59,130,246,0.15);
+      border-left:4px solid #3B82F6;
+    }
+    .sidebar-item.active i { color:#3B82F6; }
+
+    /* ================= CONTENT CARD ================= */
+    .card-elegant {
+      background:rgba(17,24,39,0.85);
+      backdrop-filter:blur(2px);
+      border-radius:32px;
+      border:1px solid rgba(51,65,85,0.5);
+      box-shadow:0 25px 40px -12px rgba(0,0,0,0.5);
+      overflow:hidden;
+    }
+    .form-header {
+      background:rgba(15,23,42,0.7);
+      padding:1.2rem 2rem;
+      border-bottom:1px solid rgba(59,130,246,0.3);
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px; flex-wrap:wrap;
+    }
+    .form-header-title { display:flex; align-items:center; gap:12px; min-width:0; }
+    .form-header i { font-size:1.7rem; color:#3B82F6; flex-shrink:0; }
+    .form-header h3 { font-weight:600; font-size:1.35rem; }
+
+    .tab-panel { display:none; animation:fadeIn .25s ease; }
+    .tab-panel.active-panel { display:block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+
+    .form-body { padding:2rem 2rem 1.8rem; }
+
+    /* ================= FORM ================= */
+    .grid-pro {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:1rem;
+    }
+    .input-group { display:flex; flex-direction:column; gap:6px; min-width:0; }
+    .input-group label {
+      font-size:.75rem; font-weight:600;
+      text-transform:uppercase; color:#9CA3AF;
+      display:flex; align-items:center; gap:6px;
+    }
+    .input-group label i { font-size:.7rem; color:#3B82F6; }
+    input, textarea, select {
+      width:100%;
+      padding:10px 12px;
+      background:#020617CC;
+      border:1px solid #1E293B;
+      color:#F1F5F9;
+      border-radius:12px;
+      font-family:'Inter',sans-serif;
+      font-size:.85rem;
+      transition:all .2s;
+      outline:none;
+      min-height:42px;
+    }
+    input:disabled, textarea:disabled, select:disabled {
+      background:#090D16; border-color:#0F172A;
+      color:#475569; cursor:not-allowed;
+    }
+    input[readonly] {
+      background:#090D16; border-color:#0F172A;
+      color:#93C5FD; cursor:default;
+    }
+    textarea { resize:vertical; min-height:80px; }
+    input:focus, select:focus, textarea:focus {
+      border-color:#3B82F6;
+      box-shadow:0 0 0 3px rgba(59,130,246,0.2);
+      background:#0F172A;
+    }
+    .full-width { grid-column:1/-1; }
+
+    /* ================= BUTTONS ================= */
+    .btn-secondary {
+      background:rgba(37,99,235,0.2);
+      border:1px solid #3B82F6;
+      padding:10px 16px; border-radius:40px;
+      font-weight:600; font-size:.85rem;
+      color:#93C5FD; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+      gap:8px; transition:.2s;
+      font-family:inherit;
+      min-height:42px;
+    }
+    .btn-secondary:hover { background:rgba(37,99,235,0.4); color:white; }
+    .btn-print {
+      background:#10B981; border:1px solid #059669; color:white;
+    }
+    .btn-print:hover { background:#059669; }
+    .btn-report {
+      background:rgba(220,38,38,0.15);
+      border:1px solid #dc2626;
+      color:#FCA5A5;
+      padding:10px 16px;
+      border-radius:40px;
+      font-weight:600;
+      font-size:.85rem;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      transition:.2s;
+      width:100%;
+      font-family:inherit;
+      min-height:42px;
+    }
+    .btn-report:hover { background:rgba(220,38,38,0.35); color:white; }
+    .btn-report-op {
+      background:rgba(139,92,246,0.15);
+      border:1px solid #8B5CF6;
+      color:#C4B5FD;
+      padding:10px 16px;
+      border-radius:40px;
+      font-weight:600;
+      font-size:.85rem;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      transition:.2s;
+      width:100%;
+      font-family:inherit;
+      min-height:42px;
+    }
+    .btn-report-op:hover { background:rgba(139,92,246,0.35); color:white; }
+    .btn-warning {
+      background:rgba(217,119,6,0.25);
+      border:1px solid #D97706;
+      color:#FCD34D;
+      padding:8px 14px;
+      border-radius:40px;
+      font-weight:600; font-size:0.8rem;
+      cursor:pointer;
+      display:inline-flex; align-items:center; gap:6px;
+      font-family:inherit;
+      min-height:38px;
+    }
+    .btn-warning:hover { background:rgba(217,119,6,0.4); }
+    .btn-danger {
+      background:rgba(220,38,38,0.25);
+      border:1px solid #DC2626;
+      color:#FCA5A5;
+      padding:8px 14px;
+      border-radius:40px;
+      font-weight:600; font-size:0.8rem;
+      cursor:pointer;
+      display:inline-flex; align-items:center; gap:6px;
+      font-family:inherit;
+      min-height:38px;
+    }
+    .btn-danger:hover { background:rgba(220,38,38,0.4); }
+    .btn-success {
+      background:rgba(16,185,129,0.2);
+      border:1px solid #10B981;
+      color:#6EE7B7;
+      padding:8px 14px;
+      border-radius:40px;
+      font-weight:600; font-size:0.8rem;
+      cursor:pointer;
+      display:inline-flex; align-items:center; gap:6px;
+      font-family:inherit;
+      min-height:38px;
+    }
+    .btn-success:hover { background:rgba(16,185,129,0.4); }
+    .btn-disabled { opacity:0.5; cursor:not-allowed !important; }
+
+    /* ================= TABEL ================= */
+    .service-table-container {
+      background:#0F172A;
+      border-radius:20px;
+      padding:0;
+      margin-top:1rem;
+      overflow-x:auto; overflow-y:auto;
+      max-height:520px;
+      -webkit-overflow-scrolling:touch;
+    }
+    .service-table {
+      width:100%; border-collapse:collapse;
+      font-size:.8rem;
+    }
+    .service-table thead th {
+      position:sticky; top:0; z-index:10;
+      background:#1E3A8A; color:#93C5FD;
+      text-align:left; padding:12px 8px;
+      font-weight:600;
+      border-bottom:2px solid #1E293B;
+    }
+    .service-table td { padding:10px 8px; border-bottom:1px solid #1E293B; }
+    .service-table tbody tr:hover { background:rgba(59,130,246,0.1); }
+
+    .section-title {
+      font-size:1.1rem; font-weight:600; color:#E9EDF2;
+      margin:1.2rem 0 .8rem 0;
+      display:flex; align-items:center; gap:10px;
+      flex-wrap:wrap;
+    }
+    .section-title i { color:#3B82F6; }
+    .text-muted { color:#64748B; }
+    .text-center { text-align:center; }
+
+    /* ================= BADGES ================= */
+    .badge {
+      padding:4px 10px; border-radius:20px;
+      font-size:0.7rem; font-weight:600;
+      display:inline-block;
+    }
+    .b-pending     { background:rgba(245,158,11,0.2); color:#FCD34D; border:1px solid rgba(245,158,11,0.4); }
+    .b-scheduled   { background:rgba(59,130,246,0.2); color:#93C5FD; border:1px solid rgba(59,130,246,0.4); }
+    .b-in_progress { background:rgba(99,102,241,0.2); color:#A5B4FC; border:1px solid rgba(99,102,241,0.4); }
+    .b-pass        { background:rgba(16,185,129,0.2); color:#6EE7B7; border:1px solid rgba(16,185,129,0.4); }
+    .b-fail        { background:rgba(220,38,38,0.2); color:#FCA5A5; border:1px solid rgba(220,38,38,0.4); }
+    .b-rework      { background:rgba(252,211,77,0.2); color:#FCD34D; border:1px solid rgba(252,211,77,0.4); }
+    .b-closed      { background:rgba(148,163,184,0.2); color:#CBD5E1; border:1px solid rgba(148,163,184,0.4); }
+
+    /* ================= FILTER CARD ================= */
+    .filter-card {
+      background:rgba(30,41,59,0.5);
+      padding:1.2rem;
+      border-radius:16px;
+      border:1px solid rgba(51,65,85,0.5);
+      margin-bottom:1.5rem;
+    }
+
+    /* ================= KPI CARDS ================= */
+    .kpi-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));
+      gap:1rem;
+      margin-bottom:2rem;
+    }
+    .kpi-card {
+      background:linear-gradient(145deg, rgba(30,41,59,0.8), rgba(15,23,42,0.9));
+      border:1px solid rgba(51,65,85,0.6);
+      border-radius:20px;
+      padding:1.2rem;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      box-shadow:0 10px 25px -5px rgba(0,0,0,0.3);
+      transition:transform 0.2s;
+    }
+    .kpi-card:hover { transform:translateY(-5px); border-color:#3B82F6; }
+    .kpi-icon { font-size:1.8rem; margin-bottom:8px; }
+    .kpi-title {
+      font-size:0.75rem; font-weight:600; color:#9CA3AF;
+      text-transform:uppercase; margin-bottom:5px; text-align:center;
+    }
+    .kpi-value { font-size:1.8rem; font-weight:700; color:#F8FAFC; }
+    .sla-badge {
+      font-size:0.7rem; font-weight:bold;
+      padding:2px 8px; border-radius:12px; margin-top:4px;
+    }
+    .sla-ok { background:rgba(16,185,129,0.2); color:#34D399; }
+    .sla-over { background:rgba(239,68,68,0.2); color:#FCA5A5; }
+
+    /* ================= INSIGHT ================= */
+    .insight-container {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:1.5rem;
+      margin-bottom:2rem;
+    }
+    .insight-box {
+      background:rgba(30,41,59,0.6);
+      padding:1.5rem;
+      border-radius:16px;
+      border:1px solid rgba(51,65,85,0.5);
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .insight-box h4 {
+      font-size:1.1rem;
+      display:flex; align-items:center; gap:8px;
+      margin-bottom:5px;
+    }
+    .kendala-box { border-left:4px solid #EF4444; }
+    .kendala-box h4 { color:#FCA5A5; }
+    .saran-box { border-left:4px solid #10B981; }
+    .saran-box h4 { color:#6EE7B7; }
+    .insight-item {
+      font-size:0.85rem; color:#CBD5E1; line-height:1.5;
+      padding:8px 12px;
+      background:rgba(15,23,42,0.4);
+      border-radius:8px;
+      border-left:2px solid rgba(255,255,255,0.1);
+      margin-bottom:6px;
+    }
+
+    /* ================= CHART ================= */
+    .chart-container {
+      background:rgba(17,24,39,0.85);
+      padding:1.5rem;
+      border-radius:20px;
+      border:1px solid rgba(51,65,85,0.5);
+      height:320px;
+      position:relative;
+    }
+    .chart-container canvas {
+      max-width:100% !important;
+      height:auto !important;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-bg {
+      position:fixed; inset:0;
+      background:rgba(0,0,0,0.82);
+      z-index:9998;
+      display:none;
+      align-items:center; justify-content:center;
+      padding:20px;
+      overflow-y:auto;
+    }
+    .modal-bg.show { display:flex; }
+    .modal-box {
+      background:#0F172A;
+      border:1px solid #3B82F6;
+      padding:1.5rem;
+      border-radius:16px;
+      width:100%;
+      max-width:640px;
+      max-height:92vh;
+      overflow-y:auto;
+    }
+    .modal-box.wide { max-width:960px; }
+
+    /* ================= TOAST ================= */
+    #toastContainer {
+      position:fixed; top:20px; right:20px;
+      z-index:99999;
+      display:flex; flex-direction:column; gap:10px;
+    }
+    @keyframes toastIn {
+      from { opacity:0; transform:translateX(100%); }
+      to { opacity:1; transform:translateX(0); }
+    }
+
+    /* FIR Modal buttons */
+    #firModal .btn-warning {
+      background:#D97706; color:white; border:none;
+      padding:8px 16px; border-radius:20px;
+      font-weight:600; font-size:.85rem; cursor:pointer;
+      font-family:inherit;
+    }
+    #firModal .btn-success {
+      background:#059669; color:white; border:none;
+      padding:8px 16px; border-radius:20px;
+      font-weight:600; font-size:.85rem; cursor:pointer;
+      font-family:inherit;
+    }
+    #firModal .btn-secondary {
+      background:rgba(37,99,235,0.2);
+      border:1px solid #3B82F6; color:#93C5FD;
+    }
+
+    /* ================= KPI v2 ================= */
+    .grade-banner {
+      display:flex; align-items:center; gap:18px;
+      background:linear-gradient(135deg, rgba(30,41,59,0.9), rgba(15,23,42,0.9));
+      border:1px solid rgba(51,65,85,0.6);
+      padding:1rem 1.5rem;
+      border-radius:16px;
+      margin-bottom:2rem;
+    }
+    .grade-circle {
+      width:64px; height:64px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.8rem; font-weight:700; flex-shrink:0;
+    }
+    .grade-A { background:rgba(16,185,129,0.2); border:2px solid #10B981; color:#6EE7B7; }
+    .grade-B { background:rgba(59,130,246,0.2); border:2px solid #3B82F6; color:#93C5FD; }
+    .grade-C { background:rgba(245,158,11,0.2); border:2px solid #F59E0B; color:#FCD34D; }
+    .grade-D { background:rgba(220,38,38,0.2); border:2px solid #DC2626; color:#FCA5A5; }
+
+    .kpi-target {
+      font-size:0.68rem; color:#94A3B8; margin-top:6px;
+      padding:3px 10px;
+      background:rgba(148,163,184,0.12);
+      border-radius:10px;
+      text-align:center;
+    }
+
+    .diagnostic-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(200px,1fr));
+      gap:1rem;
+      margin-bottom:2rem;
+    }
+    .diag-card {
+      background:rgba(30,41,59,0.55);
+      border:1px solid rgba(51,65,85,0.5);
+      border-radius:14px;
+      padding:1rem 1.2rem;
+      transition:transform .2s;
+    }
+    .diag-card:hover { transform:translateY(-3px); border-color:#3B82F6; }
+    .diag-label {
+      font-size:0.7rem; color:#94A3B8;
+      text-transform:uppercase; font-weight:600;
+      letter-spacing:.5px;
+    }
+    .diag-value {
+      font-size:1.5rem; font-weight:700;
+      margin-top:6px; color:#F8FAFC;
+    }
+    .diag-sub { font-size:0.72rem; color:#64748B; margin-top:4px; }
+    .diag-warn { border-left:3px solid #F59E0B; }
+    .diag-bad  { border-left:3px solid #EF4444; }
+    .diag-good { border-left:3px solid #10B981; }
+
+    .quick-action-card {
+      background:rgba(15,23,42,0.85);
+      padding:1.5rem;
+      border-radius:20px;
+      border:1px solid rgba(51,65,85,0.5);
+      text-align:center;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      gap:10px;
+    }
+    .quick-action-card h4 {
+      color:#93C5FD; font-size:1.1rem; margin-bottom:8px;
+    }
+    .quick-action-card p {
+      color:#64748B; font-size:0.85rem; margin-bottom:10px;
+    }
+
+    /* ============================================================ */
+    /* READ-ONLY MODE                                               */
+    /* ============================================================ */
+    #readOnlyBanner {
+      background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(217,119,6,0.08));
+      border: 1px solid rgba(245,158,11,0.45);
+      border-radius: 14px;
+      padding: 12px 20px;
+      margin-bottom: 1rem;
+      color: #FCD34D;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex; align-items: center; gap: 14px;
+      animation: fadeIn .3s ease;
+    }
+    #readOnlyBanner strong { color: #FCD34D; }
+    #readOnlyBanner i { font-size: 1.2rem; color: #F59E0B; }
+
+    body.readonly-mode .card-elegant input:not([readonly]):not([disabled]),
+    body.readonly-mode .card-elegant select:not([disabled]),
+    body.readonly-mode .card-elegant textarea:not([readonly]):not([disabled]) {
+      cursor: not-allowed !important;
+      border-color: rgba(245,158,11,0.35) !important;
+      background: rgba(120,53,15,0.06) !important;
+    }
+    body.readonly-mode .card-elegant button {
+      cursor: not-allowed !important;
+    }
+    body.readonly-mode .card-elegant .btn-secondary,
+    body.readonly-mode .card-elegant .btn-success,
+    body.readonly-mode .card-elegant .btn-warning,
+    body.readonly-mode .card-elegant .btn-danger,
+    body.readonly-mode .card-elegant .btn-report,
+    body.readonly-mode .card-elegant .btn-report-op {
+      opacity: 0.55;
+    }
+
+    #readOnlyToastBox {
+      position: fixed; top: 24px; right: 24px; z-index: 99999;
+      display: flex; flex-direction: column; gap: 10px;
+      pointer-events: none;
+    }
+    .readonly-toast {
+      background: rgba(30,41,59,0.95);
+      border: 1px solid #F59E0B;
+      border-left: 4px solid #F59E0B;
+      color: #FCD34D;
+      padding: 14px 20px;
+      border-radius: 12px;
+      display: flex; align-items: center; gap: 12px;
+      font-size: 0.88rem; font-weight: 600;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+      min-width: 300px; max-width: 440px;
+      animation: slideInReadOnly 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: auto;
+    }
+    .readonly-toast i { font-size: 1.3rem; color: #F59E0B; flex-shrink: 0; }
+    .readonly-toast .title { font-weight: 800; display: block; margin-bottom: 2px; }
+    .readonly-toast .msg { font-weight: 500; opacity: 0.9; font-size: 0.82rem; }
+    @keyframes slideInReadOnly { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideOutReadOnly { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100%); } }
+
+    /* ================= PRINT ================= */
+    @media print {
+      body { background:white !important; color:black !important; padding:0 !important; }
+      .sidebar-card, .header-section, .btn-secondary, .btn-report, .btn-report-op, .filter-card { display:none !important; }
+      .main-layout { grid-template-columns:1fr !important; }
+      .card-elegant { border:none !important; box-shadow:none !important; background:white !important; }
+      .kpi-card { border:1px solid #ccc !important; background:white !important; color:black !important; }
+      .kpi-value, .kpi-title { color:black !important; }
+      .insight-box { background:#f9f9f9 !important; border:1px solid #ccc !important; color:black !important; }
+      .insight-item { color:black !important; background:#eee !important; }
+    }
+
+    /* ================================================================
+       RESPONSIVE — TABLET (≤ 1024px)
+       ================================================================ */
+    @media (max-width: 1024px) {
+      body { padding:1rem; }
+
+      .custom-logo { height:40px; }
+      .brand h1 { font-size:1.55rem; }
+      .sub-tagline { font-size:0.85rem; }
+      .badge-status { font-size:0.75rem; padding:5px 12px; }
+
+      /* Layout stack */
+      .main-layout { grid-template-columns:1fr; gap:1rem; }
+
+      /* Sidebar → horizontal scroll pills */
+      .sidebar-card {
+        padding:0.5rem;
+        border-radius:16px;
+        position:sticky;
+        top:0;
+        z-index:50;
+      }
+      .sidebar-menu {
+        flex-direction:row;
+        flex-wrap:nowrap;
+        overflow-x:auto;
+        overflow-y:hidden;
+        gap:0.4rem;
+        -webkit-overflow-scrolling:touch;
+        scrollbar-width:thin;
+        scrollbar-color:rgba(59,130,246,0.4) transparent;
+      }
+      .sidebar-menu::-webkit-scrollbar { height:5px; }
+      .sidebar-menu::-webkit-scrollbar-thumb {
+        background:rgba(59,130,246,0.4);
+        border-radius:3px;
+      }
+      .sidebar-item {
+        width:auto;
+        flex-shrink:0;
+        white-space:nowrap;
+        padding:0.55rem 0.9rem;
+        font-size:0.78rem;
+        border-radius:30px;
+        gap:6px;
+        border-left:none !important;
+      }
+      .sidebar-item i { font-size:0.85rem; }
+      .sidebar-item.active {
+        background:linear-gradient(135deg,#2563EB,#1D4ED8);
+        color:#FFFFFF;
+      }
+      .sidebar-item.active i { color:#FFFFFF; }
+
+      /* Form area */
+      .form-body { padding:1rem; }
+      .form-header { padding:0.9rem 1.1rem; }
+      .form-header h3 { font-size:1.1rem; }
+      .form-header i { font-size:1.4rem; }
+
+      /* Tabel */
+      .service-table thead th { padding:9px 6px; font-size:0.75rem; }
+      .service-table td { padding:8px 6px; font-size:0.78rem; }
+      .service-table-container { border-radius:14px; max-height:440px; }
+
+      /* KPI grid */
+      .kpi-grid { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0.8rem; }
+      .kpi-card { padding:1rem; }
+      .kpi-value { font-size:1.5rem; }
+      .kpi-icon { font-size:1.5rem; }
+
+      /* Insight grid */
+      .insight-container { grid-template-columns:1fr; gap:1rem; }
+
+      /* Grade banner */
+      .grade-banner { padding:0.9rem 1.2rem; }
+      .grade-circle { width:54px; height:54px; font-size:1.5rem; }
+
+      /* Chart */
+      .chart-container { height:260px; padding:1rem; }
+
+      /* Modal */
+      .modal-box { padding:1.2rem; }
+    }
+
+    /* ================================================================
+       RESPONSIVE — MOBILE (≤ 768px)
+       ================================================================ */
+    @media (max-width: 768px) {
+      body { padding:1rem 0.75rem; }
+
+      /* -------- HEADER -------- */
+      .header-section {
+        flex-direction:column;
+        align-items:stretch;
+        gap:12px;
+        padding-bottom:0.85rem;
+        margin-bottom:1rem;
+      }
+      .brand-main {
+        justify-content:center;
+        gap:10px;
+        flex-wrap:wrap;
+      }
+      .title-wrapper { text-align:center; }
+      .custom-logo { height:34px; }
+      .brand h1 { font-size:1.15rem; letter-spacing:0.5px; }
+      .sub-tagline { font-size:0.75rem; }
+      .header-actions { justify-content:center; gap:8px; }
+      .badge-status { font-size:0.7rem; padding:5px 10px; }
+      .user-profile-widget { padding:5px 14px 5px 6px; }
+      .user-profile-widget .avatar-circle { width:30px; height:30px; font-size:0.8rem; }
+      .user-profile-widget .user-name { font-size:0.78rem; }
+      .user-profile-widget .user-role { font-size:0.62rem; }
+
+      /* -------- SIDEBAR -------- */
+      .sidebar-card { padding:0.4rem; border-radius:14px; }
+      .sidebar-item {
+        padding:0.5rem 0.75rem;
+        font-size:0.72rem;
+        border-radius:22px;
+        gap:5px;
+        min-height:38px;
+      }
+      .sidebar-item i { font-size:0.75rem; }
+
+      /* -------- CARD & FORM -------- */
+      .card-elegant { border-radius:16px; }
+      .form-header {
+        padding:0.75rem 0.9rem;
+        gap:8px;
+        flex-direction:column;
+        align-items:stretch;
+      }
+      .form-header-title { gap:8px; }
+      .form-header i { font-size:1.15rem; }
+      .form-header h3 { font-size:0.95rem; }
+      .form-header > .btn-report {
+        width:100% !important;
+        padding:10px 14px !important;
+        min-height:44px;
+      }
+      .form-body { padding:0.85rem; }
+
+      .section-title { font-size:0.95rem; gap:6px; }
+
+      /* -------- FORM: 1 kolom -------- */
+      .grid-pro {
+        grid-template-columns:1fr;
+        gap:0.7rem;
+      }
+
+      /* iOS auto-zoom prevention — WAJIB ≥ 16px */
+      input, select, textarea {
+        font-size:16px !important;
+        min-height:46px;
+      }
+      .input-group label { font-size:0.68rem; }
+
+      /* -------- BUTTON AKsi: full-width stack -------- */
+      .action-buttons { gap:8px; }
+      .action-buttons .btn-primary,
+      .action-buttons .btn-secondary,
+      .action-buttons .btn-success,
+      .action-buttons .btn-danger,
+      .action-buttons .btn-warning {
+        flex:1 1 100%;
+        justify-content:center;
+        min-height:46px;
+      }
+
+      /* Tombol report full width */
+      .btn-report, .btn-report-op {
+        min-height:46px;
+      }
+
+      /* -------- TABEL: compact -------- */
+      .service-table-container {
+        border-radius:12px;
+        max-height:400px;
+      }
+      .service-table { font-size:0.72rem; }
+      .service-table thead th { padding:7px 5px; font-size:0.68rem; }
+      .service-table td { padding:6px 5px; font-size:0.7rem; }
+
+      .btn-warning, .btn-danger, .btn-success, .btn-secondary {
+        min-height:38px;
+        padding:8px 12px;
+        font-size:0.75rem;
+      }
+
+      /* -------- KPI Cards -------- */
+      .kpi-grid {
+        grid-template-columns:repeat(2, 1fr);
+        gap:0.6rem;
+        margin-bottom:1.2rem;
+      }
+      .kpi-card { padding:0.85rem; border-radius:14px; }
+      .kpi-icon { font-size:1.3rem; margin-bottom:4px; }
+      .kpi-title { font-size:0.65rem; }
+      .kpi-value { font-size:1.15rem; }
+      .kpi-target { font-size:0.6rem; padding:2px 8px; }
+
+      /* Grade banner */
+      .grade-banner {
+        padding:0.85rem;
+        gap:12px;
+        flex-direction:column;
+        text-align:center;
+      }
+      .grade-circle { width:58px; height:58px; font-size:1.55rem; }
+
+      /* Diagnostik */
+      .diagnostic-grid { grid-template-columns:1fr; gap:0.6rem; }
+      .diag-card { padding:0.85rem 1rem; }
+      .diag-value { font-size:1.2rem; }
+
+      /* Insight */
+      .insight-box { padding:1rem; }
+      .insight-box h4 { font-size:0.95rem; }
+      .insight-item { font-size:0.78rem; padding:6px 10px; }
+
+      /* Chart */
+      .chart-container { height:220px; padding:0.75rem; border-radius:14px; }
+
+      /* -------- FILTER CARD: stack -------- */
+      .filter-card { padding:0.85rem; border-radius:12px; }
+
+      /* -------- Tab header refresh buttons row -------- */
+      .tab-panel > div[style*="justify-content:space-between"] {
+        flex-direction:column !important;
+        align-items:stretch !important;
+        gap:8px !important;
+      }
+      .tab-panel > div[style*="justify-content:space-between"] > div[style*="display:flex"] {
+        flex-direction:column !important;
+        gap:6px !important;
+        width:100%;
+      }
+      .tab-panel > div[style*="justify-content:space-between"] input,
+      .tab-panel > div[style*="justify-content:space-between"] select {
+        width:100% !important;
+        min-width:0 !important;
+      }
+      .tab-panel > div[style*="justify-content:space-between"] button {
+        width:100% !important;
+        justify-content:center;
+        min-height:44px;
+      }
+
+      /* -------- Stats summary bars -------- */
+      #firReportSummaryBox > div,
+      #ipcSummaryBox > div {
+        flex-direction:column !important;
+        align-items:stretch !important;
+        gap:8px !important;
+      }
+
+      /* Quick Action grid */
+      .quick-action-card > div[style*="grid-template-columns"] {
+        grid-template-columns:1fr !important;
+      }
+      .quick-action-card button {
+        width:100% !important;
+        min-height:46px;
+      }
+
+      /* -------- MODALS -------- */
+      .modal-bg {
+        padding:0.75rem;
+        align-items:flex-start;
+      }
+      .modal-box {
+        padding:1rem;
+        border-radius:14px;
+        max-width:100% !important;
+        width:100% !important;
+        max-height:95vh !important;
+      }
+      .modal-box h3 { font-size:0.95rem !important; }
+      .modal-box > div[style*="justify-content:flex-end"] {
+        flex-direction:column-reverse !important;
+        gap:8px !important;
+      }
+      .modal-box > div[style*="justify-content:flex-end"] > button {
+        width:100% !important;
+        justify-content:center;
+        min-height:46px;
+      }
+
+      /* FIR Modal — full-width & button stack */
+      #firModal > div {
+        max-width:100% !important;
+        max-height:96vh !important;
+      }
+      #firModal > div > div:last-child {
+        flex-direction:column !important;
+        align-items:stretch !important;
+        gap:8px !important;
+      }
+      #firModal > div > div:last-child > div:last-child {
+        flex-direction:column !important;
+        gap:8px !important;
+      }
+      #firModal > div > div:last-child button {
+        width:100% !important;
+        min-height:44px;
+      }
+
+      /* -------- LOADING -------- */
+      #loadingOverlay {
+        font-size:1rem;
+        flex-direction:column;
+        gap:10px;
+      }
+
+      /* -------- TOAST -------- */
+      #toastContainer {
+        top:12px; right:12px; left:12px;
+      }
+      #toastContainer > * {
+        min-width:auto !important;
+        max-width:100% !important;
+      }
+
+      #readOnlyToastBox {
+        top:12px; right:12px; left:12px;
+      }
+      .readonly-toast {
+        min-width:auto;
+        max-width:100%;
+        font-size:0.8rem;
+        padding:11px 14px;
+      }
+      #readOnlyBanner {
+        padding:10px 14px;
+        font-size:0.78rem;
+        flex-direction:column;
+        align-items:flex-start;
+      }
+    }
+
+    /* ================================================================
+       EXTRA SMALL (≤ 400px)
+       ================================================================ */
+    @media (max-width: 400px) {
+      body { padding:0.75rem 0.55rem; }
+      .brand h1 { font-size:1rem; }
+      .sub-tagline { font-size:0.68rem; }
+      .custom-logo { height:30px; }
+      .sidebar-item { font-size:0.66rem; padding:0.45rem 0.65rem; }
+      .kpi-grid { grid-template-columns:1fr; }
+      .kpi-value { font-size:1.05rem; }
+      .chart-container { height:180px; }
+      .diag-value { font-size:1.05rem; }
+    }
+
+    /* ================================================================
+       LANDSCAPE MOBILE
+       ================================================================ */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body { padding:0.5rem; }
+      .header-section {
+        flex-direction:row;
+        align-items:center;
+        padding-bottom:0.5rem;
+        margin-bottom:0.6rem;
+      }
+      .brand-main {
+        justify-content:flex-start;
+        flex-wrap:nowrap;
+      }
+      .title-wrapper { text-align:left; }
+      .sub-tagline { display:none; }
+      .custom-logo { height:30px; }
+      .brand h1 { font-size:0.95rem; }
+      .form-body { padding:0.6rem; }
+      .chart-container { height:180px; }
+    }
+
+    /* ================================================================
+       REDUCED MOTION
+       ================================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration:0.01ms !important;
+        transition-duration:0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+
+  <div class="header-section">
+    <div class="brand">
+      <div class="brand-main">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" onerror="this.src='https://via.placeholder.com/45?text=NAB'">
+        <div class="title-wrapper">
+          <h1>NAB ERP SYSTEM</h1>
+          <div class="sub-tagline">Quality Control Management System</div>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="user-profile-widget">
+        <div class="avatar-circle" id="userAvatar">-</div>
+        <div class="user-info">
+          <span class="user-name" id="userNameDisplay">MEMUAT...</span>
+          <span class="user-role" id="userRoleDisplay">-</span>
+        </div>
+      </div>
+      <div class="badge-status"><i class="fas fa-shield-alt"></i> QC Portal</div>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="sidebar-card">
+      <ul class="sidebar-menu" id="tabHeaders">
+        <li class="sidebar-item active" data-tab="tabDashboard"><i class="fas fa-chart-pie"></i> Dashboard &amp; KPI</li>
+        <li class="sidebar-item" data-tab="tabRequestQC"><i class="fas fa-bell"></i> List Request QC</li>
+        <li class="sidebar-item" data-tab="tabJadwal"><i class="fas fa-calendar-check"></i> Jadwal QC</li>
+        <li class="sidebar-item" data-tab="tabActiveQC"><i class="fas fa-list"></i> QC Aktif (Siap Dikerjakan)</li>
+        <li class="sidebar-item" data-tab="tabHistoryPass"><i class="fas fa-check-circle" style="color:#22c55e;"></i> History Pass</li>
+        <li class="sidebar-item" data-tab="tabHistoryFail"><i class="fas fa-times-circle" style="color:#ef4444;"></i> History Fail</li>
+        <li class="sidebar-item" data-tab="tabFirReport"><i class="fas fa-file-pdf" style="color:#FCD34D;"></i> Laporan FIR</li>
+        <!-- ✅ Phase 1+2: Request Pembelian + Inventory + Kalibrasi -->
+        <li class="sidebar-item" data-tab="tabPembelian"><i class="fas fa-shopping-cart" style="color:#8B5CF6;"></i> Request Alat &amp; Consumable</li>
+        <li class="sidebar-item" data-tab="tabTools"><i class="fas fa-boxes" style="color:#06B6D4;"></i> List Alat &amp; Consumable</li>
+        <li class="sidebar-item" data-tab="tabKalibrasi"><i class="fas fa-flask" style="color:#F59E0B;"></i> Kalibrasi</li>
+      </ul>
+    </div>
+
+    <div class="card-elegant">
+      <div class="form-header">
+        <div class="form-header-title">
+          <i class="fas fa-chart-line" id="headerIcon"></i>
+          <h3 id="headerTitle">NAB QC Center · Dashboard &amp; KPI</h3>
+        </div>
+        <button class="btn-report" style="width:auto; padding:8px 18px;" onclick="printQCTeamReport()">
+          <i class="fas fa-file-pdf"></i> Cetak Rapor Tim QC
+        </button>
+      </div>
+
+      <div class="form-body">
+
+        <!-- ============ 1. DASHBOARD ============ -->
+        <div id="tabDashboard" class="tab-panel active-panel">
+          <div class="filter-card">
+            <div class="grid-pro">
+              <div class="input-group">
+                <label><i class="fas fa-calendar"></i> Bulan</label>
+                <select id="filterBulanKPI" onchange="loadDashboardKPI()">
+                  <option value="ALL">-- Semua Bulan --</option>
+                  <option value="0">Januari</option><option value="1">Februari</option>
+                  <option value="2">Maret</option><option value="3">April</option>
+                  <option value="4">Mei</option><option value="5">Juni</option>
+                  <option value="6">Juli</option><option value="7">Agustus</option>
+                  <option value="8">September</option><option value="9">Oktober</option>
+                  <option value="10">November</option><option value="11">Desember</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label><i class="fas fa-calendar-alt"></i> Tahun</label>
+                <select id="filterTahunKPI" onchange="loadDashboardKPI()"></select>
+              </div>
+              <div class="input-group">
+                <label><i class="fas fa-user"></i> Operator QC</label>
+                <select id="filterOperatorQC" onchange="loadDashboardKPI()">
+                  <option value="ALL">-- Semua --</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>&nbsp;</label>
+                <button class="btn-report-op" onclick="printQCOperatorReport()">
+                  <i class="fas fa-user-chart"></i> Cetak Rapor Operator
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI MANAGERIAL -->
+          <h3 class="section-title"><i class="fas fa-shield-alt"></i> KPI Managerial — Kesehatan Sistem QC</h3>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <i class="fas fa-hourglass-half kpi-icon" style="color:#3B82F6;"></i>
+              <div class="kpi-title">SLA Request</div>
+              <div class="kpi-value" id="kpiM_SlaReq">0%</div>
+              <div class="kpi-target">Target ≥ 90% · Bobot 20%</div>
+              <div class="sla-badge sla-ok" id="badgeM_SlaReq">0 / 0</div>
+            </div>
+            <div class="kpi-card">
+              <i class="fas fa-stopwatch kpi-icon" style="color:#F59E0B;"></i>
+              <div class="kpi-title">SLA Jobdesk</div>
+              <div class="kpi-value" id="kpiM_SlaJob">0%</div>
+              <div class="kpi-target">Target ≥ 90% · Bobot 25%</div>
+              <div class="sla-badge sla-ok" id="badgeM_SlaJob">0 / 0</div>
+            </div>
+            <div class="kpi-card">
+              <i class="fas fa-file-medical-alt kpi-icon" style="color:#6366F1;"></i>
+              <div class="kpi-title">FIR Completeness</div>
+              <div class="kpi-value" id="kpiM_Fir">0%</div>
+              <div class="kpi-target">Target 100% · Bobot 15%</div>
+              <div class="sla-badge sla-ok" id="badgeM_Fir">0 / 0</div>
+            </div>
+            <div class="kpi-card">
+              <i class="fas fa-paper-plane kpi-icon" style="color:#10B981;"></i>
+              <div class="kpi-title">Closing Rate</div>
+              <div class="kpi-value" id="kpiM_Closing">0%</div>
+              <div class="kpi-target">Target 100% · Bobot 25%</div>
+              <div class="sla-badge sla-ok" id="badgeM_Closing">0 / 0</div>
+            </div>
+            <div class="kpi-card">
+              <i class="fas fa-clock kpi-icon" style="color:#FCD34D;"></i>
+              <div class="kpi-title">Backlog Aging</div>
+              <div class="kpi-value" id="kpiM_Backlog">0%</div>
+              <div class="kpi-target">Target ≥ 90% · Bobot 15%</div>
+              <div class="sla-badge sla-ok" id="badgeM_Backlog">0 / 0</div>
+            </div>
+          </div>
+
+          <div class="grade-banner">
+            <div class="grade-circle grade-A" id="gradeM_Circle">—</div>
+            <div>
+              <div style="font-size:0.78rem; color:#94A3B8; text-transform:uppercase; font-weight:600;">Grade Managerial</div>
+              <div style="font-size:1.8rem; font-weight:700; color:#F8FAFC;" id="gradeM_Score">—</div>
+              <div style="font-size:0.78rem; color:#64748B;" id="gradeM_Desc">Menunggu data…</div>
+            </div>
+          </div>
+
+          <!-- KPI OPERATOR -->
+          <h3 class="section-title"><i class="fas fa-user-check"></i> KPI Operator QC — Score Card</h3>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <i class="fas fa-stopwatch kpi-icon" style="color:#F59E0B;"></i>
+              <div class="kpi-title">SLA Jobdesk</div>
+              <div class="kpi-value" id="kpiO_SlaJob">0%</div>
+              <div class="kpi-target">Target ≥ 90% · Bobot 35%</div>
+              <div class="sla-badge sla-ok" id="badgeO_SlaJob">0 / 0</div>
+            </div>
+            <div class="kpi-card">
+              <i class="fas fa-file-medical-alt kpi-icon" style="color:#6366F1;"></i>
+              <div class="kpi-title">FIR Completeness</div>
+              <div class="kpi-value" id="kpiO_Fir">0%</div>
+              <div class="kpi-target">Target 100% · Bobot 25%</div>
+              <div class="sla-badge sla-ok" id="badgeO_Fir">0 / 0</div>
+            </div>
+            <div class="kpi-card">
+              <i class="fas fa-paper-plane kpi-icon" style="color:#10B981;"></i>
+              <div class="kpi-title">Closing Rate</div>
+              <div class="kpi-value" id="kpiO_Closing">0%</div>
+              <div class="kpi-target">Target 100% · Bobot 30%</div>
+              <div class="sla-badge sla-ok" id="badgeO_Closing">0 / 0</div>
+            </div>
+            <div class="kpi-card">
+              <i class="fas fa-clock kpi-icon" style="color:#FCD34D;"></i>
+              <div class="kpi-title">Backlog Aging</div>
+              <div class="kpi-value" id="kpiO_Backlog">0%</div>
+              <div class="kpi-target">Target ≥ 90% · Bobot 10%</div>
+              <div class="sla-badge sla-ok" id="badgeO_Backlog">0 / 0</div>
+            </div>
+          </div>
+
+          <div class="grade-banner">
+            <div class="grade-circle grade-A" id="gradeO_Circle">—</div>
+            <div>
+              <div style="font-size:0.78rem; color:#94A3B8; text-transform:uppercase; font-weight:600;">Grade Operator</div>
+              <div style="font-size:1.8rem; font-weight:700; color:#F8FAFC;" id="gradeO_Score">—</div>
+              <div style="font-size:0.78rem; color:#64748B;" id="gradeO_Desc">Menunggu data…</div>
+            </div>
+          </div>
+
+          <!-- DIAGNOSTIK -->
+          <h3 class="section-title"><i class="fas fa-stethoscope"></i> Diagnostik — Bukan Skor, Hanya Alarm</h3>
+          <div class="diagnostic-grid" id="diagnosticGrid">
+            <div class="diag-card"><div class="diag-label">Memuat…</div></div>
+          </div>
+
+          <!-- AI INSIGHT -->
+          <div class="insight-container">
+            <div class="insight-box kendala-box">
+              <h4><i class="fas fa-robot"></i> Kendala &amp; Bottleneck</h4>
+              <div id="kpiKendalaText"><span class="text-muted" style="font-size:0.85rem;"><i class="fas fa-spinner fa-spin"></i> Menganalisa data…</span></div>
+            </div>
+            <div class="insight-box saran-box">
+              <h4><i class="fas fa-lightbulb"></i> Saran &amp; Rekomendasi</h4>
+              <div id="kpiSaranText"><span class="text-muted" style="font-size:0.85rem;"><i class="fas fa-spinner fa-spin"></i> Menyusun rekomendasi…</span></div>
+            </div>
+          </div>
+
+          <!-- Quick Action -->
+          <div class="grid-pro" style="margin-bottom:20px;">
+            <div class="quick-action-card" style="grid-column:1/-1;">
+              <h4><i class="fas fa-bolt"></i> Quick Action</h4>
+              <p>Kelola request baru, eksekusi QC, atau cetak rapor KPI.</p>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px;">
+                <button class="btn-secondary" onclick="switchTab('tabRequestQC')">
+                  <i class="fas fa-bell"></i> Buka List Request QC
+                </button>
+                <button class="btn-secondary" onclick="switchTab('tabActiveQC')">
+                  <i class="fas fa-list"></i> Buka QC Aktif
+                </button>
+                <button class="btn-report" onclick="printQCTeamReport()">
+                  <i class="fas fa-file-pdf"></i> Cetak Rapor Tim QC
+                </button>
+                <button class="btn-report-op" onclick="printQCOperatorReport()">
+                  <i class="fas fa-user-chart"></i> Cetak Rapor Operator
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ 2. LIST REQUEST QC ============ -->
+        <div id="tabRequestQC" class="tab-panel">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h3 class="section-title" style="margin:0;"><i class="fas fa-bell"></i> List Request QC</h3>
+              <p style="font-size:0.72rem; color:#64748B; margin-top:4px;">
+                <i class="fas fa-info-circle"></i> Request masuk otomatis dari halaman
+                <b style="color:#93C5FD;">Service</b> &amp;
+                <b style="color:#FCD34D;">Produksi</b>
+              </p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input id="reqSearch" placeholder="Cari request no / SN / produk..." oninput="loadRequestQC()" style="min-width:220px;" />
+              <select id="reqSourceFilter" onchange="loadRequestQC()" style="min-width:140px;">
+                <option value="">Semua Sumber</option>
+                <option value="service">Service</option>
+                <option value="production">Production</option>
+              </select>
+              <select id="reqStatusFilter" onchange="loadRequestQC()" style="min-width:140px;">
+                <option value="">Semua Status</option>
+                <option value="pending">Pending</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="in_progress">In Progress</option>
+                <option value="approval_pending">Menunggu Approval</option>
+                <option value="rework">Rework</option>
+              </select>
+              <button class="btn-secondary" onclick="loadRequestQC()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+          <div id="requestQCContainer" class="service-table-container">Memuat Request QC...</div>
+        </div>
+
+        <!-- ============ 3. JADWAL QC ============ -->
+        <div id="tabJadwal" class="tab-panel">
+          <h3 class="section-title"><i class="fas fa-calendar-check"></i> Jadwal QC</h3>
+          <div id="jadwalContainer" class="service-table-container">Memuat jadwal QC...</div>
+        </div>
+
+        <!-- ============ 4. QC AKTIF ============ -->
+        <div id="tabActiveQC" class="tab-panel">
+          <h3 class="section-title"><i class="fas fa-list"></i> QC Aktif (Siap Dikerjakan)</h3>
+          <div class="grid-pro" style="grid-template-columns:repeat(auto-fit,minmax(200px,280px)); margin-bottom:1rem;">
+            <div class="input-group">
+              <label for="activeQCTypeFilter">Filter Type Produk</label>
+              <select id="activeQCTypeFilter">
+                <option value="">Semua Type</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label for="activeQCSnProduksiFilter">Filter SN Produksi</label>
+              <input id="activeQCSnProduksiFilter" type="search" placeholder="Ketik SN Produksi..." autocomplete="off">
+            </div>
+          </div>
+          <div id="activeQCContainer" class="service-table-container">Memuat data QC Aktif...</div>
+        </div>
+
+        <!-- ============ HISTORY PASS ============ -->
+        <div id="tabHistoryPass" class="tab-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 class="section-title" style="margin:0;"><i class="fas fa-check-circle" style="color:#22c55e;"></i> History Pass</h3>
+            <button class="btn-secondary" onclick="loadHistoryPass()"><i class="fas fa-sync"></i> Refresh</button>
+          </div>
+          <div class="grid-pro" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); margin-bottom:1rem;">
+            <div class="input-group">
+              <label for="passFilterSnCustomer">SN Customer</label>
+              <select id="passFilterSnCustomer"><option value="">Semua SN Customer</option></select>
+            </div>
+            <div class="input-group">
+              <label for="passFilterSnProduksi">SN Produksi</label>
+              <select id="passFilterSnProduksi"><option value="">Semua SN Produksi</option></select>
+            </div>
+            <div class="input-group">
+              <label for="passFilterProduct">Produk</label>
+              <select id="passFilterProduct"><option value="">Semua Produk</option></select>
+            </div>
+            <div class="input-group">
+              <label for="passFilterModel">Model</label>
+              <select id="passFilterModel"><option value="">Semua Model</option></select>
+            </div>
+          </div>
+          <div id="historyPassContainer" class="service-table-container">Memuat data...</div>
+        </div>
+
+        <!-- ============ 7. HISTORY FAIL ============ -->
+        <div id="tabHistoryFail" class="tab-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 class="section-title" style="margin:0;"><i class="fas fa-times-circle" style="color:#ef4444;"></i> History Fail</h3>
+            <div style="display:flex; gap:8px;">
+              <input id="failSearch" placeholder="Cari FIR No / SN..." oninput="loadHistoryFail()" style="min-width:220px;" />
+              <button class="btn-secondary" onclick="loadHistoryFail()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+          <div id="historyFailContainer" class="service-table-container">Memuat data...</div>
+        </div>
+
+        <!-- ============ 8. LAPORAN FIR ============ -->
+        <div id="tabFirReport" class="tab-panel">
+          <h4 style="font-size:.9rem; margin-bottom:1rem; color:#FCD34D;">
+            <i class="fas fa-file-pdf"></i> Laporan FIR — Internal QC Test Certificate
+            <span style="font-size:0.7rem; color:#64748B; margin-left:8px;">(Cari &amp; cetak FIR per Request / kode produksi · A4)</span>
+          </h4>
+
+          <div class="grid-pro" style="margin-bottom:1rem;">
+            <div class="input-group">
+              <label><i class="fas fa-tasks"></i> REQUEST FROM</label>
+              <select id="firReportSourceFilter" onchange="loadFirReport()">
+                <option value="ALL">-- Semua Sumber --</option>
+                <option value="PRODUCTION">PRODUCTION</option>
+                <option value="SERVICE">SERVICE</option>
+                <option value="RND">RND</option>
+                <option value="WAREHOUSE">WAREHOUSE</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-clipboard-list"></i> PILIH REQUEST PRODUCTION</label>
+              <select id="firReportReqSelect" onchange="loadFirReport()">
+                <option value="">-- Pilih Request --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-filter"></i> FILTER STATUS</label>
+              <select id="firReportStatusFilter" onchange="renderFirReportTable()">
+                <option value="ALL">Semua</option>
+                <option value="DRAFT">Draft</option>
+                <option value="SUBMITTED">Submitted</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-laptop-medical"></i> FILTER MODEL</label>
+              <input type="text" id="firReportModelFilter" placeholder="Ketik model alat..." oninput="renderFirReportTable()" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-search"></i> CARI FIR NUMBER / SN</label>
+              <input type="text" id="firReportSearch" placeholder="Ketik FIR number atau SN produksi..." oninput="renderFirReportTable()" />
+            </div>
+            <div class="input-group">
+              <label>&nbsp;</label>
+              <button class="btn-secondary" style="padding:9px 16px;" onclick="loadFirReport()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+
+          <div id="firReportSummaryBox" style="background: rgba(15,23,42,0.7); border: 1px solid rgba(59,130,246,0.3); padding: 0.8rem 1rem; border-radius: 12px; margin-bottom: 1rem; display:none;">
+            <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
+              <span><strong style="color:#10B981;" id="firReportStatLaik">0</strong> <span style="color:#94A3B8;">Laik Pakai</span></span>
+              <span><strong style="color:#EF4444;" id="firReportStatTidakLaik">0</strong> <span style="color:#94A3B8;">Tidak Laik</span></span>
+              <span><strong style="color:#FCD34D;" id="firReportStatDraft">0</strong> <span style="color:#94A3B8;">Draft</span></span>
+              <span><strong style="color:#A5F3FC;" id="firReportStatTotal">0</strong> <span style="color:#94A3B8;">Total FIR</span></span>
+              <span style="margin-left:auto; color:#93C5FD;"><strong id="firReportFilterInfo">Menampilkan: -</strong></span>
+            </div>
+          </div>
+
+          <div class="service-table-container" style="max-height:600px; overflow:auto;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th style="width:50px;">NO</th>
+                  <th style="width:140px;">FIR NUMBER</th>
+                  <th style="width:130px;">REQUEST FROM</th>
+                  <th style="width:150px;">SN PRODUKSI</th>
+                  <th>PRODUK</th>
+                  <th style="width:120px;">MODEL</th>
+                  <th style="width:110px;">TANGGAL UJI</th>
+                  <th style="width:130px;">STATUS</th>
+                  <th style="width:130px;">KESIMPULAN</th>
+                  <th style="width:180px;">AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyFirReport">
+                <tr><td colspan="10" class="text-center text-muted">Pilih Request atau ubah filter Request From untuk memuat daftar FIR...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="firReportEmptyMsg" class="text-center text-muted" style="padding:2rem; display:none;">
+            Belum ada FIR untuk request ini.
+          </div>
+        </div>
+
+        <!-- ============ 9. REQUEST ALAT & CONSUMABLE (Phase 1) ============ -->
+        <div id="tabPembelian" class="tab-panel"></div>
+
+        <!-- ============ 10. LIST ALAT & CONSUMABLE (Phase 2) ============ -->
+        <div id="tabTools" class="tab-panel"></div>
+
+        <!-- ============ 11. KALIBRASI (Phase 3 — placeholder) ============ -->
+        <div id="tabKalibrasi" class="tab-panel"></div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: JADWAL QC ===================== -->
+<div id="scheduleModal" class="modal-bg">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3 style="color:#6EE7B7; font-size:1.05rem; margin:0;">
+        <i class="fas fa-calendar-check"></i> Konfirmasi &amp; Jadwalkan QC
+      </h3>
+      <button onclick="closeScheduleModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.5rem; cursor:pointer;">&times;</button>
+    </div>
+    <div id="scheduleRequestInfo" style="background:rgba(30,58,138,0.25); border:1px solid #3B82F6; padding:0.8rem; border-radius:10px; margin-bottom:1rem; font-size:0.8rem;"></div>
+    <div class="grid-pro" style="margin-bottom:1rem;">
+      <div class="input-group">
+        <label><i class="fas fa-calendar"></i> Tanggal QC</label>
+        <input type="date" id="schedDate" />
+      </div>
+      <div class="input-group">
+        <label><i class="fas fa-clock"></i> Jam QC</label>
+        <input type="time" id="schedTime" />
+      </div>
+      <div class="input-group full-width">
+        <label><i class="fas fa-user-check"></i> Petugas QC</label>
+        <input type="text" id="schedInspector" placeholder="Nama petugas QC" />
+      </div>
+      <div class="input-group full-width">
+        <label><i class="fas fa-sticky-note"></i> Catatan</label>
+        <textarea id="schedNotes" rows="2" placeholder="Catatan opsional..."></textarea>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn-secondary" onclick="closeScheduleModal()">Batal</button>
+      <button class="btn-success" onclick="saveQCSchedule()"><i class="fas fa-save"></i> Simpan Jadwal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: FIR ===================== -->
+<div id="firModal" role="dialog" aria-modal="true" aria-labelledby="firModalTitle" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:10000; align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#0F172A; border:1px solid #3B82F6; padding:0; border-radius:16px; width:960px; max-width:100%; max-height:95vh; display:flex; flex-direction:column;">
+    <div style="padding:1rem 1.5rem; border-bottom:1px solid #1E293B; display:flex; justify-content:space-between; align-items:center;">
+      <h3 id="firModalTitle" style="color:#6EE7B7; font-size:1.05rem; margin:0;">
+        <i class="fas fa-file-medical-alt"></i>
+        QC Execution · FIR — <span id="firModalSnLabel" style="color:#FCD34D;">-</span>
+        <span id="firModalModeBadge" style="font-size:0.7rem; padding:2px 8px; border-radius:20px; margin-left:8px; background:rgba(59,130,246,0.2); color:#93C5FD;">NEW</span>
+      </h3>
+      <button onclick="closeFirModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.5rem; cursor:pointer;">&times;</button>
+    </div>
+    <div id="firModalBody" style="overflow-y:auto; flex:1; padding:1.25rem;"></div>
+    <div style="padding:1rem 1.5rem; border-top:1px solid #1E293B; display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+      <div style="font-size:0.75rem; color:#94A3B8;">
+        Kesimpulan otomatis: <strong id="firAutoConclusionBadge" style="color:#FCD34D;">Menunggu input...</strong>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn-warning" onclick="closeFirModal()"><i class="fas fa-times"></i> Batal</button>
+        <button class="btn-secondary" onclick="saveFirDraft()"><i class="fas fa-save"></i> Simpan Draft</button>
+        <button class="btn-success" onclick="submitFir()"><i class="fas fa-paper-plane"></i> Kirim ke Manager QC untuk Approval</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; z-index:99999; color:white; font-size:20px;">
+  <i class="fas fa-spinner fa-pulse"></i> &nbsp; Memuat Data...
+</div>
+
+<div id="toastContainer"></div>
+
+<!-- ============================================================= -->
+<!-- FIR MODULE v9.0 — Multi-product engine                        -->
+<!-- ============================================================= -->
+<script src="fir.js?v=9.3.3" defer></script>
+
+<!-- FIR HANDLER per-produk -->
+<script src="fir-kinerja-ip.js?v=9.1" defer></script>
+<script src="fir-kinerja-sp.js?v=9.1" defer></script>
+<script src="fir-kinerja-ecg.js?v=9.2.2" defer></script>
+<script src="fir-kinerja-docking.js?v=9.3" defer></script>
+<script src="fir-kinerja-wbp.js?v=9.3" defer></script>
+<script src="fir-kinerja-p15.js?v=12" defer></script>
+<script src="fir-kinerja-s12.js?v=7" defer></script>
+
+<script src="QC.js?v=13" defer></script>
+<script src="qc-approval.js" defer></script>
+
+<!-- ============================================================= -->
+<!-- QC TOOLS MODULE — Request Alat/Consumable + Inventory + Usage -->
+<!-- Phase 1 + Phase 2 (Kalibrasi di Phase 3)                      -->
+<!-- ============================================================= -->
+<script src="qc-request-tools.js" defer></script>
+
+<!-- ⛔ [V13-1] Inline script printQCTeamReport/printQCOperatorReport
+     DIHAPUS dari qc.html — versi inline memakai toISOString().split('T')[0]
+     yang UTC-based (bug off-by-1-hari di zona WIB).
+     Fungsi yang sama sudah disediakan oleh QC.js dengan versi
+     timezone-safe (getFullYear/getMonth/getDate). -->
+
+</body>
+</html>

@@ -1,0 +1,1132 @@
+// ================================================================
+//  production.js — Full Production Management with SN Tracking
+//  Tanpa Dummy Data — semua array kosong siap diisi dari backend
+// ================================================================
+
+// ─── STATE (semua data kosong) ───
+const state = {
+    requests: [],      // { id, requestNo, requestDate, pjt, customer, product, model, qty, priority, requiredDate, status, estimasi }
+    orders: [],        // { id, orderNo, requestId, requestNo, approvalDate, manager, targetFinish, status, catatan, product, model, qty, priority, pic }
+    bom: [],           // { id, orderId, item, need, stock, reserved, available, status }
+    processes: [],     // { id, orderId, step, start, finish, pic, duration, status }
+    qc: [],            // { id, orderId, productionNo, qcHardware, qcSoftware, calibration, burnIn, finalQc, status, remark }
+    finished: [],      // { id, orderId, productionNo, finishDate, qtyFinish, qtyReject, qtyRepair, pic, warehouseReceive, status }
+    timeline: [],      // { id, orderId, activity, timestamp, details, pic, category }
+    inventory: [],     // { id, item, stock, reserved, available }
+    standardTimes: [], // { process, minutes }
+    units: {},         // { orderId: [ { id, orderId, factorySn, internalSn, customerSn, assembly, programming, qcHardware, qcSoftware, calibration, calibrationDate } ] }
+    currentTab: 'dashboard',
+    charts: {}
+};
+
+// ─── HELPERS ───
+function uid() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 6); }
+function today() { return new Date().toISOString().slice(0, 10); }
+function now() { return new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+function dateDisplay(d) { if (!d) return '—'; try { return new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return d; } }
+
+function statusBadge(status) {
+    const map = {
+        'Baru': 'new', 'New': 'new', 'Approved': 'approved', 'Rejected': 'rejected',
+        'Waiting Material': 'waiting', 'Material Ready': 'approved', 'Production': 'production',
+        'Assembly': 'production', 'Programming': 'production', 'Calibration': 'production',
+        'QC': 'qc', 'QC Process': 'qc', 'Finished': 'finished', 'Delivered': 'delivered',
+        'Overdue': 'overdue', 'REWORK': 'rework', 'Planning': 'new',
+        'Pass': 'pass', 'Fail': 'fail', 'Progress': 'progress', 'Ready': 'ready',
+        'Not Ready': 'notready', 'Done': 'done', 'Pending': 'pending'
+    };
+    const cls = map[status] || 'new';
+    return `<span class="status-badge ${cls}">${status}</span>`;
+}
+
+function priorityBadge(p) {
+    if (p === 'High' || p === 'Tinggi') return `<span class="priority-high">🔴 High</span>`;
+    if (p === 'Medium' || p === 'Sedang') return `<span class="priority-medium">🟡 Medium</span>`;
+    return `<span class="priority-low">🟢 Low</span>`;
+}
+
+function progressBar(pct) {
+    const p = Math.min(100, Math.max(0, pct));
+    return `<div class="progress-track"><div class="bar"><div class="fill" style="width:${p}%"></div></div><span class="pct">${Math.round(p)}%</span></div>`;
+}
+
+// ─── TAB SYSTEM ───
+document.querySelectorAll('#tabNav button').forEach(btn => {
+    btn.addEventListener('click', function() {
+        switchTab(this.dataset.tab);
+    });
+});
+
+function switchTab(tab) {
+    document.querySelectorAll('#tabNav button').forEach(b => b.classList.remove('active'));
+    document.querySelector(`#tabNav button[data-tab="${tab}"]`)?.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.getElementById(`tab-${tab}`)?.classList.add('active');
+    state.currentTab = tab;
+    const titles = {
+        dashboard: 'Dashboard', requests: 'Request Production', approval: 'Approval Production',
+        material: 'Material Verification', process: 'Production Process', assembly: 'Assembly',
+        programming: 'Programming', qc: 'QC Hardware & Software', calibration: 'Calibration',
+        finished: 'Finished Goods', history: 'History'
+    };
+    document.getElementById('pageTitle').innerHTML = `${titles[tab] || tab} <span>Production</span>`;
+    if (tab === 'dashboard') renderDashboard();
+    if (tab === 'requests') renderRequests();
+    if (tab === 'approval') renderApproval();
+    if (tab === 'material') renderMaterial();
+    if (tab === 'process') renderProcessOverview();
+    if (tab === 'assembly') renderAssembly();
+    if (tab === 'programming') renderProgramming();
+    if (tab === 'qc') renderQCSN();
+    if (tab === 'calibration') renderCalibration();
+    if (tab === 'finished') renderFinished();
+    if (tab === 'history') renderHistory();
+}
+
+// ─── MODAL ───
+function openModal(title, bodyHTML) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHTML;
+    document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+}
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+
+// ─── TOAST ───
+function showToast(msg) {
+    const existing = document.querySelector('.toast-msg');
+    if (existing) existing.remove();
+    const div = document.createElement('div');
+    div.className = 'toast-msg';
+    div.textContent = msg;
+    document.body.appendChild(div);
+    setTimeout(() => { div.style.opacity = '0'; div.style.transition = '0.3s'; setTimeout(() => div.remove(), 400); }, 3000);
+}
+
+// ─── REFRESH ───
+function refreshData() {
+    // Bisa dipanggil untuk reload data dari backend
+    renderAll();
+    showToast('🔄 Data refreshed');
+}
+
+// ─── RENDER ALL ───
+function renderAll() {
+    renderDashboard();
+    renderRequests();
+    renderApproval();
+    renderMaterial();
+    renderProcessOverview();
+    renderAssembly();
+    renderProgramming();
+    renderQCSN();
+    renderCalibration();
+    renderFinished();
+    renderHistory();
+    populateSelects();
+    renderStandardTimes();
+    document.getElementById('todayDate').textContent = today();
+}
+
+function populateSelects() {
+    const orders = state.orders;
+    const selMap = {
+        'matOrderFilter': 'matOrderFilter', 'procOrderFilter': 'procOrderFilter',
+        'asmOrderFilter': 'asmOrderFilter', 'prgOrderFilter': 'prgOrderFilter',
+        'qcSnOrderFilter': 'qcSnOrderFilter', 'calOrderFilter': 'calOrderFilter',
+        'fgOrderFilter': 'fgOrderFilter', 'historyOrderFilter': 'historyOrderFilter'
+    };
+    Object.values(selMap).forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">Pilih Production Order</option>';
+        orders.forEach(o => {
+            sel.innerHTML += `<option value="${o.id}" ${o.id===cur?'selected':''}>${o.orderNo} - ${o.product}</option>`;
+        });
+    });
+}
+
+function renderStandardTimes() {
+    const container = document.getElementById('stdTimeDisplay');
+    if (!container) return;
+    if (!state.standardTimes.length) {
+        container.innerHTML = '<span class="text-muted">Belum ada data standard time</span>';
+        return;
+    }
+    const total = state.standardTimes.reduce((s, p) => s + p.minutes, 0);
+    container.innerHTML = state.standardTimes.map(p =>
+        `<div><span style="color:#94a3b8;">${p.process}</span> <strong>${p.minutes} mnt</strong></div>`
+    ).join('') + `<div style="border-top:1px solid #253249;padding-top:4px;grid-column:1/-1;">
+        <span style="color:#94a3b8;">Total</span> <strong>${total} mnt / unit</strong>
+    </div>`;
+}
+
+// ─── DASHBOARD ───
+function renderDashboard() {
+    const reqs = state.requests;
+    const orders = state.orders;
+    const totalReq = reqs.length;
+    const waitingApp = reqs.filter(r => r.status === 'Baru' || r.status === 'New').length;
+    const waitingMat = orders.filter(o => o.status === 'Waiting Material' || o.status === 'Material Ready').length;
+    const production = orders.filter(o => ['Production', 'Assembly', 'Programming', 'Calibration'].includes(o.status)).length;
+    const qcCount = orders.filter(o => o.status === 'QC' || o.status === 'QC Process').length;
+    const finished = orders.filter(o => o.status === 'Finished' || o.status === 'Delivered').length;
+    const overdue = orders.filter(o => {
+        if (!o.targetFinish) return false;
+        return new Date(o.targetFinish) < new Date() && o.status !== 'Finished' && o.status !== 'Delivered';
+    }).length;
+
+    document.getElementById('kpiTotalReq').textContent = totalReq;
+    document.getElementById('kpiWaitingApproval').textContent = waitingApp;
+    document.getElementById('kpiWaitingMaterial').textContent = waitingMat;
+    document.getElementById('kpiProduction').textContent = production;
+    document.getElementById('kpiQc').textContent = qcCount;
+    document.getElementById('kpiFinished').textContent = finished;
+    document.getElementById('kpiOverdue').textContent = overdue;
+
+    const totalQty = orders.reduce((s, o) => s + (o.qty || 0), 0);
+    const stdTotal = state.standardTimes.reduce((s, p) => s + p.minutes, 0);
+    const totalEstMin = totalQty * stdTotal;
+    const totalEstHours = Math.round(totalEstMin / 60);
+    const totalEstDays = Math.round(totalEstHours / 8);
+
+    document.getElementById('anaStdTime').textContent = stdTotal ? stdTotal + ' mnt' : '—';
+    document.getElementById('anaQty').textContent = totalQty + ' unit';
+    document.getElementById('anaTotalEst').textContent = totalEstHours ? totalEstHours + ' jam (' + totalEstDays + ' hari)' : '—';
+    const targets = orders.map(o => o.targetFinish).filter(Boolean).sort();
+    document.getElementById('anaTarget').textContent = targets.length ? dateDisplay(targets[targets.length - 1]) : '—';
+    const done = orders.filter(o => o.status === 'Finished' || o.status === 'Delivered').length;
+    const pct = orders.length ? Math.round((done / orders.length) * 100) : 0;
+    document.getElementById('anaProgress').textContent = pct + '%';
+    const remaining = orders.filter(o => o.status !== 'Finished' && o.status !== 'Delivered').length;
+    document.getElementById('anaRemain').textContent = remaining + ' order';
+
+    const todayStr = today();
+    const weekStart = new Date();
+    weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+    const weekStartStr = weekStart.toISOString().slice(0, 10);
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    const monthStartStr = monthStart.toISOString().slice(0, 10);
+
+    document.getElementById('scheduleToday').textContent = orders.filter(o => o.targetFinish === todayStr).length;
+    document.getElementById('scheduleWeek').textContent = orders.filter(o => o.targetFinish >= weekStartStr && o.targetFinish <= todayStr).length;
+    document.getElementById('scheduleMonth').textContent = orders.filter(o => o.targetFinish >= monthStartStr && o.targetFinish <= todayStr).length;
+
+    renderCharts();
+}
+
+let chartInstances = {};
+
+function renderCharts() {
+    const ctx1 = document.getElementById('chartStatus')?.getContext('2d');
+    const ctx2 = document.getElementById('chartProgress')?.getContext('2d');
+    const ctx3 = document.getElementById('chartProduct')?.getContext('2d');
+    const ctx4 = document.getElementById('chartDelay')?.getContext('2d');
+    if (!ctx1) return;
+    Object.values(chartInstances).forEach(c => { try { c.destroy(); } catch (e) {} });
+    chartInstances = {};
+
+    const statusLabels = ['Request', 'Approval', 'Material', 'Production', 'QC', 'Finished'];
+    const statusData = [
+        state.requests.filter(r => r.status === 'Baru').length,
+        state.orders.filter(o => o.status === 'Approved' || o.status === 'Waiting Material').length,
+        state.orders.filter(o => o.status === 'Material Ready').length,
+        state.orders.filter(o => ['Production', 'Assembly', 'Programming', 'Calibration'].includes(o.status)).length,
+        state.orders.filter(o => o.status === 'QC' || o.status === 'QC Process').length,
+        state.orders.filter(o => o.status === 'Finished' || o.status === 'Delivered').length
+    ];
+    chartInstances.status = new Chart(ctx1, {
+        type: 'doughnut',
+        data: { labels: statusLabels, datasets: [{ data: statusData, backgroundColor: ['#3b82f6', '#8b5cf6', '#f59e0b', '#f472b6', '#06b6d4', '#10b981'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 6, color: '#94a3b8' } } } }
+    });
+
+    const prodNames = state.orders.map(o => o.orderNo).slice(0, 5);
+    const prodProgress = state.orders.map(o => {
+        if (o.status === 'Finished' || o.status === 'Delivered') return 100;
+        if (o.status === 'Production' || o.status === 'Assembly') return 60;
+        if (o.status === 'QC') return 80;
+        if (o.status === 'Material Ready') return 25;
+        return 10;
+    }).slice(0, 5);
+    chartInstances.progress = new Chart(ctx2, {
+        type: 'bar',
+        data: { labels: prodNames.length ? prodNames : ['No Data'], datasets: [{ label: 'Progress %', data: prodNames.length ? prodProgress : [0], backgroundColor: '#38bdf8', borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100, ticks: { color: '#64748b' } }, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    const prodMap = {};
+    state.orders.forEach(o => { prodMap[o.product] = (prodMap[o.product] || 0) + (o.qty || 0); });
+    const prodLabels = Object.keys(prodMap);
+    const prodData2 = Object.values(prodMap);
+    chartInstances.product = new Chart(ctx3, {
+        type: 'bar',
+        data: { labels: prodLabels.length ? prodLabels : ['No Data'], datasets: [{ label: 'Unit', data: prodLabels.length ? prodData2 : [0], backgroundColor: ['#34d399', '#60a5fa', '#f472b6', '#fbbf24'], borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#64748b' } }, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    const onTime = state.orders.filter(o => {
+        if (!o.targetFinish) return true;
+        return new Date(o.targetFinish) >= new Date() || o.status === 'Finished';
+    }).length;
+    const delay1 = state.orders.filter(o => {
+        if (!o.targetFinish || o.status === 'Finished') return false;
+        const diff = (new Date() - new Date(o.targetFinish)) / (1000 * 60 * 60 * 24);
+        return diff > 0 && diff <= 3;
+    }).length;
+    const delay2 = state.orders.filter(o => {
+        if (!o.targetFinish || o.status === 'Finished') return false;
+        const diff = (new Date() - new Date(o.targetFinish)) / (1000 * 60 * 60 * 24);
+        return diff > 3 && diff <= 7;
+    }).length;
+    const delay3 = state.orders.filter(o => {
+        if (!o.targetFinish || o.status === 'Finished') return false;
+        const diff = (new Date() - new Date(o.targetFinish)) / (1000 * 60 * 60 * 24);
+        return diff > 7;
+    }).length;
+    chartInstances.delay = new Chart(ctx4, {
+        type: 'bar',
+        data: { labels: ['On Time', '1-3 hari', '4-7 hari', '>7 hari'], datasets: [{ label: 'Jumlah', data: [onTime, delay1, delay2, delay3], backgroundColor: ['#34d399', '#fbbf24', '#f97316', '#ef4444'], borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#64748b' } }, x: { ticks: { color: '#64748b' } } } }
+    });
+}
+
+// ─── REQUESTS ───
+function renderRequests() {
+    const filter = document.getElementById('reqFilter')?.value?.toLowerCase() || '';
+    const statusFilter = document.getElementById('reqStatusFilter')?.value || '';
+    let data = state.requests;
+    if (filter) data = data.filter(r => r.requestNo?.toLowerCase().includes(filter) || r.customer?.toLowerCase().includes(filter) || r.product?.toLowerCase().includes(filter));
+    if (statusFilter) data = data.filter(r => r.status === statusFilter);
+
+    const tbody = document.getElementById('requestTableBody');
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="12" class="text-center text-muted" style="padding:24px;">Belum ada request</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(r => `
+        <tr>
+            <td><strong>${r.requestNo}</strong></td>
+            <td>${dateDisplay(r.requestDate)}</td>
+            <td>${r.pjt}</td>
+            <td>${r.customer}</td>
+            <td>${r.product}</td>
+            <td>${r.model}</td>
+            <td>${r.qty}</td>
+            <td>${priorityBadge(r.priority)}</td>
+            <td>${dateDisplay(r.requiredDate)}</td>
+            <td>${statusBadge(r.status)}</td>
+            <td>${r.estimasi || '—'}</td>
+            <td>
+                ${r.status === 'Baru' || r.status === 'New' ? `
+                    <button class="btn btn-success btn-xs" onclick="approveRequest('${r.id}')">✅ Approve</button>
+                    <button class="btn btn-danger btn-xs" onclick="rejectRequest('${r.id}')">❌ Reject</button>
+                ` : ''}
+                <button class="btn btn-outline btn-xs" onclick="viewRequest('${r.id}')">👁️</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function openRequestModal() {
+    openModal('📋 Request Produksi Baru', `
+        <div class="form-group"><label>PJT</label><input id="fReqPjt" placeholder="Nama PJT"></div>
+        <div class="form-group"><label>Customer</label><input id="fReqCustomer" placeholder="Nama Customer"></div>
+        <div class="form-group"><label>Product</label><input id="fReqProduct" placeholder="Nama Produk"></div>
+        <div class="form-group"><label>Model</label><input id="fReqModel" placeholder="Model"></div>
+        <div class="form-row">
+            <div class="form-group"><label>Qty</label><input id="fReqQty" type="number" value="1"></div>
+            <div class="form-group"><label>Priority</label>
+                <select id="fReqPriority"><option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option></select>
+            </div>
+        </div>
+        <div class="form-group"><label>Required Date</label><input id="fReqRequiredDate" type="date"></div>
+        <div class="form-group"><label>Catatan</label><textarea id="fReqRemark" placeholder="Catatan tambahan"></textarea></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+            <button class="btn btn-primary" onclick="submitRequest()">Kirim Request</button>
+        </div>
+    `);
+    document.getElementById('fReqRequiredDate').value = today();
+}
+
+function submitRequest() {
+    const data = {
+        id: 'req' + uid(),
+        requestNo: 'PR-' + String(state.requests.length + 1).padStart(5, '0'),
+        requestDate: today(),
+        pjt: document.getElementById('fReqPjt').value || 'Unknown',
+        customer: document.getElementById('fReqCustomer').value || 'Unknown',
+        product: document.getElementById('fReqProduct').value || 'Unknown',
+        model: document.getElementById('fReqModel').value || 'Unknown',
+        qty: parseInt(document.getElementById('fReqQty').value) || 1,
+        priority: document.getElementById('fReqPriority').value,
+        requiredDate: document.getElementById('fReqRequiredDate').value || today(),
+        status: 'Baru',
+        estimasi: '—'
+    };
+    state.requests.push(data);
+    state.timeline.push({
+        id: 'tl' + uid(),
+        orderId: data.id,
+        activity: 'Request Created',
+        timestamp: now(),
+        details: `${data.requestNo} dibuat oleh ${data.pjt}`,
+        pic: data.pjt,
+        category: 'Request'
+    });
+    closeModal();
+    renderAll();
+    showToast('✅ Request berhasil dibuat!');
+}
+
+function approveRequest(id) {
+    const req = state.requests.find(r => r.id === id);
+    if (!req) return;
+    req.status = 'Approved';
+    const order = {
+        id: 'ord' + uid(),
+        orderNo: 'PO-' + String(state.orders.length + 1).padStart(5, '0'),
+        requestId: req.id,
+        requestNo: req.requestNo,
+        approvalDate: today(),
+        manager: 'Hendra Wijaya',
+        targetFinish: req.requiredDate,
+        status: 'Waiting Material',
+        catatan: 'Approved',
+        product: req.product,
+        model: req.model,
+        qty: req.qty,
+        priority: req.priority,
+        pic: '—'
+    };
+    state.orders.push(order);
+    generateBOM(order.id, req.product, req.qty);
+    const units = [];
+    for (let i = 1; i <= req.qty; i++) {
+        units.push({ id: 'u' + uid(), orderId: order.id, factorySn: '', internalSn: '', customerSn: '', assembly: 'Pending', programming: 'Pending', qcHardware: 'Pending', qcSoftware: 'Pending', calibration: 'Pending', calibrationDate: '' });
+    }
+    state.units[order.id] = units;
+    state.timeline.push({
+        id: 'tl' + uid(),
+        orderId: order.id,
+        activity: 'Approved',
+        timestamp: now(),
+        details: `${req.requestNo} disetujui`,
+        pic: 'Hendra Wijaya',
+        category: 'Approval'
+    });
+    renderAll();
+    showToast('✅ Request approved! Production Order created.');
+}
+
+function rejectRequest(id) {
+    const req = state.requests.find(r => r.id === id);
+    if (!req) return;
+    req.status = 'Rejected';
+    state.timeline.push({
+        id: 'tl' + uid(),
+        orderId: req.id,
+        activity: 'Rejected',
+        timestamp: now(),
+        details: `${req.requestNo} ditolak`,
+        pic: 'Manager',
+        category: 'Approval'
+    });
+    renderAll();
+    showToast('❌ Request rejected.');
+}
+
+function viewRequest(id) {
+    const req = state.requests.find(r => r.id === id);
+    if (!req) return;
+    openModal('📄 Detail Request', `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;">
+            <div><strong>No:</strong> ${req.requestNo}</div>
+            <div><strong>Tanggal:</strong> ${dateDisplay(req.requestDate)}</div>
+            <div><strong>PJT:</strong> ${req.pjt}</div>
+            <div><strong>Customer:</strong> ${req.customer}</div>
+            <div><strong>Product:</strong> ${req.product}</div>
+            <div><strong>Model:</strong> ${req.model}</div>
+            <div><strong>Qty:</strong> ${req.qty}</div>
+            <div><strong>Priority:</strong> ${priorityBadge(req.priority)}</div>
+            <div><strong>Required Date:</strong> ${dateDisplay(req.requiredDate)}</div>
+            <div><strong>Status:</strong> ${statusBadge(req.status)}</div>
+            <div><strong>Estimasi:</strong> ${req.estimasi || '—'}</div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal()">Tutup</button></div>
+    `);
+}
+
+// ─── APPROVAL ───
+function renderApproval() {
+    const filter = document.getElementById('appFilter')?.value?.toLowerCase() || '';
+    const statusFilter = document.getElementById('appStatusFilter')?.value || '';
+    let data = state.orders;
+    if (filter) data = data.filter(o => o.orderNo?.toLowerCase().includes(filter) || o.product?.toLowerCase().includes(filter) || o.requestNo?.toLowerCase().includes(filter));
+    if (statusFilter) data = data.filter(o => o.status === statusFilter);
+
+    const tbody = document.getElementById('approvalTableBody');
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted" style="padding:24px;">Belum ada data approval</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(o => `
+        <tr>
+            <td><strong>${o.orderNo}</strong></td>
+            <td>${o.requestNo || '—'}</td>
+            <td>${dateDisplay(o.approvalDate)}</td>
+            <td>${o.manager || '—'}</td>
+            <td>${dateDisplay(o.targetFinish)}</td>
+            <td>${statusBadge(o.status)}</td>
+            <td>${o.catatan || '—'}</td>
+            <td>
+                ${o.status === 'Waiting Material' ? `<button class="btn btn-success btn-xs" onclick="confirmMaterial('${o.id}')">✅ Material Ready</button>` : ''}
+                ${o.status === 'Material Ready' ? `<button class="btn btn-primary btn-xs" onclick="startProductionOrder('${o.id}')">▶️ Start Production</button>` : ''}
+            </td>
+        </tr>
+    `).join('');
+}
+
+function confirmMaterial(orderId) {
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) return;
+    order.status = 'Material Ready';
+    state.timeline.push({ id: 'tl' + uid(), orderId: orderId, activity: 'Material Ready', timestamp: now(), details: `Material untuk ${order.orderNo} telah siap`, pic: 'Warehouse', category: 'Material' });
+    renderAll();
+    showToast('✅ Material confirmed ready!');
+}
+
+function startProductionOrder(orderId) {
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) return;
+    order.status = 'Assembly';
+    state.timeline.push({ id: 'tl' + uid(), orderId: orderId, activity: 'Production Started', timestamp: now(), details: `Produksi ${order.orderNo} dimulai (Assembly)`, pic: order.pic || 'Production Team', category: 'Assembly' });
+    renderAll();
+    showToast('▶️ Production started!');
+}
+
+// ─── MATERIAL ───
+function renderMaterial() {
+    const tbody = document.getElementById('materialTableBody');
+    const orderId = document.getElementById('matOrderFilter')?.value;
+    let data = state.bom;
+    if (orderId) data = data.filter(b => b.orderId === orderId);
+
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding:24px;">Pilih Production Order untuk melihat BOM</td></tr>`;
+        document.getElementById('materialSummary').innerHTML = '';
+        document.getElementById('matStatusLabel').textContent = '';
+        return;
+    }
+
+    tbody.innerHTML = data.map(b => `
+        <tr>
+            <td><strong>${b.item}</strong></td>
+            <td>${b.need}</td>
+            <td>${b.stock}</td>
+            <td>${b.reserved}</td>
+            <td>${b.available}</td>
+            <td>${statusBadge(b.status === 'Ready' ? 'Ready' : 'Not Ready')}</td>
+        </tr>
+    `).join('');
+
+    const total = data.length;
+    const ready = data.filter(b => b.status === 'Ready').length;
+    const notReady = data.filter(b => b.status === 'Not Ready').length;
+    const allReady = notReady === 0;
+    document.getElementById('materialSummary').innerHTML = `
+        <div style="display:flex;gap:20px;flex-wrap:wrap;">
+            <span>📦 Total Item: <strong>${total}</strong></span>
+            <span style="color:#4ade80;">✅ Ready: <strong>${ready}</strong></span>
+            <span style="color:#f87171;">⚠️ Not Ready: <strong>${notReady}</strong></span>
+            ${allReady ? '<span style="color:#4ade80;">✅ Semua material siap</span>' : '<span style="color:#fbbf24;">🔄 Mohon lakukan Request Warehouse</span>'}
+        </div>
+    `;
+    document.getElementById('matStatusLabel').textContent = allReady ? '✅ Warehouse Status: READY' : '⚠️ Warehouse Status: NOT READY';
+    document.getElementById('matStatusLabel').style.color = allReady ? '#4ade80' : '#f87171';
+}
+
+function generateBOM(orderId, product, qty) {
+    state.bom = state.bom.filter(b => b.orderId !== orderId);
+    const items = ['PCB', 'Housing', 'LCD', 'Adapter', 'Packing Box', 'Manual Book', 'Label', 'Sticker', 'Serial Number Label', 'Power Cord', 'Fuse', 'Sparepart'];
+    items.forEach(item => {
+        const inv = state.inventory.find(i => i.item === item);
+        const stock = inv ? inv.stock : 0;
+        const reserved = inv ? inv.reserved : 0;
+        const available = inv ? inv.available : 0;
+        const need = qty;
+        const status = available >= need ? 'Ready' : 'Not Ready';
+        state.bom.push({ id: 'bom' + uid(), orderId: orderId, item: item, need: need, stock: stock, reserved: reserved, available: available, status: status });
+    });
+}
+
+function analyzeBOM() {
+    const orderId = document.getElementById('matOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) { showToast('⚠️ Order tidak ditemukan'); return; }
+    generateBOM(orderId, order.product, order.qty);
+    renderMaterial();
+    showToast('✅ BOM dianalisis ulang');
+}
+
+function requestWarehouse() {
+    const orderId = document.getElementById('matOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const bomItems = state.bom.filter(b => b.orderId === orderId && b.status === 'Not Ready');
+    if (!bomItems.length) { showToast('✅ Semua material sudah ready'); return; }
+    const items = bomItems.map(b => b.item).join(', ');
+    state.timeline.push({ id: 'tl' + uid(), orderId: orderId, activity: 'Warehouse Requested', timestamp: now(), details: `Request material ke warehouse: ${items}`, pic: 'Production', category: 'Material' });
+    // Simulasi: beberapa material menjadi ready
+    bomItems.forEach(b => {
+        if (Math.random() > 0.3) {
+            b.status = 'Ready';
+            const inv = state.inventory.find(i => i.item === b.item);
+            if (inv) {
+                const add = Math.min(b.need - b.available, 20);
+                inv.stock += add;
+                inv.available += add;
+            }
+        }
+    });
+    renderAll();
+    showToast('📦 Request Warehouse telah dikirim!');
+}
+
+// ─── PROCESS OVERVIEW ───
+function renderProcessOverview() {
+    const orderId = document.getElementById('procOrderFilter')?.value;
+    let data = state.processes;
+    if (orderId) data = data.filter(p => p.orderId === orderId);
+
+    const timeline = document.getElementById('processTimeline');
+    if (data.length) {
+        const steps = data.map(p => p.step);
+        const statuses = data.map(p => p.status);
+        timeline.innerHTML = `
+            <div class="timeline-horiz">
+                ${steps.map((s, i) => `
+                    <div class="seg ${statuses[i] === 'done' ? 'done' : statuses[i] === 'active' ? 'active' : 'pending'}">
+                        ${s.substring(0,4)}
+                        <span class="label">${s}</span>
+                    </div>
+                `).join('')}
+            </div>
+            <div style="font-size:10px;color:#64748b;margin-top:8px;">
+                ${statuses.filter(s => s === 'done').length} / ${steps.length} selesai
+            </div>
+        `;
+    } else {
+        timeline.innerHTML = '<div class="text-muted" style="padding:6px 0;">Pilih order untuk melihat timeline</div>';
+    }
+
+    const tbody = document.getElementById('processTableBody');
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding:16px;">Tidak ada data proses</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(p => `
+        <tr>
+            <td><strong>${p.step}</strong></td>
+            <td>${p.start || '—'}</td>
+            <td>${p.finish || '—'}</td>
+            <td>${p.pic || '—'}</td>
+            <td>${p.duration || '—'}</td>
+            <td>${p.status === 'done' ? '✅ Done' : p.status === 'active' ? '🟢 In Progress' : '⏳ Pending'}</td>
+        </tr>
+    `).join('');
+}
+
+function loadProcessOverview() {
+    const orderId = document.getElementById('procOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const existing = state.processes.filter(p => p.orderId === orderId);
+    if (!existing.length) {
+        const steps = ['Material Receive', 'Assembly', 'Programming', 'QC Hardware', 'QC Software', 'Calibration', 'Packaging'];
+        const pics = ['Agus', 'Budi', 'Asep', 'Rian', 'Doni', 'Eko', 'Fajar'];
+        steps.forEach((s, i) => {
+            state.processes.push({ id: 'proc' + uid(), orderId: orderId, step: s, start: '', finish: '', pic: pics[i] || '—', duration: '', status: 'pending' });
+        });
+    }
+    renderProcessOverview();
+    showToast('🔄 Process loaded');
+}
+
+// ─── ASSEMBLY ───
+function renderAssembly() {
+    const orderId = document.getElementById('asmOrderFilter')?.value;
+    let units = [];
+    if (orderId && state.units[orderId]) units = state.units[orderId];
+
+    const tbody = document.getElementById('assemblyTableBody');
+    if (!units.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding:24px;">Pilih Production Order atau load units</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = units.map((u, idx) => `
+        <tr>
+            <td>${idx + 1}</td>
+            <td><input class="sn-input" value="${u.factorySn || ''}" placeholder="Factory SN" onchange="updateUnitField('${u.id}','factorySn',this.value)"></td>
+            <td><input class="sn-input small" value="${u.internalSn || ''}" placeholder="NABxxxxx" onchange="updateUnitField('${u.id}','internalSn',this.value)"></td>
+            <td><input class="sn-input large" value="${u.customerSn || ''}" placeholder="Customer SN" onchange="updateUnitField('${u.id}','customerSn',this.value)"></td>
+            <td>${statusBadge(u.assembly)}</td>
+            <td>
+                ${u.assembly === 'Pending' ? `<button class="btn btn-success btn-xs" onclick="markAssembled('${u.id}')">✅ Mark</button>` : `<span style="color:#4ade80;">✔ Done</span>`}
+            </td>
+        </tr>
+    `).join('');
+}
+
+function loadAssembly() {
+    const orderId = document.getElementById('asmOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    if (!state.units[orderId]) {
+        const order = state.orders.find(o => o.id === orderId);
+        if (!order) { showToast('⚠️ Order tidak ditemukan'); return; }
+        const units = [];
+        for (let i = 1; i <= order.qty; i++) {
+            units.push({ id: 'u' + uid(), orderId: orderId, factorySn: '', internalSn: '', customerSn: '', assembly: 'Pending', programming: 'Pending', qcHardware: 'Pending', qcSoftware: 'Pending', calibration: 'Pending', calibrationDate: '' });
+        }
+        state.units[orderId] = units;
+    }
+    renderAssembly();
+    showToast('🔄 Units loaded');
+}
+
+function generateInternalSN() {
+    const orderId = document.getElementById('asmOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const units = state.units[orderId];
+    if (!units || !units.length) { showToast('⚠️ Tidak ada unit'); return; }
+    const startNum = 1;
+    units.forEach((u, idx) => {
+        if (!u.internalSn) {
+            u.internalSn = `NAB${String(startNum + idx).padStart(5, '0')}`;
+        }
+    });
+    renderAssembly();
+    showToast('🏷️ Internal SN generated!');
+}
+
+function markAssembled(unitId) {
+    const unit = findUnit(unitId);
+    if (!unit) return;
+    unit.assembly = 'Done';
+    const order = state.orders.find(o => o.id === unit.orderId);
+    state.timeline.push({ id: 'tl' + uid(), orderId: unit.orderId, activity: 'Unit Assembled', timestamp: now(), details: `Unit ${unit.internalSn || unit.factorySn} assembled`, pic: order?.pic || 'Production', category: 'Assembly' });
+    const units = state.units[unit.orderId] || [];
+    const allDone = units.every(u => u.assembly === 'Done');
+    if (allDone && units.length > 0) {
+        const ord = state.orders.find(o => o.id === unit.orderId);
+        if (ord) ord.status = 'Programming';
+        state.timeline.push({ id: 'tl' + uid(), orderId: unit.orderId, activity: 'Assembly Complete', timestamp: now(), details: `Semua unit selesai assembly, lanjut programming`, pic: 'Production', category: 'Assembly' });
+        showToast('🏁 Semua unit selesai assembly! Lanjut programming.');
+    }
+    renderAll();
+    showToast('✅ Unit marked as assembled');
+}
+
+function markAllAssembled() {
+    const orderId = document.getElementById('asmOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const units = state.units[orderId];
+    if (!units || !units.length) { showToast('⚠️ Tidak ada unit'); return; }
+    units.forEach(u => { u.assembly = 'Done'; });
+    const ord = state.orders.find(o => o.id === orderId);
+    if (ord) ord.status = 'Programming';
+    state.timeline.push({ id: 'tl' + uid(), orderId: orderId, activity: 'All Assembled', timestamp: now(), details: `Semua unit selesai assembly untuk ${ord?.orderNo || 'order'}`, pic: 'Production', category: 'Assembly' });
+    renderAll();
+    showToast('✅ Semua unit marked as assembled!');
+}
+
+function findUnit(unitId) {
+    for (const key in state.units) {
+        const found = state.units[key].find(u => u.id === unitId);
+        if (found) return found;
+    }
+    return null;
+}
+
+function updateUnitField(unitId, field, value) {
+    const unit = findUnit(unitId);
+    if (unit) unit[field] = value;
+}
+
+// ─── PROGRAMMING ───
+function renderProgramming() {
+    const orderId = document.getElementById('prgOrderFilter')?.value;
+    let units = [];
+    if (orderId && state.units[orderId]) units = state.units[orderId];
+
+    const tbody = document.getElementById('programmingTableBody');
+    if (!units.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted" style="padding:24px;">Pilih Production Order atau load units</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = units.map((u, idx) => `
+        <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${u.internalSn || u.factorySn || '—'}</strong></td>
+            <td>${statusBadge(u.programming)}</td>
+            <td>
+                ${u.programming === 'Pending' ? `<button class="btn btn-success btn-xs" onclick="markProgrammed('${u.id}')">✅ Mark</button>` : `<span style="color:#4ade80;">✔ Done</span>`}
+            </td>
+        </tr>
+    `).join('');
+}
+
+function loadProgramming() {
+    const orderId = document.getElementById('prgOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    if (!state.units[orderId]) {
+        const order = state.orders.find(o => o.id === orderId);
+        if (!order) { showToast('⚠️ Order tidak ditemukan'); return; }
+        const units = [];
+        for (let i = 1; i <= order.qty; i++) {
+            units.push({ id: 'u' + uid(), orderId: orderId, factorySn: '', internalSn: '', customerSn: '', assembly: 'Pending', programming: 'Pending', qcHardware: 'Pending', qcSoftware: 'Pending', calibration: 'Pending', calibrationDate: '' });
+        }
+        state.units[orderId] = units;
+    }
+    renderProgramming();
+    showToast('🔄 Units loaded');
+}
+
+function markProgrammed(unitId) {
+    const unit = findUnit(unitId);
+    if (!unit) return;
+    unit.programming = 'Done';
+    const order = state.orders.find(o => o.id === unit.orderId);
+    state.timeline.push({ id: 'tl' + uid(), orderId: unit.orderId, activity: 'Unit Programmed', timestamp: now(), details: `Unit ${unit.internalSn || unit.factorySn} programmed`, pic: order?.pic || 'Production', category: 'Programming' });
+    const units = state.units[unit.orderId] || [];
+    const allDone = units.every(u => u.programming === 'Done');
+    if (allDone && units.length > 0) {
+        const ord = state.orders.find(o => o.id === unit.orderId);
+        if (ord) ord.status = 'QC';
+        state.timeline.push({ id: 'tl' + uid(), orderId: unit.orderId, activity: 'Programming Complete', timestamp: now(), details: `Semua unit selesai programming, lanjut QC`, pic: 'Production', category: 'Programming' });
+        showToast('🏁 Semua unit selesai programming! Lanjut QC.');
+    }
+    renderAll();
+    showToast('✅ Unit marked as programmed');
+}
+
+function markAllProgrammed() {
+    const orderId = document.getElementById('prgOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const units = state.units[orderId];
+    if (!units || !units.length) { showToast('⚠️ Tidak ada unit'); return; }
+    units.forEach(u => { u.programming = 'Done'; });
+    const ord = state.orders.find(o => o.id === orderId);
+    if (ord) ord.status = 'QC';
+    state.timeline.push({ id: 'tl' + uid(), orderId: orderId, activity: 'All Programmed', timestamp: now(), details: `Semua unit selesai programming untuk ${ord?.orderNo || 'order'}`, pic: 'Production', category: 'Programming' });
+    renderAll();
+    showToast('✅ Semua unit marked as programmed!');
+}
+
+// ─── QC HARDWARE & SOFTWARE ───
+function renderQCSN() {
+    const orderId = document.getElementById('qcSnOrderFilter')?.value;
+    let units = [];
+    if (orderId && state.units[orderId]) units = state.units[orderId];
+
+    const tbody = document.getElementById('qcSnTableBody');
+    if (!units.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding:24px;">Pilih Production Order atau load units</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = units.map((u, idx) => `
+        <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${u.internalSn || u.factorySn || '—'}</strong></td>
+            <td>
+                <select style="padding:2px 6px;border-radius:6px;border:1px solid #2d3a4f;background:#0f172a;color:#e2e8f0;font-size:10px;" onchange="updateQcHardware('${u.id}', this.value)">
+                    <option value="Pending" ${u.qcHardware === 'Pending' ? 'selected' : ''}>⏳ Pending</option>
+                    <option value="Pass" ${u.qcHardware === 'Pass' ? 'selected' : ''}>✅ Pass</option>
+                    <option value="Fail" ${u.qcHardware === 'Fail' ? 'selected' : ''}>❌ Fail</option>
+                </select>
+            </td>
+            <td>
+                <select style="padding:2px 6px;border-radius:6px;border:1px solid #2d3a4f;background:#0f172a;color:#e2e8f0;font-size:10px;" onchange="updateQcSoftware('${u.id}', this.value)">
+                    <option value="Pending" ${u.qcSoftware === 'Pending' ? 'selected' : ''}>⏳ Pending</option>
+                    <option value="Pass" ${u.qcSoftware === 'Pass' ? 'selected' : ''}>✅ Pass</option>
+                    <option value="Fail" ${u.qcSoftware === 'Fail' ? 'selected' : ''}>❌ Fail</option>
+                </select>
+            </td>
+            <td>${u.qcHardware === 'Pass' && u.qcSoftware === 'Pass' ? statusBadge('Pass') : u.qcHardware === 'Fail' || u.qcSoftware === 'Fail' ? statusBadge('Fail') : statusBadge('Progress')}</td>
+            <td>
+                ${u.qcHardware !== 'Pending' && u.qcSoftware !== 'Pending' ? `<span style="color:#4ade80;">✔ Done</span>` : `<span style="color:#fbbf24;">⏳ In Progress</span>`}
+            </td>
+        </tr>
+    `).join('');
+}
+
+function loadQCSN() {
+    const orderId = document.getElementById('qcSnOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    if (!state.units[orderId]) {
+        const order = state.orders.find(o => o.id === orderId);
+        if (!order) { showToast('⚠️ Order tidak ditemukan'); return; }
+        const units = [];
+        for (let i = 1; i <= order.qty; i++) {
+            units.push({ id: 'u' + uid(), orderId: orderId, factorySn: '', internalSn: '', customerSn: '', assembly: 'Pending', programming: 'Pending', qcHardware: 'Pending', qcSoftware: 'Pending', calibration: 'Pending', calibrationDate: '' });
+        }
+        state.units[orderId] = units;
+    }
+    renderQCSN();
+    showToast('🔄 Units loaded');
+}
+
+function updateQcHardware(unitId, value) {
+    const unit = findUnit(unitId);
+    if (unit) { unit.qcHardware = value;
+        checkQCDone(unit); }
+}
+
+function updateQcSoftware(unitId, value) {
+    const unit = findUnit(unitId);
+    if (unit) { unit.qcSoftware = value;
+        checkQCDone(unit); }
+}
+
+function checkQCDone(unit) {
+    if (unit.qcHardware === 'Pass' && unit.qcSoftware === 'Pass') {
+        const order = state.orders.find(o => o.id === unit.orderId);
+        state.timeline.push({ id: 'tl' + uid(), orderId: unit.orderId, activity: 'Unit QC Passed', timestamp: now(), details: `Unit ${unit.internalSn || unit.factorySn} passed QC Hardware & Software`, pic: order?.pic || 'QC', category: 'QC' });
+        const units = state.units[unit.orderId] || [];
+        const allPass = units.every(u => u.qcHardware === 'Pass' && u.qcSoftware === 'Pass');
+        if (allPass && units.length > 0) {
+            const ord = state.orders.find(o => o.id === unit.orderId);
+            if (ord) ord.status = 'Calibration';
+            state.timeline.push({ id: 'tl' + uid(), orderId: unit.orderId, activity: 'QC Complete', timestamp: now(), details: `Semua unit lulus QC, lanjut calibration`, pic: 'QC', category: 'QC' });
+            showToast('🏁 Semua unit lulus QC! Lanjut calibration.');
+        }
+        renderAll();
+    } else if (unit.qcHardware === 'Fail' || unit.qcSoftware === 'Fail') {
+        showToast('❌ QC Fail! Unit perlu rework.');
+        state.timeline.push({ id: 'tl' + uid(), orderId: unit.orderId, activity: 'QC Failed', timestamp: now(), details: `Unit ${unit.internalSn || unit.factorySn} failed QC`, pic: 'QC', category: 'QC' });
+    }
+}
+
+function markAllQCPass() {
+    const orderId = document.getElementById('qcSnOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const units = state.units[orderId];
+    if (!units || !units.length) { showToast('⚠️ Tidak ada unit'); return; }
+    units.forEach(u => { u.qcHardware = 'Pass';
+        u.qcSoftware = 'Pass'; });
+    const ord = state.orders.find(o => o.id === orderId);
+    if (ord) ord.status = 'Calibration';
+    state.timeline.push({ id: 'tl' + uid(), orderId: orderId, activity: 'All QC Passed', timestamp: now(), details: `Semua unit lulus QC untuk ${ord?.orderNo || 'order'}`, pic: 'QC', category: 'QC' });
+    renderAll();
+    showToast('✅ Semua unit marked as QC Pass!');
+}
+
+// ─── CALIBRATION ───
+function renderCalibration() {
+    const orderId = document.getElementById('calOrderFilter')?.value;
+    let units = [];
+    if (orderId && state.units[orderId]) units = state.units[orderId];
+
+    const tbody = document.getElementById('calibrationTableBody');
+    if (!units.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">Pilih Production Order atau load units</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = units.map((u, idx) => `
+        <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${u.internalSn || u.factorySn || '—'}</strong></td>
+            <td>${statusBadge(u.calibration)}</td>
+            <td>${u.calibrationDate ? dateDisplay(u.calibrationDate) : '—'}</td>
+            <td>
+                ${u.calibration === 'Pass' ? '<span style="color:#4ade80;">✅ Dari QC Division</span>' : 
+                 u.calibration === 'Fail' ? '<span style="color:#f87171;">❌ Dari QC Division</span>' :
+                 '<span style="color:#fbbf24;">⏳ Menunggu dari QC</span>'}
+            </td>
+        </tr>
+    `).join('');
+}
+
+function loadCalibration() {
+    const orderId = document.getElementById('calOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    if (!state.units[orderId]) {
+        const order = state.orders.find(o => o.id === orderId);
+        if (!order) { showToast('⚠️ Order tidak ditemukan'); return; }
+        const units = [];
+        for (let i = 1; i <= order.qty; i++) {
+            units.push({ id: 'u' + uid(), orderId: orderId, factorySn: '', internalSn: '', customerSn: '', assembly: 'Pending', programming: 'Pending', qcHardware: 'Pending', qcSoftware: 'Pending', calibration: 'Pending', calibrationDate: '' });
+        }
+        state.units[orderId] = units;
+    }
+    renderCalibration();
+    showToast('🔄 Units loaded');
+}
+
+function markAllCalibrated() {
+    const orderId = document.getElementById('calOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const units = state.units[orderId];
+    if (!units || !units.length) { showToast('⚠️ Tidak ada unit'); return; }
+    units.forEach(u => {
+        u.calibration = 'Pass';
+        u.calibrationDate = today();
+    });
+    const ord = state.orders.find(o => o.id === orderId);
+    if (ord) ord.status = 'Finished';
+    state.timeline.push({ id: 'tl' + uid(), orderId: orderId, activity: 'Calibration Complete', timestamp: now(), details: `Semua unit selesai calibration dari QC division untuk ${ord?.orderNo || 'order'}`, pic: 'QC Division', category: 'Calibration' });
+    renderAll();
+    showToast('✅ Semua unit calibrated! (Data dari QC division)');
+}
+
+// ─── FINISHED ───
+function renderFinished() {
+    const tbody = document.getElementById('fgTableBody');
+    let data = state.finished;
+    const orderId = document.getElementById('fgOrderFilter')?.value;
+    if (orderId) data = data.filter(f => f.orderId === orderId);
+
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted" style="padding:24px;">Belum ada data finished goods</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(f => `
+        <tr>
+            <td>${dateDisplay(f.finishDate)}</td>
+            <td><strong>${f.qtyFinish}</strong></td>
+            <td>${f.qtyReject || 0}</td>
+            <td>${f.qtyRepair || 0}</td>
+            <td>${f.pic || '—'}</td>
+            <td>${f.warehouseReceive || '—'}</td>
+            <td>${statusBadge(f.status || 'Finished')}</td>
+        </tr>
+    `).join('');
+}
+
+function generateFG() {
+    const orderId = document.getElementById('fgOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) { showToast('⚠️ Order tidak ditemukan'); return; }
+    if (order.status !== 'Finished' && order.status !== 'Calibration') {
+        showToast('⚠️ Order harus dalam status Finished atau Calibration terlebih dahulu');
+        return;
+    }
+    const existing = state.finished.find(f => f.orderId === orderId);
+    if (existing) { showToast('⚠️ Finished Goods sudah dibuat'); return; }
+
+    state.finished.push({
+        id: 'fg' + uid(),
+        orderId: orderId,
+        productionNo: order.orderNo,
+        finishDate: today(),
+        qtyFinish: order.qty,
+        qtyReject: 0,
+        qtyRepair: 0,
+        pic: order.pic || 'Production',
+        warehouseReceive: 'Gudang Utama',
+        status: 'Delivered'
+    });
+
+    order.status = 'Delivered';
+    state.timeline.push({ id: 'tl' + uid(), orderId: orderId, activity: 'Finished Goods Generated', timestamp: now(), details: `${order.orderNo} selesai, ${order.qty} unit siap`, pic: 'Production', category: 'Finished' });
+    renderAll();
+    showToast('🏁 Finished Goods berhasil dibuat!');
+}
+
+function generateSerahTerima() {
+    const orderId = document.getElementById('fgOrderFilter')?.value;
+    if (!orderId) { showToast('⚠️ Pilih Production Order'); return; }
+    const fg = state.finished.find(f => f.orderId === orderId);
+    if (!fg) { showToast('⚠️ Belum ada Finished Goods'); return; }
+    showToast(`📄 Serah Terima ${fg.productionNo} — ${fg.qtyFinish} unit ke ${fg.warehouseReceive}`);
+    state.timeline.push({ id: 'tl' + uid(), orderId: orderId, activity: 'Serah Terima', timestamp: now(), details: `Serah terima ${fg.productionNo} ke warehouse`, pic: 'Production', category: 'Finished' });
+    renderAll();
+}
+
+// ─── HISTORY ───
+function renderHistory() {
+    const filter = document.getElementById('historyFilter')?.value?.toLowerCase() || '';
+    const orderFilter = document.getElementById('historyOrderFilter')?.value || '';
+    const statusFilter = document.getElementById('historyStatusFilter')?.value || '';
+    const dateFilter = document.getElementById('historyDateFilter')?.value || '';
+
+    let data = state.timeline;
+    if (filter) data = data.filter(t => t.activity?.toLowerCase().includes(filter) || t.details?.toLowerCase().includes(filter) || t.pic?.toLowerCase().includes(filter));
+    if (orderFilter) data = data.filter(t => t.orderId === orderFilter);
+    if (statusFilter) data = data.filter(t => t.category === statusFilter);
+    if (dateFilter) data = data.filter(t => t.timestamp?.includes(dateFilter));
+
+    data = data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+    const tbody = document.getElementById('historyTableBody');
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">Belum ada history</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(t => `
+        <tr>
+            <td style="white-space:nowrap;">${t.timestamp}</td>
+            <td>${t.orderId ? state.orders.find(o=>o.id===t.orderId)?.orderNo || '—' : '—'}</td>
+            <td><span class="tag primary">${t.activity}</span></td>
+            <td>${t.details || '—'}</td>
+            <td>${t.pic || '—'}</td>
+        </tr>
+    `).join('');
+}
+
+// ─── INIT ───
+document.addEventListener('DOMContentLoaded', function() {
+    // Data standard times default (bisa diisi dari backend)
+    state.standardTimes = [
+        { process: 'Assembly', minutes: 20 },
+        { process: 'Programming', minutes: 10 },
+        { process: 'QC', minutes: 15 },
+        { process: 'Calibration', minutes: 12 },
+        { process: 'Packaging', minutes: 8 },
+    ];
+
+    // Inventory default (bisa diisi dari backend)
+    state.inventory = [
+        { id: 'inv1', item: 'PCB', stock: 100, reserved: 20, available: 80 },
+        { id: 'inv2', item: 'Housing', stock: 50, reserved: 5, available: 45 },
+        { id: 'inv3', item: 'LCD', stock: 30, reserved: 3, available: 27 },
+        { id: 'inv4', item: 'Adapter', stock: 20, reserved: 2, available: 18 },
+        { id: 'inv5', item: 'Packing Box', stock: 40, reserved: 4, available: 36 },
+        { id: 'inv6', item: 'Manual Book', stock: 2, reserved: 0, available: 2 },
+        { id: 'inv7', item: 'Label', stock: 60, reserved: 6, available: 54 },
+        { id: 'inv8', item: 'Sticker', stock: 35, reserved: 3, available: 32 },
+        { id: 'inv9', item: 'Serial Number Label', stock: 25, reserved: 2, available: 23 },
+        { id: 'inv10', item: 'Power Cord', stock: 15, reserved: 1, available: 14 },
+        { id: 'inv11', item: 'Fuse', stock: 10, reserved: 0, available: 10 },
+        { id: 'inv12', item: 'Sparepart', stock: 8, reserved: 0, available: 8 },
+    ];
+
+    renderAll();
+
+    // Event listeners untuk filter
+    document.getElementById('reqFilter')?.addEventListener('input', renderRequests);
+    document.getElementById('reqStatusFilter')?.addEventListener('change', renderRequests);
+    document.getElementById('appFilter')?.addEventListener('input', renderApproval);
+    document.getElementById('appStatusFilter')?.addEventListener('change', renderApproval);
+    document.getElementById('matOrderFilter')?.addEventListener('change', renderMaterial);
+    document.getElementById('procOrderFilter')?.addEventListener('change', renderProcessOverview);
+    document.getElementById('asmOrderFilter')?.addEventListener('change', renderAssembly);
+    document.getElementById('prgOrderFilter')?.addEventListener('change', renderProgramming);
+    document.getElementById('qcSnOrderFilter')?.addEventListener('change', renderQCSN);
+    document.getElementById('calOrderFilter')?.addEventListener('change', renderCalibration);
+    document.getElementById('fgOrderFilter')?.addEventListener('change', renderFinished);
+    document.getElementById('historyFilter')?.addEventListener('input', renderHistory);
+    document.getElementById('historyOrderFilter')?.addEventListener('change', renderHistory);
+    document.getElementById('historyStatusFilter')?.addEventListener('change', renderHistory);
+    document.getElementById('historyDateFilter')?.addEventListener('change', renderHistory);
+});
+
+console.log('🏭 NAB ERP Production System with SN Tracking loaded (tanpa dummy data)');
+console.log('📊 State siap diisi dari backend:', state);

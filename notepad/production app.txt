@@ -1,0 +1,87 @@
+var SPREADSHEET_ID = '1N3V-FG4q4gHeDqGwrH47dhFR5OJHbuetEJTfiLXP8s0';
+
+function doGet(e) {
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheetName = e.parameter.sheetName || 'REQUESTS';
+    var sheet = ss.getSheetByName(sheetName);
+    
+    if (!sheet) {
+      return responseJSON({ status: 'error', message: 'Sheet tidak ditemukan: ' + sheetName });
+    }
+    
+    var data = sheet.getDataRange().getValues();
+    if (data.length <= 1) {
+      return responseJSON({ status: 'success', data: [] });
+    }
+    
+    var headers = data[0];
+    var rows = data.slice(1);
+    
+    var result = rows.map(function(row) {
+      var obj = {};
+      headers.forEach(function(header, index) {
+        obj[header] = row[index];
+      });
+      return obj;
+    });
+    
+    return responseJSON({ status: 'success', data: result });
+    
+  } catch (error) {
+    return responseJSON({ status: 'error', message: error.toString() });
+  }
+}
+
+function doPost(e) {
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var requestData = JSON.parse(e.postData.contents);
+    var action = requestData.action;
+    var payload = requestData.payload || requestData;
+    
+    var targetSheetName = requestData.sheetName || 'REQUESTS';
+    var sheet = ss.getSheetByName(targetSheetName);
+    
+    if (!sheet) {
+      return responseJSON({ status: 'error', message: 'Sheet tidak ditemukan: ' + targetSheetName });
+    }
+
+    if (action === 'CREATE_REQUEST' || targetSheetName === 'REQUESTS') {
+      // 13 Kolom Eksplisit:
+      // ID | REQUESTNO | REQUEST_DATE | PJT | CUSTOMER | PRODUCT | MODEL | QTY | PRIORITY | REQUIRED_DATE | STATUS | ESTIMASI | CATATAN
+      var rowData = [
+        payload.ID || '',
+        payload.REQUESTNO || '',
+        payload.REQUEST_DATE || '',
+        payload.PJT || '',
+        payload.CUSTOMER || '',
+        payload.PRODUCT || '',
+        payload.MODEL || '',
+        payload.QTY || 0,
+        payload.PRIORITY || '',
+        payload.REQUIRED_DATE || '',
+        payload.STATUS || 'Baru',
+        payload.ESTIMASI || '',
+        payload.CATATAN || ''
+      ];
+
+      sheet.appendRow(rowData);
+      return responseJSON({ status: 'success', message: 'Data request berhasil ditambahkan' });
+    } else if (Array.isArray(requestData.row)) {
+      sheet.appendRow(requestData.row);
+      return responseJSON({ status: 'success', message: 'Data array berhasil ditambahkan' });
+    } else {
+      return responseJSON({ status: 'error', message: 'Format payload tidak valid' });
+    }
+    
+  } catch (error) {
+    return responseJSON({ status: 'error', message: error.toString() });
+  }
+}
+
+function responseJSON(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}

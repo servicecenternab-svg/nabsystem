@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>PJT Center · NAB ERP SYSTEM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120, #0F172A);
+      color: #E9EDF2;
+      padding: 1.5rem;
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dashboard-container { max-width: 1750px; margin: 0 auto; }
+
+    /* ================= HEADER ================= */
+    .header-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+      padding-bottom: 1rem;
+    }
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .custom-logo {
+      height: 45px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #3B82F6;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .brand-title {
+      font-size: 1.8rem;
+      margin: 0;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .badge-status {
+      background: rgba(6, 182, 212, 0.12);
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: .8rem;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: #A5F3FC;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    /* ===== USER WIDGET ===== */
+    .user-profile-widget {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.85);
+      padding: 6px 18px 6px 8px;
+      border-radius: 40px;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .user-profile-widget .avatar-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #3B82F6, #06B6D4);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: #FFF; font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .user-profile-widget .user-info { display: flex; flex-direction: column; text-align: left; }
+    .user-profile-widget .user-name { font-size: 0.85rem; font-weight: 700; color: #F8FAFC; line-height: 1.2; }
+    .user-profile-widget .user-role {
+      font-size: 0.68rem; color: #A5F3FC;
+      text-transform: uppercase; font-weight: 600;
+      letter-spacing: 0.3px; line-height: 1.2; margin-top: 2px;
+    }
+
+    /* ================= LAYOUT ================= */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* ================= SIDEBAR ================= */
+    .sidebar-tabs {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(4px);
+      border-radius: 20px;
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      box-shadow: 0 15px 30px -10px rgba(0,0,0,0.5);
+    }
+    .tab-item {
+      padding: 0.9rem 1rem;
+      font-weight: 700;
+      font-size: .85rem;
+      color: #94A3B8;
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: transparent;
+      border: none;
+      width: 100%;
+      text-align: left;
+      letter-spacing: 0.5px;
+      font-family: inherit;
+    }
+    .tab-item i { font-size: 1.1rem; color: #64748B; width: 22px; text-align: center; }
+    .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
+    .tab-item.active {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+    }
+    .tab-item.active i { color: #FFFFFF; }
+
+    /* ================= CONTENT CARD ================= */
+    .card-elegant {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(4px);
+      border-radius: 20px;
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+    .form-header {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .form-header i { font-size: 1.4rem; color: #3B82F6; }
+    .form-header h3 { font-weight: 600; font-size: 1.15rem; }
+
+    /* ================= HORIZONTAL SUB-TABS ================= */
+    .horizontal-tabs {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.8rem 1.5rem;
+      background: rgba(15, 23, 42, 0.55);
+      border-bottom: 1px solid rgba(59,130,246,0.2);
+      flex-wrap: wrap;
+    }
+    .htab-item {
+      padding: 0.55rem 1.2rem;
+      font-weight: 600;
+      font-size: .8rem;
+      color: #94A3B8;
+      cursor: pointer;
+      border-radius: 30px;
+      transition: all .2s;
+      background: rgba(30,41,59,0.6);
+      border: 1px solid rgba(51,65,85,0.6);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .htab-item i { font-size: 0.85rem; color: #64748B; }
+    .htab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.15); border-color: #3B82F6; }
+    .htab-item.active {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      border-color: #60A5FA;
+      box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+    }
+    .htab-item.active i { color: #FFFFFF; }
+
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+
+    .form-body { padding: 1.5rem; }
+
+    /* ================= GRID & INPUT ================= */
+    .grid-pro {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .input-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .input-group label {
+      font-size: .7rem; font-weight: 600;
+      text-transform: uppercase; color: #9CA3AF;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .input-group label i { font-size: .7rem; color: #3B82F6; }
+    input, textarea, select {
+      width: 100%;
+      padding: 9px 12px;
+      background: #020617CC;
+      border: 1px solid #1E293B;
+      color: #F1F5F9;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: .85rem;
+      outline: none;
+      transition: all .2s;
+      min-height: 42px;
+    }
+    input:disabled, textarea:disabled, select:disabled {
+      background: #090D16; border-color: #0F172A;
+      color: #475569; cursor: not-allowed;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #3B82F6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+      background: #0F172A;
+    }
+    input[readonly] { background: #020617aa; color: #93C5FD; }
+    input.qty-locked {
+      background: #090D16 !important;
+      color: #64748B !important;
+      cursor: not-allowed !important;
+      font-weight: 700;
+      text-align: center;
+    }
+    .full-width { grid-column: 1 / -1; }
+    .field-hint {
+      font-size: 0.65rem; color: #64748B;
+      margin-top: 2px; display: flex;
+      align-items: center; gap: 4px;
+    }
+
+    /* ================= BUTTONS ================= */
+    .btn-primary {
+      background: #2563EB; color: white; border: none;
+      padding: 9px 18px; border-radius: 20px;
+      font-weight: 600; font-size: .85rem; cursor: pointer;
+      transition: .2s; font-family: inherit;
+      min-height: 42px;
+    }
+    .btn-primary:hover { background: #1D4ED8; }
+    .btn-success {
+      background: #059669; color: white; border: none;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-size: 0.75rem;
+      font-family: inherit; min-height: 34px;
+    }
+    .btn-success:hover { background: #047857; }
+    .btn-warning {
+      background: #D97706; color: white; border: none;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-size: 0.75rem;
+      font-family: inherit; min-height: 34px;
+    }
+    .btn-warning:hover { background: #B45309; }
+    .btn-danger {
+      background: #DC2626; color: white; border: none;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-size: 0.75rem;
+      font-family: inherit; min-height: 34px;
+    }
+    .btn-danger:hover { background: #B91C1C; }
+    .btn-disabled { background: #475569 !important; cursor: not-allowed !important; opacity: 0.5; }
+
+    /* ================= TABEL ================= */
+    .service-table-container {
+      background: #0F172A;
+      border-radius: 14px;
+      border: 1px solid #1E293B;
+      margin-top: 0.5rem;
+      overflow-x: auto;
+      max-height: 480px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .service-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .75rem;
+      white-space: nowrap;
+    }
+    .service-table thead th {
+      position: sticky; top: 0; z-index: 10;
+      background: #1E3A8A; color: #93C5FD;
+      text-align: left; padding: 10px;
+      font-weight: 600;
+      border-bottom: 2px solid #1E293B;
+    }
+    .service-table td { padding: 9px 10px; border-bottom: 1px solid #1E293B; }
+    .service-table tbody tr.row-clickable { cursor: pointer; }
+    .service-table tbody tr.row-clickable:hover { background: rgba(59,130,246,0.2) !important; }
+    .text-center { text-align: center; }
+    .text-muted { color: #64748B; }
+
+    /* ================= DETAIL BOX & AI CARD ================= */
+    .detail-box-dashboard {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #3B82F6;
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-top: 1.5rem;
+      display: none;
+    }
+    .ai-card-bottom {
+      background: linear-gradient(135deg, rgba(30, 58, 138, 0.5), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      padding: 1.2rem;
+      border-radius: 16px;
+      margin-top: 1.2rem;
+    }
+
+    .status-onschedule {
+      background: rgba(16, 185, 129, 0.2); color: #6EE7B7;
+      border: 1px solid #10B981; padding: 4px 12px;
+      border-radius: 20px; font-weight: bold;
+      display: inline-block;
+    }
+    .status-overdue {
+      background: rgba(239, 68, 68, 0.2); color: #FCA5A5;
+      border: 1px solid #EF4444; padding: 4px 12px;
+      border-radius: 20px; font-weight: bold;
+      display: inline-block;
+    }
+
+    /* ================= LOADING ================= */
+    #loadingOverlay {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center; justify-content: center;
+      z-index: 9999; color: white; font-size: 1.2rem;
+      backdrop-filter: blur(4px);
+      gap: 14px;
+    }
+    #loadingOverlay i { font-size: 2.5rem; color: #3B82F6; }
+
+    /* ================= MSG ================= */
+    .msg-success {
+      background: rgba(16,185,129,0.2); border: 1px solid #10B981;
+      color: #6EE7B7; padding: 10px; border-radius: 8px; margin-top: 10px;
+    }
+    .msg-error {
+      background: rgba(239,68,68,0.2); border: 1px solid #EF4444;
+      color: #FCA5A5; padding: 10px; border-radius: 8px; margin-top: 10px;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(100%); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ============================================================ */
+    /* READ-ONLY MODE                                               */
+    /* ============================================================ */
+    #readOnlyBanner {
+      background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(217,119,6,0.08));
+      border: 1px solid rgba(245,158,11,0.45);
+      border-radius: 14px;
+      padding: 12px 20px;
+      margin-bottom: 1rem;
+      color: #FCD34D;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex; align-items: center; gap: 14px;
+      animation: fadeIn .3s ease;
+    }
+    #readOnlyBanner strong { color: #FCD34D; }
+    #readOnlyBanner i { font-size: 1.2rem; color: #F59E0B; }
+
+    body.readonly-mode .card-elegant input:not([readonly]):not([disabled]),
+    body.readonly-mode .card-elegant select:not([disabled]),
+    body.readonly-mode .card-elegant textarea:not([readonly]):not([disabled]) {
+      cursor: not-allowed !important;
+      border-color: rgba(245,158,11,0.35) !important;
+      background: rgba(120,53,15,0.06) !important;
+    }
+    body.readonly-mode .card-elegant button { cursor: not-allowed !important; }
+    body.readonly-mode .card-elegant .btn-primary,
+    body.readonly-mode .card-elegant .btn-success,
+    body.readonly-mode .card-elegant .btn-warning,
+    body.readonly-mode .card-elegant .btn-danger {
+      opacity: 0.55;
+    }
+
+    /* Read-only toast */
+    #readOnlyToastBox {
+      position: fixed; top: 24px; right: 24px;
+      z-index: 99999;
+      display: flex; flex-direction: column; gap: 10px;
+      pointer-events: none;
+    }
+    .readonly-toast {
+      background: rgba(30,41,59,0.95);
+      border: 1px solid #F59E0B;
+      border-left: 4px solid #F59E0B;
+      color: #FCD34D;
+      padding: 14px 20px;
+      border-radius: 12px;
+      display: flex; align-items: center; gap: 12px;
+      font-size: 0.88rem; font-weight: 600;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+      min-width: 300px; max-width: 440px;
+      animation: slideInReadOnly 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: auto;
+    }
+    .readonly-toast i { font-size: 1.3rem; color: #F59E0B; flex-shrink: 0; }
+    .readonly-toast .title { font-weight: 800; display: block; margin-bottom: 2px; }
+    .readonly-toast .msg { font-weight: 500; opacity: 0.9; font-size: 0.82rem; }
+    @keyframes slideInReadOnly {
+      from { opacity: 0; transform: translateX(100%); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideOutReadOnly {
+      from { opacity: 1; transform: translateX(0); }
+      to { opacity: 0; transform: translateX(100%); }
+    }
+
+    /* Toast container */
+    #toastContainer {
+      position: fixed; top: 20px; right: 20px;
+      z-index: 99999;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    /* ================================================================
+       RESPONSIVE — TABLET (≤ 1024px)
+       ================================================================ */
+    @media (max-width: 1024px) {
+      body { padding: 1rem; }
+
+      .brand-name { font-size: 1.25rem; letter-spacing: 1px; }
+      .brand-title { font-size: 1.5rem; }
+      .custom-logo { height: 40px; }
+      .badge-status { font-size: 0.75rem; padding: 5px 12px; }
+
+      /* Layout stack */
+      .main-layout { grid-template-columns: 1fr; gap: 1rem; }
+
+      /* Sidebar → horizontal scroll pills */
+      .sidebar-tabs {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0.55rem;
+        gap: 0.4rem;
+        border-radius: 16px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(59,130,246,0.4) transparent;
+      }
+      .sidebar-tabs::-webkit-scrollbar { height: 5px; }
+      .sidebar-tabs::-webkit-scrollbar-thumb {
+        background: rgba(59,130,246,0.4);
+        border-radius: 3px;
+      }
+      .tab-item {
+        width: auto;
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding: 0.55rem 0.9rem;
+        font-size: 0.78rem;
+        border-radius: 30px;
+        gap: 6px;
+      }
+      .tab-item i { font-size: 0.85rem; width: auto; }
+
+      /* Sub-tabs horizontal scroll */
+      .horizontal-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 0.6rem 1rem;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(59,130,246,0.4) transparent;
+      }
+      .horizontal-tabs::-webkit-scrollbar { height: 5px; }
+      .horizontal-tabs::-webkit-scrollbar-thumb {
+        background: rgba(59,130,246,0.4);
+        border-radius: 3px;
+      }
+      .htab-item {
+        flex-shrink: 0;
+        padding: 0.5rem 1rem;
+        font-size: 0.75rem;
+      }
+
+      /* Form area */
+      .form-body { padding: 1rem; }
+      .form-header { padding: 0.8rem 1rem; }
+      .form-header h3 { font-size: 1rem; }
+
+      /* Tabel */
+      .service-table thead th { padding: 8px 6px; font-size: 0.7rem; }
+      .service-table td { padding: 7px 6px; font-size: 0.72rem; }
+      .service-table-container { border-radius: 12px; max-height: 420px; }
+
+      /* Detail box */
+      .detail-box-dashboard { padding: 1.2rem; }
+    }
+
+    /* ================================================================
+       RESPONSIVE — MOBILE (≤ 768px)
+       ================================================================ */
+    @media (max-width: 768px) {
+      body { padding: 1rem 0.75rem; }
+
+      /* -------- HEADER -------- */
+      .header-section {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding-bottom: 0.85rem;
+        margin-bottom: 1rem;
+      }
+      .brand-block { align-items: center; text-align: center; }
+      .brand-row { justify-content: center; gap: 10px; }
+      .custom-logo { height: 34px; }
+      .brand-name { font-size: 0.95rem; letter-spacing: 0.5px; }
+      .brand-title { font-size: 1.15rem; }
+      .header-actions { justify-content: center; gap: 8px; }
+      .badge-status { font-size: 0.7rem; padding: 5px 10px; }
+      .user-profile-widget { padding: 5px 14px 5px 6px; }
+      .user-profile-widget .avatar-circle { width: 30px; height: 30px; font-size: 0.8rem; }
+      .user-profile-widget .user-name { font-size: 0.78rem; }
+      .user-profile-widget .user-role { font-size: 0.62rem; }
+
+      /* -------- SIDEBAR -------- */
+      .sidebar-tabs {
+        padding: 0.45rem;
+        border-radius: 14px;
+        gap: 0.35rem;
+      }
+      .tab-item {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.72rem;
+        border-radius: 22px;
+        gap: 5px;
+        min-height: 38px;
+        letter-spacing: 0.2px;
+      }
+      .tab-item i { font-size: 0.75rem; }
+
+      /* -------- SUB-TABS -------- */
+      .horizontal-tabs {
+        padding: 0.5rem 0.75rem;
+        gap: 0.35rem;
+      }
+      .htab-item {
+        padding: 0.45rem 0.85rem;
+        font-size: 0.72rem;
+        border-radius: 22px;
+        gap: 5px;
+        min-height: 36px;
+      }
+      .htab-item i { font-size: 0.7rem; }
+
+      /* -------- CARD & FORM -------- */
+      .card-elegant { border-radius: 16px; }
+      .form-header { padding: 0.7rem 0.9rem; gap: 8px; }
+      .form-header i { font-size: 1.1rem; }
+      .form-header h3 { font-size: 0.92rem; }
+      .form-body { padding: 0.85rem; }
+
+      /* -------- FORM: 1 kolom -------- */
+      .grid-pro {
+        grid-template-columns: 1fr;
+        gap: 0.7rem;
+      }
+
+      /* iOS auto-zoom prevention */
+      input, select, textarea {
+        font-size: 16px !important;
+        min-height: 46px;
+        padding: 10px 12px;
+      }
+      .input-group label { font-size: 0.66rem; }
+
+      /* Submit button full-width */
+      form > .grid-pro button[type="submit"],
+      .grid-pro button[type="submit"],
+      button.btn-primary {
+        min-height: 46px;
+      }
+
+      /* Form submit btn di full-width div */
+      .full-width .btn-primary,
+      .full-width button {
+        width: 100%;
+        justify-content: center;
+      }
+
+      /* -------- BUTTON AKSi: full-width stack -------- */
+      .action-buttons { gap: 8px; }
+      .action-buttons .btn-primary,
+      .action-buttons .btn-success,
+      .action-buttons .btn-danger,
+      .action-buttons .btn-warning {
+        flex: 1 1 100%;
+        justify-content: center;
+        min-height: 46px;
+      }
+
+      /* -------- TABEL: compact -------- */
+      .service-table-container {
+        border-radius: 12px;
+        max-height: 400px;
+      }
+      .service-table { font-size: 0.7rem; }
+      .service-table thead th { padding: 7px 5px; font-size: 0.65rem; }
+      .service-table td { padding: 6px 5px; font-size: 0.68rem; }
+
+      .btn-success, .btn-warning, .btn-danger {
+        padding: 6px 9px;
+        font-size: 0.7rem;
+        min-height: 32px;
+      }
+
+      /* -------- DETAIL BOX & AI CARD -------- */
+      .detail-box-dashboard {
+        padding: 1rem;
+        border-radius: 12px;
+      }
+      .detail-box-dashboard > div[style*="background:rgba(30,58,138"] {
+        padding: 0.75rem !important;
+      }
+      .ai-card-bottom {
+        padding: 1rem;
+        border-radius: 12px;
+      }
+
+      /* -------- MODAL -------- */
+      div[id$="Modal"] {
+        padding: 0.75rem !important;
+        align-items: flex-start !important;
+      }
+      div[id$="Modal"] > div {
+        padding: 1rem !important;
+        border-radius: 14px !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        max-height: 95vh !important;
+      }
+      div[id$="Modal"] h3 { font-size: 0.95rem !important; }
+      div[id$="Modal"] > div > div[style*="display:flex"][style*="justify-content:flex-end"] {
+        flex-direction: column-reverse !important;
+        gap: 8px !important;
+      }
+      div[id$="Modal"] > div > div[style*="display:flex"][style*="justify-content:flex-end"] > button {
+        width: 100% !important;
+        min-height: 44px;
+      }
+
+      /* -------- HEADER dalam content-card (refresh button) -------- */
+      .form-body > div[style*="justify-content:space-between"] {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+      }
+      .form-body > div[style*="justify-content:space-between"] > div[style*="display:flex"] {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100%;
+      }
+      .form-body > div[style*="justify-content:space-between"] button {
+        width: 100%;
+        justify-content: center;
+        min-height: 42px;
+      }
+      .form-body > div[style*="justify-content:space-between"] input[type="text"] {
+        max-width: 100% !important;
+      }
+
+      /* -------- MSG -------- */
+      .msg-success, .msg-error {
+        font-size: 0.8rem;
+        padding: 12px 14px;
+      }
+
+      /* -------- LOADING -------- */
+      #loadingOverlay {
+        font-size: 1rem;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #loadingOverlay i { font-size: 2rem; margin-right: 0; }
+
+      /* -------- TOASTS -------- */
+      #toastContainer {
+        top: 12px; right: 12px; left: 12px;
+      }
+      #toastContainer > * {
+        min-width: auto !important;
+        max-width: 100% !important;
+      }
+
+      #readOnlyToastBox {
+        top: 12px; right: 12px; left: 12px;
+      }
+      .readonly-toast {
+        min-width: auto;
+        max-width: 100%;
+        font-size: 0.8rem;
+        padding: 11px 14px;
+      }
+      #readOnlyBanner {
+        padding: 10px 14px;
+        font-size: 0.78rem;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    /* ================================================================
+       EXTRA SMALL (≤ 400px)
+       ================================================================ */
+    @media (max-width: 400px) {
+      body { padding: 0.75rem 0.55rem; }
+      .brand-name { font-size: 0.85rem; }
+      .brand-title { font-size: 1rem; }
+      .custom-logo { height: 30px; }
+      .tab-item { font-size: 0.68rem; padding: 0.45rem 0.65rem; }
+      .htab-item { font-size: 0.66rem; padding: 0.4rem 0.7rem; }
+      .form-body { padding: 0.7rem; }
+    }
+
+    /* ================================================================
+       LANDSCAPE MOBILE
+       ================================================================ */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body { padding: 0.5rem; }
+      .header-section {
+        flex-direction: row;
+        align-items: center;
+        padding-bottom: 0.5rem;
+        margin-bottom: 0.6rem;
+      }
+      .brand-block { align-items: flex-start; text-align: left; }
+      .brand-title { font-size: 1rem; }
+      .custom-logo { height: 30px; }
+      .form-body { padding: 0.6rem; }
+      .horizontal-tabs { padding: 0.4rem 0.75rem; }
+    }
+
+    /* ================================================================
+       REDUCED MOTION
+       ================================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <header class="header-section">
+    <div class="brand-block">
+      <div class="brand-row">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" />
+        <span class="brand-name">NAB ERP SYSTEM</span>
+      </div>
+      <h1 class="brand-title">PJT Center — Sales, Service &amp; Marketing</h1>
+    </div>
+
+    <div class="header-actions">
+      <div class="user-profile-widget">
+        <div class="avatar-circle" id="userAvatar">-</div>
+        <div class="user-info">
+          <span class="user-name" id="userNameDisplay">MEMUAT...</span>
+          <span class="user-role" id="userRoleDisplay">-</span>
+        </div>
+      </div>
+      <div class="badge-status"><i class="fas fa-paper-plane"></i> PJT Division</div>
+      <div class="badge-status"><i class="fas fa-database"></i> Cloud Live Sync</div>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- ==================== MAIN SIDEBAR ==================== -->
+    <div class="sidebar-tabs" id="mainTabs">
+      <button class="tab-item active" data-main="PRODUCTION"><i class="fas fa-industry"></i> PRODUCTION</button>
+      <button class="tab-item" data-main="SERVICE"><i class="fas fa-tools"></i> SERVICE</button>
+      <button class="tab-item" data-main="MARKETING"><i class="fas fa-bullhorn"></i> MARKETING</button>
+      <button class="tab-item" data-main="DEMO"><i class="fas fa-hand-holding-heart"></i> DEMO</button>
+    </div>
+
+    <div class="card-elegant">
+      <div class="form-header">
+        <i class="fas fa-industry" id="mainIcon"></i>
+        <h3 id="panelTitle">PRODUCTION</h3>
+      </div>
+
+      <!-- ==================== SUB TABS: PRODUCTION ==================== -->
+      <div class="horizontal-tabs" id="subTabsProduction">
+        <button class="htab-item active" data-sub="tabDashboard"><i class="fas fa-chart-pie"></i> Dashboard &amp; AI Analytics Center</button>
+        <button class="htab-item" data-sub="tabRequestPJT"><i class="fas fa-paper-plane"></i> Request Production (PJT)</button>
+        <button class="htab-item" data-sub="tabCustomerSerial"><i class="fas fa-barcode"></i> Input SN Customer</button>
+        <button class="htab-item" data-sub="tabQcApproval"><i class="fas fa-file-signature"></i> Approval Final FIR PJT</button>
+      </div>
+
+      <!-- ==================== SUB TABS: SERVICE ==================== -->
+      <div class="horizontal-tabs" id="subTabsService" style="display:none;">
+        <button class="htab-item active" data-sub="tabRequestService"><i class="fas fa-headset"></i> Request Service</button>
+        <button class="htab-item" data-sub="tabHistoryService"><i class="fas fa-history"></i> History Service</button>
+      </div>
+
+      <!-- ==================== SUB TABS: MARKETING ==================== -->
+      <div class="horizontal-tabs" id="subTabsMarketing" style="display:none;">
+        <button class="htab-item active" data-sub="tabRequestPembelian"><i class="fas fa-shopping-cart"></i> Request Pembelian</button>
+        <button class="htab-item" data-sub="tabStatusStokMarketing"><i class="fas fa-boxes"></i> Status Stok</button>
+        <button class="htab-item" data-sub="tabListPembelian"><i class="fas fa-list"></i> List Pembelian</button>
+      </div>
+
+      <!-- ==================== SUB TABS: DEMO ==================== -->
+      <div class="horizontal-tabs" id="subTabsDemo" style="display:none;">
+        <button class="htab-item active" data-sub="tabRequestDemo"><i class="fas fa-hand-holding-heart"></i> Request Demo</button>
+        <button class="htab-item" data-sub="tabStatusDemo"><i class="fas fa-clipboard-list"></i> Status</button>
+      </div>
+
+      <div class="form-body">
+
+        <!-- ============ PRODUCTION — DASHBOARD ================ -->
+        <div id="tabDashboard" class="tab-panel active-panel">
+          <h4 style="font-size:.9rem; margin-bottom:.5rem; color:#93C5FD;">
+            <i class="fas fa-list"></i> Tabel List Request Production (Klik baris untuk detail):
+          </h4>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>REQ ID</th><th>PROJECT</th><th>COMPANY</th><th>PRODUCT</th>
+                  <th>MODEL</th><th>QTY</th><th>DELIVERY TARGET</th><th>STATUS</th><th>AKSI EDIT / DELETE</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyDashboard">
+                <tr><td colspan="9" class="text-center text-muted">Memuat data request production...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="dashboardDetailBox" class="detail-box-dashboard">
+            <h3 style="color:#6EE7B7; font-size:1.1rem; margin-bottom:1.2rem;" id="dashDetailHeader"><i class="fas fa-info-circle"></i> Rincian Estimasi &amp; Status Project</h3>
+            <div class="grid-pro" style="margin-bottom:1.2rem;">
+              <div class="input-group"><label><i class="fas fa-boxes"></i> STATUS STOK MATERIAL</label><input type="text" id="dashMatStatus" readonly style="font-weight:bold; color:#A5F3FC;" /></div>
+              <div class="input-group"><label><i class="fas fa-ship"></i> ESTIMASI KEDATANGAN IMPORT</label><input type="text" id="dashImportEstDate" readonly style="font-weight:bold; color:#FCD34D;" /></div>
+              <div class="input-group"><label><i class="fas fa-plane-arrival"></i> REALITA KEDATANGAN IMPORT</label><input type="text" id="dashImportRealDate" readonly style="font-weight:bold; color:#6EE7B7;" /></div>
+            </div>
+            <h4 style="font-size:.85rem; color:#93C5FD; margin-bottom:.5rem;"><i class="fas fa-calculator"></i> Tabel Estimasi Produksi 7 Tahap:</h4>
+            <div class="service-table-container">
+              <table class="service-table">
+                <thead><tr><th>TAHAPAN</th><th>MENIT / UNIT</th><th>OPERATOR</th><th>TOTAL MENIT</th><th>TOTAL JAM</th></tr></thead>
+                <tbody id="dashTable7Stages"></tbody>
+              </table>
+            </div>
+            <div style="margin-top:1rem; background:rgba(30,58,138,0.3); padding:1rem; border-radius:10px; border:1px solid #3B82F6;">
+              <strong style="color:#FCD34D;" id="dashTotalBatchText">TOTAL ESTIMASI DURASI: -</strong>
+            </div>
+            <div class="ai-card-bottom"><div id="dashAiResult">Sistem AI menganalisis...</div></div>
+          </div>
+        </div>
+
+        <!-- ============ PRODUCTION — REQUEST PJT =============== -->
+        <div id="tabRequestPJT" class="tab-panel">
+          <h4 style="font-size:.9rem; margin-bottom:1rem; color:#93C5FD;"><i class="fas fa-paper-plane"></i> Form Request Production</h4>
+          <form onsubmit="handleSaveRequestPJT(event)">
+            <div class="grid-pro">
+              <div class="input-group"><label>NAMA PROJECT</label><input type="text" id="pjtProjectName" required /></div>
+
+              <div class="input-group">
+                <label>NAMA PERUSAHAAN</label>
+                <select id="pjtCompanyName" required>
+                  <option value="">-- Pilih Perusahaan --</option>
+                </select>
+              </div>
+
+              <div class="input-group"><label>NAMA MANUFACTURER</label><select id="pjtManufName" onchange="filterPJTProductDropdown()" required><option value="">-- Memuat... --</option></select></div>
+              <div class="input-group"><label>NAMA PRODUCT &amp; MODEL</label><select id="pjtProductName" required><option value="">-- Pilih Manufacturer --</option></select></div>
+              <div class="input-group"><label>QTY PERMINTAAN</label><input type="number" id="pjtQty" min="1" value="10" required /></div>
+              <div class="input-group"><label>TANGGAL PENGIRIMAN TARGET</label><input type="date" id="pjtDeliveryDate" required /></div>
+              <div class="input-group full-width"><label>CATATAN PROJECT</label><textarea id="pjtNotes" rows="2"></textarea></div>
+              <div class="input-group full-width"><button type="submit" class="btn-primary"><i class="fas fa-paper-plane"></i> Kirim Request Produksi</button></div>
+            </div>
+          </form>
+        </div>
+
+        <div id="tabCustomerSerial" class="tab-panel">
+          <h4 style="font-size:.9rem;margin-bottom:.5rem;color:#93C5FD;"><i class="fas fa-barcode"></i> Input SN Customer per Unit</h4>
+          <p style="font-size:.75rem;color:#94A3B8;margin-bottom:1rem;">
+            Masukkan SN Customer yang diterima dari customer dan pasangkan dengan SN Produksi unit yang sesuai. Lakukan sebelum FIR final/packing agar identitas unit konsisten di dokumen Production; kosongkan jika customer belum menetapkan SN.
+          </p>
+          <div class="grid-pro" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:end;margin-bottom:1rem;">
+            <div class="input-group">
+              <label>REQUEST PRODUCTION</label>
+              <select id="pjtCustomerSnReq" onchange="loadPjtCustomerSerialRows(this.value)">
+                <option value="">-- Pilih Request --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label>&nbsp;</label>
+              <button type="button" class="btn-secondary" onclick="loadPjtCustomerSerialRequests()"><i class="fas fa-sync"></i> Refresh Request</button>
+            </div>
+          </div>
+          <div class="service-table-container" style="max-height:560px;">
+            <table class="service-table">
+              <thead><tr><th>UNIT</th><th>SN PRODUKSI</th><th>SN PABRIKAN</th><th>SN CUSTOMER</th></tr></thead>
+              <tbody id="tableBodyPjtCustomerSerial"><tr><td colspan="4" class="text-center text-muted">Pilih Request untuk memuat unit.</td></tr></tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:1rem;">
+            <button type="button" class="btn-primary" onclick="savePjtCustomerSerialNumbers()"><i class="fas fa-save"></i> Simpan SN Customer</button>
+          </div>
+        </div>
+
+        <div id="tabQcApproval" class="tab-panel">
+          <h4 style="font-size:.9rem;margin-bottom:1rem;color:#A5F3FC;">
+            <i class="fas fa-file-signature"></i> FIR Menunggu Approval Final PJT
+          </h4>
+          <p style="font-size:.75rem;color:#94A3B8;margin-bottom:1rem;">
+            Tinjau FIR yang telah disetujui Manager QC, lalu tekan tombol Setujui sebagai persetujuan final PJT.
+          </p>
+          <div id="qcApprovalQueue" class="service-table-container">Klik tab ini untuk memuat FIR.</div>
+        </div>
+
+        <!-- ============ SERVICE — REQUEST ===================== -->
+        <div id="tabRequestService" class="tab-panel">
+          <h4 style="font-size:.9rem; margin-bottom:1rem; color:#93C5FD;">
+            <i class="fas fa-headset"></i> Form Permintaan Service &amp; Perbaikan
+          </h4>
+
+          <form id="requestForm" onsubmit="handleSaveServiceRequest(event)">
+            <div class="grid-pro">
+              <div class="input-group">
+                <label><i class="far fa-calendar-alt"></i> Tanggal</label>
+                <input type="date" id="svcTanggal" required />
+              </div>
+
+              <div class="input-group">
+                <label><i class="fas fa-tools"></i> Nama Alat</label>
+                <select id="svcNamaAlat" required onchange="updateSvcModelDropdown()">
+                  <option value="">-- Pilih Nama Alat --</option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label><i class="fas fa-microchip"></i> Tipe / Model Alat</label>
+                <select id="svcTipe">
+                  <option value="">-- Pilih Model --</option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label><i class="fas fa-barcode"></i> Serial Number</label>
+                <input type="text" id="svcSerialNumber" placeholder="Nomor serial alat" />
+              </div>
+
+              <div class="input-group">
+                <label><i class="fas fa-building"></i> Instansi / Perusahaan</label>
+                <select id="svcInstansi" required onchange="updateSvcCustomerFields()">
+                  <option value="">-- Pilih Instansi --</option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label><i class="fas fa-user-tie"></i> Nama PIC</label>
+                <select id="svcPIC" required>
+                  <option value="">-- Pilih PIC --</option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label><i class="fas fa-phone-alt"></i> No Telepon / WA</label>
+                <select id="svcTlp" required>
+                  <option value="">-- Pilih No Telepon --</option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label><i class="fas fa-envelope"></i> Email Pemohon</label>
+                <select id="svcEmail">
+                  <option value="">-- Pilih Email --</option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <label><i class="fas fa-layer-group"></i> Divisi / Departemen</label>
+                <input type="text" id="svcDivisi" placeholder="Contoh: Admin, PJT, Marketing" />
+              </div>
+
+              <div class="input-group">
+                <label><i class="fas fa-exclamation-triangle"></i> Prioritas</label>
+                <select id="svcPrioritas">
+                  <option value="NORMAL">NORMAL</option>
+                  <option value="LOW">LOW</option>
+                  <option value="HIGH">HIGH</option>
+                  <option value="URGENT">URGENT</option>
+                </select>
+              </div>
+
+              <div class="input-group full-width">
+                <label><i class="fas fa-stethoscope"></i> Keluhan / Deskripsi Kerusakan</label>
+                <textarea id="svcKerusakan" rows="3" placeholder="Jelaskan gejala, error code, atau kondisi alat secara detail..." required></textarea>
+              </div>
+            </div>
+
+            <div style="margin-top:1.5rem;">
+              <button type="submit" class="btn-primary" id="svcSubmitBtn" style="width:100%; padding:14px 20px; font-size:1rem; border-radius:12px;">
+                <i class="fas fa-paper-plane"></i> Kirim Request Service
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ============ SERVICE — HISTORY ===================== -->
+        <div id="tabHistoryService" class="tab-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:10px;">
+            <h4 style="font-size:.9rem; color:#93C5FD; margin:0;"><i class="fas fa-history"></i> History Service</h4>
+            <button class="btn-primary" style="padding:6px 14px; font-size:0.75rem;" onclick="loadServiceHistory()"><i class="fas fa-sync"></i> Refresh</button>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>REQUEST ID</th><th>TANGGAL</th><th>INSTANSI</th><th>ALAT</th>
+                  <th>SN</th><th>PIC</th><th>PRIORITAS</th><th>STATUS</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyServiceHistory">
+                <tr><td colspan="9" class="text-center text-muted">Klik Refresh untuk memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ MARKETING — REQUEST PEMBELIAN ========= -->
+        <div id="tabRequestPembelian" class="tab-panel">
+          <h4 style="font-size:.9rem; margin-bottom:1rem; color:#93C5FD;"><i class="fas fa-shopping-cart"></i> Form Request Pembelian</h4>
+          <form onsubmit="handleSaveMarketingPurchase(event)">
+            <div class="grid-pro">
+              <div class="input-group"><label>NO REQUEST (AUTO)</label><input type="text" id="mktReqNo" readonly /></div>
+              <div class="input-group"><label>TANGGAL</label><input type="date" id="mktDate" required /></div>
+              <div class="input-group"><label>NAMA CUSTOMER</label><select id="mktCustomer" required><option value="">-- Pilih Customer --</option></select></div>
+              <div class="input-group"><label>MANUFACTURER</label><select id="mktManuf" onchange="filterMktProductDropdown()" required><option value="">-- Pilih Manufacturer --</option></select></div>
+              <div class="input-group"><label>PRODUCT &amp; MODEL</label><select id="mktProduct" required><option value="">-- Pilih Manufacturer --</option></select></div>
+
+              <div class="input-group">
+                <label><i class="fas fa-hashtag"></i> QTY (1 REQUEST = 1 UNIT)</label>
+                <input type="number" id="mktQty" value="1" readonly class="qty-locked" tabindex="-1" />
+                <div class="field-hint">
+                  <i class="fas fa-info-circle"></i>
+                  Untuk 5 unit, submit 5x request terpisah
+                </div>
+              </div>
+
+              <div class="input-group"><label>SATUAN</label><input type="text" id="mktUnit" value="UNIT" required /></div>
+              <div class="input-group"><label>HARGA</label><input type="number" id="mktHarga" min="0" value="0" oninput="calcMktTotal()" /></div>
+              <div class="input-group"><label>PAJAK (%)</label><input type="number" id="mktPajak" min="0" max="100" value="11" oninput="calcMktTotal()" /></div>
+              <div class="input-group"><label>TOTAL HARGA</label><input type="number" id="mktTotalHarga" readonly /></div>
+              <div class="input-group full-width"><label>ESTIMASI PENGIRIMAN</label><input type="date" id="mktEstimasiKirim" /></div>
+              <div class="input-group full-width"><label>CATATAN</label><textarea id="mktNotes" rows="2"></textarea></div>
+              <div class="input-group full-width"><button type="submit" class="btn-primary"><i class="fas fa-save"></i> Simpan Request Pembelian</button></div>
+            </div>
+          </form>
+        </div>
+
+        <!-- ============ MARKETING — STATUS STOK ================ -->
+        <div id="tabStatusStokMarketing" class="tab-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:10px;">
+            <h4 style="font-size:.9rem; color:#93C5FD; margin:0;"><i class="fas fa-boxes"></i> Status Stok (dari Inventory)</h4>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="mktStokSearch" placeholder="Cari item..." oninput="renderMarketingStock()" style="max-width:250px; padding:6px 12px; font-size:0.8rem;" />
+              <button class="btn-primary" style="padding:6px 14px; font-size:0.75rem;" onclick="loadMarketingStock()"><i class="fas fa-sync"></i> Refresh</button>
+            </div>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr><th>ITEM CODE</th><th>ITEM NAME</th><th>MANUFACTURER</th><th>CATEGORY</th><th>UNIT</th><th>CURRENT STOCK</th><th>STATUS</th></tr>
+              </thead>
+              <tbody id="tableBodyMarketingStock">
+                <tr><td colspan="7" class="text-center text-muted">Klik Refresh untuk memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ MARKETING — LIST PEMBELIAN ============= -->
+        <div id="tabListPembelian" class="tab-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:10px;">
+            <h4 style="font-size:.9rem; color:#93C5FD; margin:0;"><i class="fas fa-list"></i> List Pembelian</h4>
+            <button class="btn-primary" style="padding:6px 14px; font-size:0.75rem;" onclick="loadMarketingPurchases()"><i class="fas fa-sync"></i> Refresh</button>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NO REQUEST</th><th>TANGGAL</th><th>CUSTOMER</th><th>MANUFACTURER</th>
+                  <th>PRODUCT</th><th>QTY</th><th>HARGA</th><th>TOTAL</th><th>EST. KIRIM</th><th>STATUS</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyMarketingPurchases">
+                <tr><td colspan="11" class="text-center text-muted">Klik Refresh untuk memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ============ DEMO — REQUEST DEMO =================== -->
+        <div id="tabRequestDemo" class="tab-panel">
+          <h4 style="font-size:.9rem; margin-bottom:1rem; color:#93C5FD;"><i class="fas fa-hand-holding-heart"></i> Form Request Demo</h4>
+          <form onsubmit="handleSaveDemoRequest(event)">
+            <div class="grid-pro">
+              <div class="input-group"><label>NO DEMO (AUTO)</label><input type="text" id="demoNo" readonly /></div>
+              <div class="input-group"><label>TANGGAL</label><input type="date" id="demoDate" required /></div>
+              <div class="input-group"><label>NAMA CUSTOMER</label><select id="demoCustomer" required><option value="">-- Pilih Customer --</option></select></div>
+              <div class="input-group"><label>MANUFACTURER</label><select id="demoManuf" onchange="filterDemoProductDropdown()" required><option value="">-- Pilih Manufacturer --</option></select></div>
+              <div class="input-group"><label>PRODUCT &amp; MODEL</label><select id="demoProduct" required><option value="">-- Pilih Manufacturer --</option></select></div>
+
+              <div class="input-group">
+                <label><i class="fas fa-hashtag"></i> QTY (1 REQUEST = 1 UNIT)</label>
+                <input type="number" id="demoQty" value="1" readonly class="qty-locked" tabindex="-1" />
+                <div class="field-hint">
+                  <i class="fas fa-info-circle"></i>
+                  Untuk 5 unit, submit 5x request terpisah
+                </div>
+              </div>
+
+              <div class="input-group"><label>SATUAN</label><input type="text" id="demoUnit" value="UNIT" required /></div>
+              <div class="input-group"><label>ESTIMASI PENGIRIMAN</label><input type="date" id="demoEstimasiKirim" /></div>
+              <div class="input-group"><label>ESTIMASI TANGGAL PENGEMBALIAN</label><input type="date" id="demoEstimasiKembali" /></div>
+              <div class="input-group full-width"><label>CATATAN</label><textarea id="demoNotes" rows="2"></textarea></div>
+              <div class="input-group full-width"><button type="submit" class="btn-primary"><i class="fas fa-save"></i> Simpan Request Demo</button></div>
+            </div>
+          </form>
+        </div>
+
+        <!-- ============ DEMO — STATUS ========================= -->
+        <div id="tabStatusDemo" class="tab-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:10px;">
+            <h4 style="font-size:.9rem; color:#93C5FD; margin:0;"><i class="fas fa-clipboard-list"></i> Status Request Demo</h4>
+            <button class="btn-primary" style="padding:6px 14px; font-size:0.75rem;" onclick="loadDemoRequests()"><i class="fas fa-sync"></i> Refresh</button>
+          </div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NO DEMO</th><th>TANGGAL</th><th>CUSTOMER</th><th>MANUFACTURER</th>
+                  <th>PRODUCT</th><th>QTY</th><th>EST. KIRIM</th><th>EST. KEMBALI</th><th>STATUS</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyDemoRequests">
+                <tr><td colspan="10" class="text-center text-muted">Klik Refresh untuk memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="msgContainer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================= -->
+<!-- Modal Edit Target                                              -->
+<!-- ============================================================= -->
+<div id="editReqModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:999; align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:#0F172A; border:1px solid #3B82F6; padding:2rem; border-radius:16px; width:560px; max-width:100%; max-height:95vh; overflow-y:auto;">
+    <h3 style="margin-bottom:1rem; color:#3B82F6; font-size:1rem;">
+      <i class="fas fa-edit"></i> Edit Request Production
+    </h3>
+    <input type="hidden" id="editModalReqId" />
+
+    <div class="input-group" style="margin-bottom:1rem;">
+      <label><i class="fas fa-hashtag"></i> QTY PERMINTAAN (unit)</label>
+      <input type="number" id="editModalQty" min="1" value="1" />
+      <small style="color:#64748B; font-size:0.7rem; margin-top:2px; display:block;">
+        <i class="fas fa-info-circle"></i> Ubah qty bila ada revisi dari customer
+      </small>
+    </div>
+
+    <div class="input-group" style="margin-bottom:1rem;">
+      <label><i class="far fa-calendar-alt"></i> TARGET TANGGAL PENGIRIMAN (DILUARAN/REVISI)</label>
+      <input type="date" id="editModalDeliveryTarget" />
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+      <button class="btn-warning" onclick="closeEditModal()">Batal</button>
+      <button class="btn-primary" onclick="submitEditRequestTarget()">
+        <i class="fas fa-save"></i> Simpan Perubahan
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer" style="position:fixed; top:20px; right:20px; z-index:99999; display:flex; flex-direction:column; gap:10px;"></div>
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Synchronizing with Cloud...</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="production-material-status.js"></script>
+<script src="pjt.js"></script>
+<script src="qc-approval.js"></script>
+</body>
+</html>

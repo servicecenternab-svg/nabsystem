@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>NAB Service Center | Professional Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120 0%, #0F172A 100%);
+      color: #E9EDF2;
+      padding: 2rem 1.5rem;
+      min-height: 100vh;
+    }
+
+    input[type="month"]::-webkit-calendar-picker-indicator {
+      filter: invert(1) brightness(2);
+      cursor: pointer;
+    }
+    input[type="month"]::-webkit-calendar-picker-indicator:hover {
+      filter: invert(1) brightness(2.5);
+    }
+
+    .dashboard-container { max-width: 1400px; margin: 0 auto; }
+    .header-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+      padding-bottom: 1rem;
+    }
+    .brand { position: relative; }
+    .brand h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, #94A3B8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .custom-logo {
+      height: 45px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+      transition: transform 0.2s ease;
+    }
+    .custom-logo:hover { transform: scale(1.05); }
+    .tagline {
+      font-size: 0.75rem;
+      color: #7E8A98;
+      margin-top: 4px;
+      white-space: nowrap;
+    }
+    .title-wrapper { display: flex; flex-direction: column; }
+    .brand-main { display: flex; align-items: center; gap: 12px; }
+    .badge-status {
+      background: rgba(6, 182, 212, 0.12);
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: #A5F3FC;
+    }
+    .card-elegant {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(2px);
+      border-radius: 32px;
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+    .form-header {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 1.2rem 2rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .form-header i { font-size: 1.7rem; color: #3B82F6; }
+    .form-header h3 { font-weight: 600; font-size: 1.35rem; }
+
+    /* TABS STYLE - responsif dengan scroll horizontal */
+    .tabs-container {
+      padding: 0 2rem;
+      background: rgba(15, 23, 42, 0.4);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      position: relative;
+    }
+    .tabs-container::after {
+      content: '→';
+      position: sticky;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, transparent, #0F172A);
+      padding: 0.85rem 10px;
+      display: inline-flex;
+      align-items: center;
+      pointer-events: none;
+      font-weight: bold;
+      color: #3B82F6;
+      opacity: 0.7;
+      font-size: 1.2rem;
+    }
+    .tabs {
+      display: inline-flex;
+      gap: 0.25rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .tab-item {
+      padding: 0.85rem 1.5rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #94A3B8;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+    }
+    .tab-item i { font-size: 1rem; color: #64748B; }
+    .tab-item:hover { color: #E2E8F0; background: rgba(59, 130, 246, 0.1); }
+    .tab-item.active {
+      color: #3B82F6;
+      border-bottom-color: #3B82F6;
+      background: rgba(59, 130, 246, 0.08);
+    }
+    .tab-item.active i { color: #3B82F6; }
+    .tab-panel { display: none; animation: fadeIn 0.25s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: translateY(0);} }
+
+    .form-body { padding: 2rem 2rem 1.8rem; }
+    .grid-pro {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .input-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #9CA3AF;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .input-group label i { font-size: 0.7rem; color: #3B82F6; }
+    input, textarea, select {
+      width: 100%;
+      padding: 12px 14px;
+      background: #020617CC;
+      border: 1px solid #1E293B;
+      color: #F1F5F9;
+      border-radius: 16px;
+      font-family: 'Inter', monospace;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      outline: none;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    input:focus, select:focus, textarea:focus {
+      border-color: #3B82F6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+      background: #0F172A;
+    }
+    .full-width { grid-column: 1 / -1; }
+    .btn-submit {
+      background: linear-gradient(95deg, #2563EB, #0891B2);
+      border: none;
+      padding: 14px 20px;
+      border-radius: 40px;
+      font-weight: 700;
+      font-size: 1rem;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      margin-top: 25px;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.2);
+      transition: all 0.25s;
+    }
+    .btn-submit:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(95deg, #1E40AF, #06B6D4);
+    }
+    .btn-secondary {
+      background: rgba(37, 99, 235, 0.2);
+      border: 1px solid #3B82F6;
+      padding: 10px 16px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #93C5FD;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.2s;
+      width: fit-content;
+    }
+    .btn-secondary:hover {
+      background: rgba(37, 99, 235, 0.4);
+      color: white;
+    }
+    .action-list {
+      background: #0F172A;
+      border-radius: 20px;
+      padding: 1rem;
+      margin-top: 0.5rem;
+      border: 1px solid #1E293B;
+    }
+    .action-item {
+      background: #020617;
+      border-radius: 16px;
+      padding: 0.8rem 1rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .action-details {
+      flex: 1;
+      font-size: 0.85rem;
+    }
+    .action-details strong {
+      color: #3B82F6;
+    }
+    .delete-action {
+      background: none;
+      border: none;
+      color: #EF4444;
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 0 6px;
+    }
+    .dashboard-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 24px;
+      padding: 1.5rem;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-4px); background: rgba(15, 23, 42, 0.9); }
+    .stat-icon { font-size: 2rem; color: #3B82F6; margin-bottom: 0.75rem; }
+    .stat-value { font-size: 2.2rem; font-weight: 700; color: white; }
+    .stat-label { font-size: 0.8rem; text-transform: uppercase; color: #9CA3AF; letter-spacing: 1px; }
+    
+    .service-table-container {
+     background: #0F172A;
+     border-radius: 20px;
+     padding: 0;
+     margin-top: 1rem;
+
+     overflow-x: auto;
+     overflow-y: auto;
+
+     max-height: 420px; /* ±10 baris */
+    }
+
+    .service-table {
+     width: 100%;
+     border-collapse: collapse;
+     font-size: 0.8rem;
+    }
+
+/* HEADER STICKY */
+    .service-table thead th {
+     position: sticky;
+     top: 0;
+     z-index: 10;
+
+     background: #1E3A8A; /* WAJIB solid, jangan transparan */
+     color: #93C5FD;
+
+     text-align: left;
+     padding: 12px 8px;
+     font-weight: 600;
+
+     border-bottom: 2px solid #1E293B;
+    }
+
+/* ISI TABEL */
+    .service-table td {
+     padding: 10px 8px;
+     border-bottom: 1px solid #1E293B;
+    }
+
+/* Hover */
+    .service-table tr:hover {
+     background: rgba(59, 130, 246, 0.1);
+     cursor: pointer;
+    }
+
+/* Indicator */
+    .indicator {
+     display: inline-block;
+     width: 12px;
+     height: 12px;
+     border-radius: 50%;
+     margin-right: 8px;
+    }
+    .indicator-green { background-color: #22c55e; box-shadow: 0 0 4px #22c55e; }
+    .indicator-yellow { background-color: #eab308; box-shadow: 0 0 4px #eab308; }
+    .indicator-red { background-color: #ef4444; box-shadow: 0 0 4px #ef4444; }
+    
+    .toast-message {
+      margin-top: 1.5rem;
+      border-radius: 20px;
+      padding: 14px 20px;
+      font-weight: 500;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .toast-message.success { background: rgba(34, 197, 94, 0.12); border-left: 4px solid #22c55e; }
+    .toast-message.loading { background: rgba(245, 158, 11, 0.12); border-left: 4px solid #F59E0B; color: #FDE68A; }
+    .toast-message.error { background: rgba(239, 68, 68, 0.12); border-left: 4px solid #EF4444; color: #FCA5A5; }
+    
+    @media (max-width: 768px) {
+      body { padding: 1rem; }
+      .form-body { padding: 1.2rem; }
+      .tabs-container { padding: 0 1rem; }
+      .tab-item { padding: 0.65rem 1rem; font-size: 0.8rem; }
+      .stat-value { font-size: 1.6rem; }
+      .service-table th, .service-table td { font-size: 0.7rem; padding: 6px 4px; }
+      .tabs-container::after { display: none; }
+    }
+    .divider-light {
+      height: 1px;
+      background: radial-gradient(circle, #334155, transparent);
+      margin: 1rem 0 1.2rem;
+    }
+    .tabs-container[title] { cursor: help; }
+  </style>
+</head>
+<body>
+<div class="dashboard-container">
+  <div class="header-section">
+    <div class="brand">
+      <div class="brand-main">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" id="navLogo" onerror="this.style.display='none'">
+        <div class="title-wrapper">
+          <h1>NAB Service Center</h1>
+          <div class="tagline">precision · reliability · excellence</div>
+        </div>
+      </div>
+    </div>
+    <div class="badge-status">
+      <i class="fas fa-shield-alt"></i> Secure Portal · Protected By Fery
+    </div>
+  </div>
+
+  <div class="card-elegant">
+    <div class="form-header">
+      <i class="fas fa-clipboard-list"></i>
+      <h3>Form Layanan Teknis & Perbaikan</h3>
+    </div>
+
+    <!-- TAB NAVIGATION dengan tooltip dan scroll horizontal -->
+    <div class="tabs-container" title="Geser ke kanan untuk melihat tab lainnya (QC, Sparepart, dll)">
+      <ul class="tabs" id="tabHeaders">
+        <li class="tab-item active" data-tab="tabDashboard"><i class="fas fa-chart-pie"></i> Dashboard</li>
+        <li class="tab-item" data-tab="tabCustomer"><i class="fas fa-users"></i> Data Customer & Alat</li>
+        <li class="tab-item" data-tab="tabRepair"><i class="fas fa-wrench"></i> Perbaikan</li>
+        <li class="tab-item" data-tab="tabQC"><i class="fas fa-check-double"></i> QC</li>
+        <li class="tab-item" data-tab="tabSparepart"><i class="fas fa-microchip"></i> Sparepart</li>
+        <li class="tab-item" data-tab="tabAction"><i class="fas fa-list-check"></i> Action</li>
+        <li class="tab-item" data-tab="tabHistory"><i class="fas fa-clock-rotate-left"></i> History Action</li>
+      </ul>
+    </div>
+
+    <div class="form-body">
+      <iframe name="hidden_iframe" style="display:none;"></iframe>
+      
+      <form id="formNAB" method="POST" target="hidden_iframe" action="https://script.google.com/macros/s/AKfycbzrYrEjtMZu3e3OyLPKwGvXUSPBKwUYid_EdvPi_IBcA03nb2g3pUh0h0BZ2edTctKT/exec" onsubmit="return handleSubmit(event)">
+        <input type="hidden" id="requestIdField" name="request_id">
+        <!-- TAB DASHBOARD -->
+        <div id="tab" class="tab-panel active-panel">
+          <div class="dashboard-cards" id="dashboardStats">
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-chart-line"></i></div><div class="stat-value" id="totalServices">0</div><div class="stat-label">Total Service</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-clipboard-list"></i></div><div class="stat-value" id="totalActions">0</div><div class="stat-label">Total Action</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-wrench"></i></div><div class="stat-value" id="inRepair">0</div><div class="stat-label">Dalam Perbaikan</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-check-circle"></i></div><div class="stat-value" id="completed">0</div><div class="stat-label">Selesai</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-microchip"></i></div><div class="stat-value" id="sparepartUsed">0</div><div class="stat-label">Sparepart Terpakai</div></div>
+          </div>
+          
+          <div style="margin-top: 20px;">
+            <h4><i class="fas fa-tools"></i> Service Aktif</h4>
+            <div class="grid-pro" style="margin-top:10px;">
+              <div class="input-group">
+                <label><i class="far fa-calendar-alt"></i> Bulan Dari</label>
+                <input type="month" id="filterMonthStart">
+              </div>
+              <div class="input-group">
+                <label><i class="far fa-calendar-alt"></i> Bulan Sampai</label>
+                <input type="month" id="filterMonthEnd">
+              </div>
+              <div class="input-group">
+                <label><i class="fas fa-hashtag"></i> Kode Service</label>
+                <input type="text" id="filterNoService" placeholder="Masukkan No Service">
+              </div>
+              <div class="input-group">
+                <label>Status</label>
+                <select id="filterStatus">
+                  <option value="">Semua</option>
+                  <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+                  <option value="Tunggu Sparepart">Tunggu Sparepart</option>
+                  <option value="Selesai">Selesai</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>&nbsp;</label>
+                <button type="button" class="btn-secondary" onclick="applyFilter()">
+                  <i class="fas fa-filter"></i> Terapkan Filter
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <div id="activeServicesContainer" class="service-table-container">
+            <div style="text-align:center;padding:2rem;">Memuat data service...</div>
+          </div>
+          <div class="input-group full-width">
+            <label><i class="fas fa-chart-simple"></i> Dashboard menampilkan data realtime dari Data Center.</label>
+          </div>
+        </div>
+
+        <!-- TAB CUSTOMER -->
+        <div id="tabCustomer" class="tab-panel">
+          <div class="grid-pro">
+            <div class="input-group"><label><i class="far fa-calendar-alt"></i> Tanggal Layanan</label><input name="tanggal" type="date" required></div>
+            <div class="input-group"><label><i class="fas fa-user-tie"></i> Customer / Perusahaan</label><input name="customer" placeholder="Nama customer / instansi" required></div>
+            <div class="input-group"><label><i class="fas fa-id-card"></i> Contact Person</label><input name="contact" placeholder="Nama kontak"></div>
+            <div class="input-group"><label><i class="fas fa-phone-alt"></i> Phone / WA</label><input name="phone" placeholder="Nomor telepon"></div>
+            <div class="input-group"><label><i class="fas fa-envelope"></i> Email</label><input name="email" placeholder="Email customer"></div>
+            <div class="input-group"><label><i class="fas fa-tools"></i> Nama Alat / Perangkat</label><input name="alat" placeholder="Contoh: Patient Monitor, Infusion Pump"></div>
+            <div class="input-group"><label><i class="fas fa-barcode"></i> Serial Number</label><input name="sn" placeholder="Serial Number"></div>
+            <div class="input-group"><label><i class="fas fa-award"></i> Status Garansi</label><select name="garansi"><option value="Garansi">Garansi</option><option value="Tidak Garansi">Tidak Garansi</option></select></div>
+            <div class="full-width input-group"><label><i class="fas fa-stethoscope"></i> Keluhan / Deskripsi Kerusakan</label><textarea name="keluhan" placeholder="Jelaskan gejala atau keluhan secara detail..."></textarea></div>
+          </div>
+        </div>
+
+        <!-- TAB PERBAIKAN -->
+        <div id="tabRepair" class="tab-panel">
+          <div class="grid-pro">
+            <div class="input-group"><label><i class="fas fa-user-cog"></i> Teknisi Penanggung Jawab</label><input name="teknisi" placeholder="Nama teknisi"></div>
+            <div class="input-group"><label><i class="fas fa-chart-line"></i> Analisa Awal</label><input name="analisa" placeholder="Diagnosa / analisa teknis"></div>
+            <div class="input-group"><label><i class="far fa-clock"></i> Estimasi Penyelesaian</label><input name="estimasi" placeholder="Misal: 2 hari / 1 minggu"></div>
+            <div class="input-group"><label><i class="fas fa-chart-simple"></i> Status Terkini</label><select name="status"><option value="Dalam Perbaikan">Dalam Perbaikan</option><option value="Proses QC">Proses QC</option><option value="Tunggu Sparepart">Tunggu Sparepart</option><option value="Selesai">Selesai</option><option value="Gagal">Tidak Dapat Diperbaiki</option></select></div>
+          </div>
+          <div class="grid-pro" style="margin-top:1rem;">
+            <div class="input-group">
+              <label><i class="far fa-calendar-check"></i> Tanggal Selesai Perbaikan</label>
+              <input type="date" name="tgl_selesai_perbaikan">
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> Hasil Perbaikan</label>
+              <textarea name="hasil_perbaikan" placeholder="Tuliskan hasil akhir perbaikan alat..." rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB QC -->
+        <div id="tabQC" class="tab-panel">
+          <h3 style="margin-bottom:10px;"><i class="fas fa-paper-plane"></i> Permintaan QC</h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="far fa-calendar-alt"></i> Tanggal Permintaan QC</label>
+              <input type="date" name="tanggal_qc_request">
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> Catatan Service</label>
+              <textarea name="catatan_service_qc" placeholder="Catatan kondisi alat sebelum QC..." rows="3"></textarea>
+            </div>
+            <div class="input-group" style="align-items:flex-start;">
+             <label>&nbsp;</label>
+
+             <button type="button"
+               class="btn-secondary"
+               onclick="requestQC()">
+
+               <i class="fas fa-bell"></i>
+               Kirim Permintaan QC
+
+              </button>
+           </div>
+          </div>
+          <div class="divider-light"></div>
+          <h3 style="margin-bottom:10px;"><i class="fas fa-clipboard-check"></i> Hasil QC</h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="far fa-calendar-check"></i> Tanggal QC</label>
+              <input type="date" name="tanggal_qc">
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-clipboard-check"></i> QC / Verifikasi</label>
+              <select name="qc">
+                <option value="">-- Pilih --</option>
+                <option value="OK">OK</option>
+                <option value="REWORK">REWORK</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-user-check"></i> Petugas QC</label>
+              <input name="petugasqc" placeholder="Nama petugas QC">
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> Catatan QC</label>
+              <textarea name="catatan_qc" placeholder="Catatan hasil QC..." rows="3"></textarea>
+            </div>
+            <div class="input-group">
+             <label>&nbsp;</label>
+             <button type="button" class="btn-secondary" onclick="submitQCResult()">
+               <i class="fas fa-save"></i> Input Hasil QC
+             </button>
+           </div>
+          </div>
+        
+        </div>
+
+        <!-- TAB SPAREPART -->
+
+
+        <div id="tabSparepart" class="tab-panel">
+
+       <!-- ========================= -->
+       <!-- PEMINJAMAN UNIT KE QC -->
+       <!-- ========================= -->
+
+          <h3 style="margin-bottom:10px;">
+           <i class="fas fa-box"></i>
+           Peminjaman Unit Baru ke QC
+         </h3>
+
+          <div class="grid-pro">
+
+            <div class="input-group">
+             <label>
+               <i class="far fa-calendar-alt"></i>
+               Tanggal Peminjaman
+             </label>
+             <input type="date" name="tanggal_pinjam_unit">
+           </div>
+
+            <div class="input-group">
+             <label>&nbsp;</label>
+             <button type="button"
+               class="btn-secondary"
+               onclick="kirimPeminjamanUnit()">
+
+               <i class="fas fa-paper-plane"></i>
+               Kirim Peminjaman Unit
+
+              </button>
+            </div>
+
+          </div>
+
+          <div class="divider-light"></div>
+
+          <!-- ========================= -->
+          <!-- SPAREPART -->
+          <!-- ========================= -->
+
+          <h3 style="margin-bottom:10px;">
+           <i class="fas fa-microchip"></i>
+           Sparepart
+          </h3>
+
+          <div class="grid-pro">
+
+          <div class="input-group">
+           <label>Tanggal</label>
+           <input type="date" id="spTanggal">
+         </div>
+
+         <div class="input-group">
+           <label>Part No</label>
+           <input type="text" id="spPartNo">
+          </div>
+
+          <div class="input-group">
+           <label>Deskripsi</label>
+           <input type="text" id="spDeskripsi">
+          </div>
+
+          <div class="input-group">
+           <label>SN</label>
+           <input type="text" id="spSN">
+          </div>
+
+          <div class="full-width"
+            style="display:flex; justify-content:flex-end;">
+
+            <button type="button"
+              class="btn-secondary"
+              onclick="addSparepart()">
+
+              <i class="fas fa-plus"></i>
+              Add Sparepart
+
+           </button>
+
+          </div>
+
+        </div>
+
+        <div id="sparepartList"
+          class="action-list">
+
+         <div style="text-align:center;color:#6B7280;padding:1rem;">
+           Belum ada sparepart.
+          </div>
+
+        </div>
+
+        <div class="divider-light"></div>
+
+<!-- ========================= -->
+<!-- PENGEMBALIAN SPAREPART -->
+<!-- ========================= -->
+
+         <h3 style="margin-bottom:10px;">
+           <i class="fas fa-undo"></i>
+           Pengembalian Sparepart
+         </h3>
+
+         <div class="grid-pro">
+
+         <div class="input-group">
+          <label>Tanggal</label>
+            <input type="date" name="tanggal_pengembalian">
+          </div>
+
+        <div class="input-group">
+         <label>Part No</label>
+         <input name="partno_pengembalian">
+        </div>
+
+        <div class="input-group">
+         <label>Deskripsi</label>
+         <input name="deskripsi_pengembalian">
+       </div>
+
+       <div class="input-group">
+         <label>SN</label>
+         <input name="sn_pengembalian">
+       </div>
+
+      <div class="input-group">
+       <label>SN Unit Awal</label>
+       <input name="sn_unit_awal">
+      </div>
+
+      <div class="input-group">
+       <label>&nbsp;</label>
+
+       <button type="button"
+         class="btn-secondary"
+         onclick="kirimPengembalianSparepart()">
+
+         <i class="fas fa-paper-plane"></i>
+         Kirim Pengembalian Sparepart
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+        <!-- TAB ACTION -->
+        <div id="tabAction" class="tab-panel">
+          <div class="grid-pro">
+            <div class="input-group"><label><i class="fas fa-calendar-day"></i> Tanggal Action</label><input type="date" id="actionDate" value=""></div>
+            <div class="input-group"><label><i class="fas fa-pen-alt"></i> Deskripsi</label><input type="text" id="actionDesc" placeholder="Uraian tindakan perbaikan / pengecekan"></div>
+            <div class="input-group"><label><i class="fas fa-chart-simple"></i> Hasil</label><input type="text" id="actionResult" placeholder="Hasil tindakan (berhasil, perlu ulang, dll)"></div>
+            <div class="full-width" style="display: flex; justify-content: flex-end;">
+              <button type="button" class="btn-secondary" id="addActionBtn"><i class="fas fa-plus-circle"></i> Tambah Action</button>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <div class="input-group full-width">
+            <label><i class="fas fa-info-circle"></i> Keterangan: Action yang ditambahkan akan muncul di History Action dan ikut tersimpan bersama data service.</label>
+          </div>
+        </div>
+
+        <!-- TAB HISTORY ACTION -->
+        <div id="tabHistory" class="tab-panel">
+          <div id="historyListContainer" class="action-list">
+            <div style="text-align: center; color: #6B7280; padding: 1rem;">Belum ada action. Gunakan tab Action untuk menambahkan.</div>
+          </div>
+        </div>
+
+        <input type="hidden" name="action_history" id="actionHistoryField" value="[]">
+        <input type="hidden" name="noService" id="noServiceField">
+
+        <div class="divider-light"></div>
+
+        <!-- Tombol cetak dan submit sesuai layout asli (tanpa flex wrapper) -->
+<!-- Tombol bawah dengan design sama -->
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+
+         <button type="submit" class="btn-secondary">
+           <i class="fas fa-paper-plane"></i> Simpan & Proses Data
+         </button>
+
+         <button type="button" class="btn-secondary" onclick="printServiceReport()">
+           <i class="fas fa-print"></i> Cetak Laporan
+         </button>
+
+         <button type="button" class="btn-secondary" onclick="printActionHistory()">
+           <i class="fas fa-clock"></i> Cetak History Action
+         </button>
+
+         <button type="button" class="btn-secondary" onclick="clearAllData()">
+           <i class="fas fa-eraser"></i> Clear Data
+         </button>
+
+        </div>
+      </form>
+      
+      <div id="msgContainer" style="min-height: 70px;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; z-index:9999; font-size:20px; color:white; backdrop-filter: blur(3px);">
+  <i class="fas fa-spinner fa-pulse"></i> &nbsp; Memuat data...
+</div>
+
+<script>
+// ==================== KONFIGURASI ====================
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzrYrEjtMZu3e3OyLPKwGvXUSPBKwUYid_EdvPi_IBcA03nb2g3pUh0h0BZ2edTctKT/exec';
+document.getElementById('formNAB').action = APPS_SCRIPT_URL;
+
+// Data storage
+let actionsArray = [];
+let serviceRecords = [];
+
+function loadLocalData() {
+  const storedActions = localStorage.getItem('nabActions');
+  if (storedActions) {
+    try {
+      actionsArray = JSON.parse(storedActions);
+      if (!Array.isArray(actionsArray)) actionsArray = [];
+    } catch(e) { actionsArray = []; }
+  } else { actionsArray = []; }
+  updateHiddenField();
+  renderHistory();
+}
+
+function saveServiceRecord(serviceData) {
+  const record = { id: Date.now(), timestamp: new Date().toISOString(), ...serviceData, action_history: actionsArray };
+  serviceRecords.unshift(record);
+  if (serviceRecords.length > 50) serviceRecords.pop();
+  localStorage.setItem('serviceRecords', JSON.stringify(serviceRecords));
+  renderDashboardStats();
+}
+
+function renderDashboardStats() {
+  const totalServices = serviceRecords.length;
+  const totalActions = serviceRecords.reduce((sum, rec) => {
+    let acts = [];
+    try { acts = JSON.parse(rec.action_history || '[]'); } catch(e) {}
+    return sum + acts.length;
+  }, 0);
+  const inRepairCount = serviceRecords.filter(rec => rec.status === 'Dalam Perbaikan').length;
+  const completedCount = serviceRecords.filter(rec => rec.status === 'Selesai').length;
+  let sparepartUsed = 0;
+  document.getElementById('totalServices').innerText = totalServices;
+  document.getElementById('totalActions').innerText = totalActions;
+  document.getElementById('inRepair').innerText = inRepairCount;
+  document.getElementById('completed').innerText = completedCount;
+  document.getElementById('sparepartUsed').innerText = sparepartUsed;
+}
+
+async function fetchActiveServices(monthStart = "", monthEnd = "", status = "", noService = "") {
+  try {
+    document.getElementById("loadingOverlay").style.display = "flex";
+    const response = await fetch(`${APPS_SCRIPT_URL}?action=getActiveServices&monthStart=${monthStart}&monthEnd=${monthEnd}&status=${status}&noService=${noService}`);
+    const result = await response.json();
+    if (!result.success) {
+      showMessage("❌ Gagal mengambil data service", "error");
+      return;
+    }
+    let services = result.data || [];
+    if (monthStart) {
+      services = services.filter(s => {
+        const d = new Date(s.tanggal);
+        const ym = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2);
+        return ym >= monthStart;
+      });
+    }
+    if (monthEnd) {
+      services = services.filter(s => {
+        const d = new Date(s.tanggal);
+        const ym = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2);
+        return ym <= monthEnd;
+      });
+    }
+    if (status) services = services.filter(s => s.status === status);
+    if (noService) services = services.filter(s => String(s.noService).toLowerCase().includes(noService.toLowerCase()));
+    renderActiveServicesTable(services);
+  } catch (err) {
+    console.error(err);
+    showMessage("❌ Error mengambil data service", "error");
+  } finally {
+    document.getElementById("loadingOverlay").style.display = "none";
+  }
+}
+
+function renderActiveServicesTable(services) {
+  const container = document.getElementById('activeServicesContainer');
+  if (!services || services.length === 0) {
+    container.innerHTML = '<div style="text-align: center; padding: 2rem;">Tidak ada service aktif.</div>';
+    return;
+  }
+  let html = `<table class="service-table"><thead><tr><th>Tanggal</th><th>No Service</th><th>Customer</th><th>Alat</th><th>SN</th><th>Garansi</th><th>Keluhan</th><th>Teknisi</th><th>Estimasi</th><th>Status</th><th>Indikator</th></tr></thead><tbody>`;
+  services.forEach(s => {
+    let formattedDate = '';
+    try { formattedDate = new Date(s.tanggal).toLocaleDateString('id-ID'); } catch { formattedDate = s.tanggal; }
+    const estimasi = s.estimasi || '';
+    const indicatorColor = getIndicatorColor(estimasi);
+    html += `<tr class="service-row" data-noservice="${escapeHtml(s.noService)}">
+      <td>${formattedDate}</td>
+      <td><strong>${escapeHtml(s.noService)}</strong></td>
+      <td>${escapeHtml(s.customer)}</td>
+      <td>${escapeHtml(s.alat)}</td>
+      <td>${escapeHtml(s.sn)}</td>
+      <td>${escapeHtml(s.garansi)}</td>
+      <td>${escapeHtml(s.keluhan)}</td>
+      <td>${escapeHtml(s.teknisi)}</td>
+      <td>${escapeHtml(estimasi)}</td>
+      <td>${escapeHtml(s.status)}</td>
+      <td><span class="indicator ${indicatorColor}"></span></td>
+     </tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+  document.querySelectorAll(".service-row").forEach(row => {
+    row.addEventListener("click", () => handleServiceClick(row.getAttribute("data-noservice")));
+  });
+}
+
+function addWorkDays(startDate, workDays) {
+  let date = new Date(startDate);
+  let added = 0;
+
+  while (added < workDays) {
+    date.setDate(date.getDate() + 1);
+
+    // Senin - Jumat (0 = Minggu, 6 = Sabtu)
+    const day = date.getDay();
+    if (day !== 0 && day !== 6) {
+      added++;
+    }
+  }
+
+  return date;
+}
+
+function getIndicatorColor(estimasiText, tanggalMulai = null) {
+  if (!estimasiText) return "indicator-red";
+
+  const start = tanggalMulai ? new Date(tanggalMulai) : new Date();
+
+  let text = String(estimasiText).toLowerCase();
+
+  let workDays = 0;
+
+  const match = text.match(/\d+/);
+  if (match) workDays = parseInt(match[0]);
+
+  if (text.includes("minggu")) workDays *= 5; // 1 minggu = 5 hari kerja
+
+  if (workDays <= 3) return "indicator-yellow";
+  if (workDays <= 5) return "indicator-green";
+  if (workDays <= 10) return "indicator-green";
+  return "indicator-red";
+}
+
+function renderHistory() {
+  const container = document.getElementById('historyListContainer');
+  if (!container) return;
+  if (actionsArray.length === 0) {
+    container.innerHTML = '<div style="text-align: center; color: #6B7280; padding: 1rem;">Belum ada action. Gunakan tab Action untuk menambahkan.</div>';
+    return;
+  }
+  let html = '';
+  actionsArray.forEach((action, idx) => {
+    html += `<div class="action-item">
+      <div class="action-details">
+        <strong>📅 ${escapeHtml(action.date)}</strong><br>
+        <span>📝 Deskripsi: ${escapeHtml(action.description)}</span><br>
+        <span>✅ Hasil: ${escapeHtml(action.result)}</span>
+      </div>
+      <button type="button" class="delete-action" data-index="${idx}" title="Hapus action"><i class="fas fa-trash-alt"></i></button>
+    </div>`;
+  });
+  container.innerHTML = html;
+  document.querySelectorAll('.delete-action').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-index'));
+      if (!isNaN(idx)) {
+        actionsArray.splice(idx, 1);
+        updateHiddenField();
+        renderHistory();
+        renderDashboardStats();
+        showMessage('Action dihapus dari daftar.', 'success');
+      }
+    });
+  });
+}
+
+function updateHiddenField() {
+  document.getElementById('actionHistoryField').value = JSON.stringify(actionsArray);
+  localStorage.setItem('nabActions', JSON.stringify(actionsArray));
+  renderDashboardStats();
+}
+
+function addAction() {
+  const date = document.getElementById('actionDate').value;
+  const description = document.getElementById('actionDesc').value.trim();
+  const result = document.getElementById('actionResult').value.trim();
+  if (!date) { showMessage('Harap isi tanggal action.', 'error'); return; }
+  if (!description) { showMessage('Harap isi deskripsi action.', 'error'); return; }
+  if (!result) { showMessage('Harap isi hasil action.', 'error'); return; }
+  actionsArray.push({ date, description, result });
+  updateHiddenField();
+  renderHistory();
+  document.getElementById('actionDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('actionDesc').value = '';
+  document.getElementById('actionResult').value = '';
+  showMessage('Action berhasil ditambahkan ke history.', 'success');
+}
+
+// Tab switching
+const tabHeaders = document.querySelectorAll('.tab-item');
+const panels = {
+  tabDashboard: document.getElementById('tabDashboard'),
+  tabCustomer: document.getElementById('tabCustomer'),
+  tabRepair: document.getElementById('tabRepair'),
+  tabQC: document.getElementById('tabQC'),
+  tabSparepart: document.getElementById('tabSparepart'),
+  tabAction: document.getElementById('tabAction'),
+  tabHistory: document.getElementById('tabHistory')
+};
+
+function switchTab(activeTabId) {
+  Object.values(panels).forEach(panel => { if(panel) panel.classList.remove('active-panel'); });
+  tabHeaders.forEach(tab => tab.classList.remove('active'));
+  if (panels[activeTabId]) panels[activeTabId].classList.add('active-panel');
+  const activeHeader = document.querySelector(`.tab-item[data-tab="${activeTabId}"]`);
+  if (activeHeader) activeHeader.classList.add('active');
+  if (activeTabId === 'tabDashboard') {
+    fetchActiveServices();
+    loadDashboardStats();
+  }
+}
+
+tabHeaders.forEach(tab => {
+  tab.addEventListener('click', function() {
+    const tabId = this.getAttribute('data-tab');
+    if (tabId && panels[tabId]) switchTab(tabId);
+  });
+});
+
+// Handle submit
+async function handleSubmit(event) {
+  event.preventDefault();
+  const form = document.getElementById("formNAB");
+  if (!form.customer.value.trim() || !form.tanggal.value) {
+    showMessage('⚠️ Harap isi Customer dan Tanggal terlebih dahulu.', 'error');
+    return false;
+  }
+  updateHiddenField();
+  showMessage('<i class="fas fa-spinner fa-pulse"></i> Mengirim data ke Data Center...', 'loading');
+  const formData = new FormData(form);
+  const data = {};
+  for (let [key, value] of formData.entries()) { data[key] = value; }
+  try {
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'cors',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(data).toString()
+    });
+    const result = await response.text();
+    if (result.toLowerCase().includes('ok') || result.toLowerCase().includes('success')) {
+      showMessage('<i class="fas fa-check-circle"></i> ✅ Data berhasil disimpan ke Data Center!', 'success');
+      saveServiceRecord(data);
+      form.reset();
+      form.tanggal.value = new Date().toISOString().split('T')[0];
+      if (panels.tabDashboard.classList.contains('active-panel')) fetchActiveServices();
+    } else {
+      showMessage('<i class="fas fa-exclamation-triangle"></i> Gagal: ' + result.substring(0, 150), 'error');
+    }
+  } catch (fetchError) {
+    console.warn('Fetch error, fallback submit:', fetchError);
+    showMessage('<i class="fas fa-hourglass-half"></i> Mengirim via metode alternatif...', 'loading');
+    form.target = 'hidden_iframe';
+    form.submit();
+    setTimeout(() => {
+      showMessage('<i class="fas fa-check-circle"></i> Data terkirim! (Fallback) Data tersimpan di browser.', 'success');
+      saveServiceRecord(data);
+      form.reset();
+      form.tanggal.value = new Date().toISOString().split('T')[0];
+      form.target = 'hidden_iframe';
+      if (panels.tabDashboard.classList.contains('active-panel')) fetchActiveServices();
+    }, 2000);
+  }
+  return false;
+}
+
+function showMessage(html, type) {
+  const container = document.getElementById("msgContainer");
+  if (!container) return;
+  const msgDiv = document.createElement("div");
+  msgDiv.className = `toast-message ${type}`;
+  msgDiv.innerHTML = html;
+  container.innerHTML = "";
+  container.appendChild(msgDiv);
+  if (type !== 'loading') {
+    setTimeout(() => {
+      if (container.firstChild === msgDiv) {
+        msgDiv.style.opacity = "0";
+        setTimeout(() => { if (container.firstChild === msgDiv) container.innerHTML = ""; }, 800);
+      }
+    }, 8000);
+  }
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  str = String(str);
+  return str.replace(/[&<>]/g, function(m) {
+    if (m === '&') return '&amp;';
+    if (m === '<') return '&lt;';
+    if (m === '>') return '&gt;';
+    return m;
+  });
+}
+
+function formatDateForInput(dateValue) {
+  if (!dateValue) return "";
+  try {
+    const d = new Date(dateValue);
+    const yyyy = d.getFullYear();
+    const mm = ("0" + (d.getMonth() + 1)).slice(-2);
+    const dd = ("0" + d.getDate()).slice(-2);
+    return `${yyyy}-${mm}-${dd}`;
+  } catch { return ""; }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const todayInput = document.querySelector("input[name='tanggal']");
+  if (todayInput && !todayInput.value) todayInput.value = new Date().toISOString().split('T')[0];
+  const actionDate = document.getElementById('actionDate');
+  if (actionDate) actionDate.value = new Date().toISOString().split('T')[0];
+  loadLocalData();
+  loadDashboardStats();
+  const addBtn = document.getElementById('addActionBtn');
+  if (addBtn) addBtn.addEventListener('click', addAction);
+  fetchActiveServices();
+  showMessage('<i class="fas fa-info-circle"></i> Dashboard menampilkan service aktif dari Data Center.', 'success');
+  setTimeout(() => { const c = document.getElementById("msgContainer"); if(c) c.innerHTML = ""; }, 3500);
+});
+
+async function handleServiceClick(noService) {
+  try {
+    document.getElementById("noServiceField").value = noService;
+    document.getElementById("loadingOverlay").style.display = "flex";
+    showMessage(`<i class="fas fa-spinner fa-pulse"></i> Memuat data service ${noService}...`, "loading");
+    const detailResponse = await fetch(`${APPS_SCRIPT_URL}?action=getServiceDetail&noService=${encodeURIComponent(noService)}`);
+    const detailResult = await detailResponse.json();
+    if (!detailResult.success) {
+      showMessage("❌ Gagal memuat detail service", "error");
+      return;
+    }
+    const d = detailResult.data;
+    const form = document.getElementById("formNAB");
+    form.tanggal.value = formatDateForInput(d.tanggal);
+    form.customer.value = d.customer || "";
+    form.contact.value = d.contact || "";
+    form.phone.value = d.phone || "";
+    form.email.value = d.email || "";
+    form.alat.value = d.alat || "";
+    form.sn.value = d.sn || "";
+    form.garansi.value = d.garansi || "Garansi";
+    form.keluhan.value = d.keluhan || "";
+    form.teknisi.value = d.teknisi || "";
+    form.analisa.value = d.analisa || "";
+    form.estimasi.value = d.estimasi || "";
+    form.status.value = d.status || "Dalam Perbaikan";
+    form.tgl_selesai_perbaikan.value = formatDateForInput(d.tgl_selesai_perbaikan);
+    const actionResponse = await fetch(`${APPS_SCRIPT_URL}?action=getServiceActions&noService=${encodeURIComponent(noService)}`);
+    const actionResult = await actionResponse.json();
+    if (actionResult.success) {
+      actionsArray = actionResult.data || [];
+      updateHiddenField();
+      renderHistory();
+    }
+    switchTab("tabCustomer");
+    showMessage(`<i class="fas fa-check-circle"></i> Service <b>${noService}</b> berhasil dimuat`, "success");
+  } catch (err) {
+    console.error(err);
+    showMessage("❌ Error memuat data service", "error");
+  } finally {
+    document.getElementById("loadingOverlay").style.display = "none";
+  }
+}
+
+function applyFilter() {
+  const monthStart = document.getElementById("filterMonthStart").value;
+  const monthEnd = document.getElementById("filterMonthEnd").value;
+  const status = document.getElementById("filterStatus").value;
+  const noService = document.getElementById("filterNoService").value;
+  fetchActiveServices(monthStart, monthEnd, status, noService);
+}
+
+async function loadDashboardStats() {
+  try {
+    const response = await fetch(`${APPS_SCRIPT_URL}?action=getDashboardStats`);
+    const result = await response.json();
+    if (!result.success) { console.error("Gagal load dashboard stats"); return; }
+    const d = result.data;
+    document.getElementById("totalServices").innerText = d.totalService || 0;
+    document.getElementById("totalActions").innerText = d.totalAction || 0;
+    document.getElementById("inRepair").innerText = d.dalamPerbaikan || 0;
+    document.getElementById("completed").innerText = d.selesai || 0;
+    document.getElementById("sparepartUsed").innerText = d.sparepartUsed || 0;
+  } catch (err) { console.error("Dashboard error:", err); }
+}
+
+function printServiceReport() {
+  const noService = document.getElementById("noServiceField").value;
+  if (!noService) { showMessage("⚠️ Pilih service terlebih dahulu.", "error"); return; }
+  window.open(`servicereport.html?noService=${encodeURIComponent(noService)}`, "_blank");
+}
+
+function printActionHistory() {
+  const noService = document.getElementById("noServiceField").value;
+  if (!noService) { showMessage("⚠️ Pilih service terlebih dahulu.", "error"); return; }
+  window.open(`actionhistory.html?noService=${encodeURIComponent(noService)}`, "_blank");
+}
+
+function requestQC() {
+  const form = document.getElementById("formNAB");
+  const noService = document.getElementById("noServiceField").value;
+  if (!noService) { showMessage("⚠️ Pilih service terlebih dahulu.", "error"); return; }
+  const data = {
+    action: "requestQC",
+    tanggal: form.tanggal.value,
+    noService: noService,
+    customer: form.customer.value,
+    alat: form.alat.value,
+    sn: form.sn.value,
+    teknisi: form.teknisi.value,
+    tanggal_qc_request: form.tanggal_qc_request.value,
+    catatan_service_qc: form.catatan_service_qc.value
+  };
+  fetch(APPS_SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(data)
+  })
+  .then(res => res.text())
+  .then(res => {
+    if (res.includes("success")) showMessage("✅ Permintaan QC berhasil dikirim", "success");
+    else showMessage("❌ Gagal kirim QC", "error");
+  })
+  .catch(err => { showMessage("❌ Error kirim QC", "error"); });
+}
+
+function submitQCResult() {
+
+  const form = document.getElementById("formNAB");
+  const noService = document.getElementById("noServiceField").value;
+
+  if (!noService) {
+    showMessage("⚠️ Pilih service terlebih dahulu.", "error");
+    return;
+  }
+
+  if (!form.tanggal_qc.value) {
+    showMessage("⚠️ Isi Tanggal QC.", "error");
+    return;
+  }
+
+  if (!form.petugasqc.value) {
+    showMessage("⚠️ Isi Petugas QC.", "error");
+    return;
+  }
+
+  let statusQC = "Pending";
+
+  if (form.qc.value === "OK") {
+    statusQC = "OK";
+  }
+
+  if (form.qc.value === "REWORK") {
+    statusQC = "REWORK";
+  }
+
+  const data = {
+
+    action: "submitQCResult",
+
+    // ===== DATA UTAMA =====
+    noService: noService,
+    tanggal: form.tanggal.value,
+    customer: form.customer.value,
+    alat: form.alat.value,
+    sn: form.sn.value,
+    teknisi: form.teknisi.value,
+
+    // ===== DATA REQUEST QC =====
+    tanggal_qc_request: form.tanggal_qc_request.value,
+    catatan_service_qc: form.catatan_service_qc.value,
+
+    // ===== DATA HASIL QC =====
+    tanggal_qc: form.tanggal_qc.value,
+    petugasqc: form.petugasqc.value,
+    catatan_qc: form.catatan_qc.value,
+    status_qc: statusQC
+
+  };
+
+  fetch(APPS_SCRIPT_URL, {
+
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+
+    body: new URLSearchParams(data)
+
+  })
+  .then(res => res.text())
+  .then(res => {
+
+    if (res.includes("success")) {
+
+      showMessage("✅ Hasil QC berhasil disimpan", "success");
+
+    } else {
+
+      showMessage("❌ Gagal simpan hasil QC", "error");
+
+    }
+
+  })
+  .catch(err => {
+
+    console.error(err);
+
+    showMessage("❌ Error kirim hasil QC", "error");
+
+  });
+
+}
+
+function clearAllData() {
+
+  // Konfirmasi sebelum hapus
+  if (!confirm("Yakin ingin menghapus semua data pada form?")) {
+    return;
+  }
+
+  const form = document.getElementById("formNAB");
+
+  // Reset semua field form
+  form.reset();
+
+  // Kosongkan no service
+  document.getElementById("noServiceField").value = "";
+
+  // Kosongkan action history
+  actionsArray = [];
+
+  updateHiddenField();
+  renderHistory();
+
+  // Reset tanggal default
+  const todayInput = document.querySelector("input[name='tanggal']");
+  if (todayInput) {
+    todayInput.value = new Date().toISOString().split('T')[0];
+  }
+
+  const actionDate = document.getElementById('actionDate');
+  if (actionDate) {
+    actionDate.value = new Date().toISOString().split('T')[0];
+  }
+
+  // Hapus local storage action
+  localStorage.removeItem('nabActions');
+
+  // Kembali ke tab Dashboard
+  switchTab("tabDashboard");
+
+  showMessage(
+    '<i class="fas fa-eraser"></i> Semua data berhasil dibersihkan.',
+    'success'
+  );
+
+}
+
+</script>
+</body>
+</html>

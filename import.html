@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Import & Customs Management · NAB ERP System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120, #0F172A);
+      color: #E9EDF2;
+      padding: 1.5rem;
+      min-height: 100vh;
+    }
+    .dashboard-container { max-width: 1600px; margin: 0 auto; }
+
+    /* HEADER */
+    .header-section {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 1rem;
+    }
+    .brand h1 {
+      font-size: 1.8rem; font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, #94A3B8);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      display: inline-flex; align-items: center; gap: 12px;
+    }
+    .custom-logo { height: 45px; width: auto; object-fit: contain; }
+    .badge-status {
+      background: rgba(6, 182, 212, 0.12); padding: 6px 14px; border-radius: 40px;
+      font-size: .78rem; border: 1px solid rgba(6, 182, 212, 0.3); color: #A5F3FC;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    /* MAIN LAYOUT */
+    .main-layout { display: grid; grid-template-columns: 290px 1fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 1024px) {
+      .main-layout { grid-template-columns: 1fr; }
+    }
+
+    /* SIDEBAR TABS */
+    .sidebar-tabs {
+      background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(4px);
+      border-radius: 24px; border: 1px solid rgba(51, 65, 85, 0.5);
+      padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem;
+      box-shadow: 0 15px 30px -10px rgba(0,0,0,0.5);
+    }
+    .tab-item {
+      padding: 0.85rem 1rem; font-weight: 600; font-size: .84rem;
+      color: #94A3B8; cursor: pointer; border-radius: 12px; transition: all .2s;
+      display: flex; align-items: center; gap: 12px; background: transparent;
+      border: none; width: 100%; text-align: left;
+    }
+    .tab-item i { font-size: 1.05rem; color: #64748B; width: 20px; text-align: center; flex-shrink: 0; }
+    .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
+    .tab-item.active {
+      color: #FFFFFF; background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+    }
+    .tab-item.active i { color: #FFFFFF; }
+
+    /* CONTENT CARD */
+    .card-elegant {
+      background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(2px);
+      border-radius: 24px; border: 1px solid rgba(51, 65, 85, 0.5);
+      box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5); overflow: hidden;
+    }
+    .form-header {
+      background: rgba(15, 23, 42, 0.7); padding: 1rem 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .form-header i { font-size: 1.4rem; color: #3B82F6; }
+    .form-header h3 { font-weight: 600; font-size: 1.15rem; }
+
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+
+    .form-body { padding: 1.5rem; }
+
+    /* GRID & INPUTS */
+    .grid-pro { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .input-group { display: flex; flex-direction: column; gap: 5px; }
+    .input-group label {
+      font-size: .7rem; font-weight: 600; text-transform: uppercase;
+      color: #9CA3AF; display: flex; align-items: center; gap: 6px;
+    }
+    .input-group label i { font-size: .7rem; color: #3B82F6; }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; background: #020617CC;
+      border: 1px solid #1E293B; color: #F1F5F9; border-radius: 12px;
+      font-family: 'Inter', sans-serif; font-size: .85rem; outline: none; transition: all .2s;
+    }
+    input[readonly], input:disabled, select:disabled, textarea:disabled {
+      background: #090D16; color: #94A3B8; cursor: not-allowed;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+    .full-width { grid-column: 1 / -1; }
+
+    /* BUTTONS */
+    .btn-secondary {
+      background: rgba(37,99,235,0.2); border: 1px solid #3B82F6; padding: 9px 18px;
+      border-radius: 30px; font-weight: 600; font-size: .85rem; color: #93C5FD;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: .2s;
+    }
+    .btn-secondary:hover { background: rgba(37,99,235,0.4); color: white; }
+    .alert-action-cell button {
+      background: rgba(16, 185, 129, 0.2); border: 1px solid #10B981; color: #6EE7B7;
+      padding: 5px 10px; border-radius: 8px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+    }
+    .alert-action-cell button:hover { background: rgba(16, 185, 129, 0.35); color: #FFFFFF; }
+
+    /* TABLE */
+    .service-table-container {
+      background: #0F172A; border-radius: 16px; border: 1px solid #1E293B;
+      margin-top: 0.5rem; overflow-x: auto; max-height: 420px;
+    }
+    .service-table { width: 100%; border-collapse: collapse; font-size: .76rem; white-space: nowrap; }
+    .service-table thead th {
+      position: sticky; top: 0; z-index: 10; background: #1E3A8A; color: #93C5FD;
+      text-align: left; padding: 10px 10px; font-weight: 600; border-bottom: 2px solid #1E293B;
+    }
+    .service-table td { padding: 9px 10px; border-bottom: 1px solid #1E293B; vertical-align: top; }
+    .service-table tbody tr:hover { background: rgba(59,130,246,0.15); }
+    .service-table a { color: #60A5FA; text-decoration: underline; }
+    .text-center { text-align: center; }
+    .text-muted { color: #6b7280; }
+
+    /* STATS */
+    .dashboard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: rgba(15, 23, 42, 0.7); border-radius: 18px; padding: 1.2rem; border: 1px solid rgba(59,130,246,0.3); }
+    .stat-icon { font-size: 1.45rem; color: #3B82F6; margin-bottom: .4rem; }
+    .stat-value { font-size: 1.65rem; font-weight: 700; color: white; }
+    .stat-label { font-size: .7rem; text-transform: uppercase; color: #9CA3AF; letter-spacing: 0.8px; margin-top: 4px; }
+
+    #loadingOverlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; z-index: 9999; color: white;
+      font-size: 1.2rem; backdrop-filter: blur(4px);
+    }
+    #loadingOverlay i { font-size: 2.5rem; color: #3B82F6; margin-right: 14px; }
+    .divider-light { height: 1px; background: radial-gradient(circle,#334155,transparent); margin: 1.1rem 0; }
+    .msg-success { background: rgba(16,185,129,0.2); border: 1px solid #10B981; color: #6EE7B7; padding: 10px 14px; border-radius: 10px; margin-top: 12px; font-size: .85rem; }
+    .msg-error { background: rgba(239,68,68,0.2); border: 1px solid #EF4444; color: #FCA5A5; padding: 10px 14px; border-radius: 10px; margin-top: 12px; font-size: .85rem; }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <!-- HEADER -->
+  <header class="header-section">
+    <div class="brand">
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" />
+          <span style="font-size: 1.5rem; font-weight: 800; color: #3B82F6; letter-spacing: 1.5px; text-transform: uppercase;">
+            NAB ERP SYSTEM
+          </span>
+        </div>
+        <h1 style="font-size: 1.8rem; margin: 0;">Import & Customs Management Portal</h1>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <div class="badge-status"><i class="fas fa-ship"></i> Import & Customs Dept</div>
+      <div class="badge-status"><i class="fas fa-flask"></i> Terhubung R&D & Purchasing</div>
+      <div class="badge-status"><i class="fas fa-database"></i> Database Cloud</div>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- SIDEBAR NAVIGASI -->
+    <div class="sidebar-tabs" id="tabHeaders">
+      <button type="button" class="tab-item active" data-tab="tabDashboard"><i class="fas fa-chart-pie"></i> Dashboard & KPI</button>
+      <button type="button" class="tab-item" data-tab="tabRndSourcing"><i class="fas fa-search-plus"></i> Sourcing Vendor Baru (R&D)</button>
+      <button type="button" class="tab-item" data-tab="tabIntlPO"><i class="fas fa-file-invoice-dollar"></i> Follow-Up PO Internasional</button>
+      <button type="button" class="tab-item" data-tab="tabCustomsDocs"><i class="fas fa-file-contract"></i> Dokumen Bea Cukai</button>
+      <button type="button" class="tab-item" data-tab="tabOperations"><i class="fas fa-ship"></i> Operations & Pengeluaran Barang</button>
+      <button type="button" class="tab-item" data-tab="tabPibDuties"><i class="fas fa-calculator"></i> Pencatatan PIB & Biaya Pabean</button>
+      <button type="button" class="tab-item" data-tab="tabRiskAlerts"><i class="fas fa-bell"></i> Alert Keterlambatan & Demurrage</button>
+    </div>
+
+    <!-- MAIN CONTENT CARD -->
+    <div class="card-elegant">
+      <div class="form-header">
+        <i class="fas fa-globe-americas"></i>
+        <h3>Pengurusan Impor Peralatan Medis & Purna Jual · PT Nusantara Alkesindo Berdikari</h3>
+      </div>
+
+      <div class="form-body">
+
+        <!-- 1. DASHBOARD & KPI -->
+        <div id="tabDashboard" class="tab-panel active-panel">
+          <div class="dashboard-cards">
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-globe"></i></div>
+              <div class="stat-value" id="kpiActiveIntlPO">0</div>
+              <div class="stat-label">PO Internasional Aktif</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-ship" style="color:#06B6D4;"></i></div>
+              <div class="stat-value" id="kpiActiveShipments">0</div>
+              <div class="stat-label">Shipment Belum Release SPPB</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-coins" style="color:#10B981;"></i></div>
+              <div class="stat-value" id="kpiTotalCustomsCost">IDR 0</div>
+              <div class="stat-label">Total Biaya Pabean Tercatat</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-exclamation-triangle" style="color:#EF4444;"></i></div>
+              <div class="stat-value" id="kpiActiveAlerts">0</div>
+              <div class="stat-label">Alert Keterlambatan / Demurrage</div>
+            </div>
+          </div>
+          <p style="color:#94A3B8; font-size:0.9rem;">
+            <i class="fas fa-info-circle"></i> Monitoring terintegrasi dengan <strong>R&D</strong> (sourcing vendor baru sesuai ketentuan), <strong>Purchasing</strong> (follow-up estimasi kedatangan PO Internasional), kelengkapan <strong>Dokumen Bea Cukai</strong> peralatan medis & purna jual, <strong>Operations Monitoring</strong> hingga pengeluaran barang (SPPB), serta pencatatan <strong>PIB & Biaya Pabean</strong>.
+          </p>
+          <div class="divider-light"></div>
+          <button type="button" class="btn-secondary" onclick="loadAllImportData()"><i class="fas fa-sync"></i> Refresh Semua Data</button>
+          <button type="button" class="btn-secondary" onclick="openKpiReportImport()"><i class="fas fa-file-alt"></i> Cetak Rapor KPI Import</button>
+        </div>
+
+        <!-- 2. SOURCING VENDOR BARU (R&D) -->
+        <div id="tabRndSourcing" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;">
+            <i class="fas fa-search-plus" style="color:#3B82F6;"></i> Pencarian Vendor Baru (R&D) Sesuai Ketentuan yang Berlaku
+          </h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="fas fa-hashtag"></i> KODE SOURCING (OPSIONAL / AUTO)</label>
+              <input type="text" id="srcCode" placeholder="SRC-RND-2611-001" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-link"></i> REFERENSI REQUEST R&D</label>
+              <input type="text" id="srcRndRef" placeholder="RND-REQ-001 / Nama Proyek" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-cube"></i> NAMA ITEM / KOMPONEN *</label>
+              <input type="text" id="srcItemName" placeholder="Sensor SpO2 / Mainboard Monitor" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-sliders-h"></i> SPESIFIKASI TEKNIS</label>
+              <input type="text" id="srcItemSpec" placeholder="Spesifikasi utama komponen" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-gavel"></i> KETENTUAN / REGULASI BERLAKU</label>
+              <input type="text" id="srcRuleRef" placeholder="ISO 13485 / Syarat TKDN / Ketentuan Impor" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-building"></i> KANDIDAT VENDOR *</label>
+              <input type="text" id="srcVendorName" placeholder="Nama Perusahaan Vendor" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-industry"></i> MANUFACTURE / PABRIKAN</label>
+              <input type="text" id="srcManufacture" placeholder="Nama Pabrikan Asal" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-globe"></i> NEGARA ASAL</label>
+              <input type="text" id="srcCountry" placeholder="China / Germany / Japan" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-address-book"></i> KONTAK VENDOR (PIC / EMAIL / WA)</label>
+              <input type="text" id="srcVendorContact" placeholder="sales@vendor.com / +86..." />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-external-link-alt"></i> LINK KATALOG / WEBSITE VENDOR</label>
+              <input type="url" id="srcVendorLink" placeholder="https://..." />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-tasks"></i> STATUS SOURCING</label>
+              <select id="srcStatus">
+                <option value="SEARCHING">SEARCHING (Pencarian)</option>
+                <option value="DOC_REVIEW">DOC_REVIEW (Review Ketentuan)</option>
+                <option value="QUALIFICATION">QUALIFICATION (Evaluasi Sampel/R&D)</option>
+                <option value="APPROVED">APPROVED (Lolos Ketentuan)</option>
+                <option value="REJECTED">REJECTED (Tidak Memenuhi Ketentuan)</option>
+              </select>
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> CATATAN KESESUAIAN KETENTUAN</label>
+              <textarea id="srcNotes" rows="2" placeholder="Catatan pemenuhan dokumen pabrikan, sertifikat, atau syarat R&D..."></textarea>
+            </div>
+            <div class="input-group full-width">
+              <button type="button" class="btn-secondary" onclick="saveRndVendorSourcing()"><i class="fas fa-save"></i> Simpan Data Sourcing Vendor R&D</button>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>KODE</th><th>REF R&D</th><th>ITEM & SPESIFIKASI</th><th>KETENTUAN BERLAKU</th><th>KANDIDAT VENDOR</th><th>PABRIKAN / NEGARA</th><th>KONTAK</th><th>STATUS</th><th>CATATAN</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodySourcing"><tr><td colspan="9" class="text-center text-muted">Belum ada data sourcing vendor baru dari R&D</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. FOLLOW-UP PO INTERNASIONAL (PURCHASING) -->
+        <div id="tabIntlPO" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;">
+            <i class="fas fa-file-invoice-dollar" style="color:#10B981;"></i> Follow-Up PO Internasional (Purchasing) & Estimasi Kedatangan Barang
+          </h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="fas fa-hashtag"></i> NOMOR PO INTERNASIONAL *</label>
+              <input type="text" id="poIntlNumber" placeholder="PO/FN-LN/2611/001" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-building"></i> NAMA VENDOR *</label>
+              <input type="text" id="poIntlVendor" placeholder="Nama Supplier Luar Negeri" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-industry"></i> MANUFACTURE</label>
+              <input type="text" id="poIntlManufacture" placeholder="Nama Pabrikan" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-globe"></i> NEGARA ASAL</label>
+              <input type="text" id="poIntlCountry" placeholder="China / USA / Germany" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-address-book"></i> KONTAK VENDOR</label>
+              <input type="text" id="poIntlContact" placeholder="Email / Telepon PIC Vendor" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-external-link-alt"></i> LINK VENDOR / TRACKING</label>
+              <input type="url" id="poIntlLink" placeholder="https://..." />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-boxes"></i> RINGKASAN ITEM PO</label>
+              <input type="text" id="poIntlItems" placeholder="Nama & Qty Barang Impor" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-money-bill-wave"></i> MATA UANG</label>
+              <select id="poIntlCurrency">
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="CNY">CNY</option>
+                <option value="SGD">SGD</option>
+                <option value="JPY">JPY</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-dollar-sign"></i> NILAI TOTAL PO</label>
+              <input type="number" step="0.01" id="poIntlAmount" value="0" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-credit-card"></i> STATUS PEMBAYARAN</label>
+              <select id="poIntlPaymentStatus">
+                <option value="UNPAID">UNPAID</option>
+                <option value="PARTIAL">PARTIAL (DP)</option>
+                <option value="PAID">PAID (LUNAS)</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-tasks"></i> STATUS PO</label>
+              <select id="poIntlStatus">
+                <option value="OPEN">OPEN</option>
+                <option value="ORDERED">ORDERED</option>
+                <option value="SHIPPED">SHIPPED (DALAM PENGIRIMAN)</option>
+                <option value="ARRIVED">ARRIVED (TIBA)</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-plane-departure"></i> ETD (ESTIMASI BERANGKAT)</label>
+              <input type="date" id="poIntlEtd" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar-day"></i> ETA AWAL (ESTIMASI KEDATANGAN)</label>
+              <input type="date" id="poIntlEta" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar-alt"></i> REVISED ETA (UPDATE KEDATANGAN)</label>
+              <input type="date" id="poIntlRevisedEta" />
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> CATATAN FOLLOW-UP KEDATANGAN BARANG</label>
+              <textarea id="poIntlNotes" rows="2" placeholder="Hasil konfirmasi jadwal produksi vendor, kesiapan kirim, atau perubahan ETA..."></textarea>
+            </div>
+            <div class="input-group full-width">
+              <button type="button" class="btn-secondary" onclick="saveInternationalPoFollowup()"><i class="fas fa-save"></i> Simpan Follow-Up PO Internasional</button>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NO. PO</th><th>VENDOR & NEGARA</th><th>RINGKASAN ITEM</th><th>NILAI PO</th><th>PEMBAYARAN</th><th>ETD</th><th>ESTIMASI TIBA (ETA)</th><th>STATUS PO</th><th>CATATAN FOLLOW-UP</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyIntlPO"><tr><td colspan="9" class="text-center text-muted">Belum ada data PO Internasional untuk di-follow up</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. DOKUMEN BEA CUKAI (ALKES & PURNA JUAL) -->
+        <div id="tabCustomsDocs" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;">
+            <i class="fas fa-file-contract" style="color:#F59E0B;"></i> Kelengkapan Dokumen Bea Cukai — Pengurusan Impor Peralatan Medis & Purna Jual
+          </h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="fas fa-ship"></i> REFERENSI SHIPMENT *</label>
+              <select id="docShipmentRef">
+                <option value="">-- Pilih Shipment --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-file-invoice-dollar"></i> NOMOR PO INTERNASIONAL</label>
+              <select id="docPoNumber">
+                <option value="">-- Pilih PO Internasional --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-tags"></i> KATEGORI IMPOR</label>
+              <select id="docCategory">
+                <option value="MEDICAL_DEVICE">Peralatan Medis / Medical Device</option>
+                <option value="AFTER_SALES">Purna Jual / Sparepart Servis</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-file-alt"></i> JENIS DOKUMEN BEA CUKAI *</label>
+              <input type="text" id="docType" list="customsDocSuggestions" placeholder="Pilih atau ketik jenis dokumen..." />
+              <datalist id="customsDocSuggestions">
+                <option value="Commercial Invoice"></option>
+                <option value="Packing List"></option>
+                <option value="Bill of Lading (B/L) / Air Waybill (AWB)"></option>
+                <option value="Certificate of Origin (COO / Form E / AK)"></option>
+                <option value="Certificate of Analysis (COA)"></option>
+                <option value="Letter of Authorization (LOA)"></option>
+                <option value="Surat Keterangan Purna Jual / Garansi Servis"></option>
+                <option value="Persetujuan Impor / Rekomendasi Teknis"></option>
+              </datalist>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-hashtag"></i> NOMOR DOKUMEN</label>
+              <input type="text" id="docNumber" placeholder="INV-2026-889" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar"></i> TANGGAL DOKUMEN</label>
+              <input type="date" id="docDate" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar-times"></i> MASA BERLAKU (JIKA ADA)</label>
+              <input type="date" id="docExpiryDate" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-check-circle"></i> STATUS DOKUMEN</label>
+              <select id="docStatus">
+                <option value="PENDING">PENDING (Belum Lengkap)</option>
+                <option value="SUBMITTED">SUBMITTED (Diajukan ke PPJK/Beacukai)</option>
+                <option value="VERIFIED">VERIFIED (Lengkap & Valid)</option>
+                <option value="REJECTED">REJECTED (Perlu Revisi)</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-cloud-upload-alt"></i> LINK ARSIP DOKUMEN (DRIVE / URL)</label>
+              <input type="url" id="docFileUrl" placeholder="https://..." />
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> KETERANGAN DOKUMEN</label>
+              <input type="text" id="docRemarks" placeholder="Catatan verifikasi dokumen kepabeanan..." />
+            </div>
+            <div class="input-group full-width">
+              <button type="button" class="btn-secondary" onclick="saveCustomsDocument()"><i class="fas fa-save"></i> Tambah Dokumen Bea Cukai</button>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>SHIPMENT / PO</th><th>KATEGORI</th><th>JENIS DOKUMEN</th><th>NO. DOKUMEN</th><th>TGL DOKUMEN</th><th>BERLAKU S/D</th><th>STATUS</th><th>ARSIP</th><th>UBAH STATUS</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyCustomsDocs"><tr><td colspan="9" class="text-center text-muted">Belum ada dokumen Bea Cukai untuk Alkes maupun Purna Jual</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 5. OPERATIONS MONITORING IMPOR & PENGELUARAN BARANG -->
+        <div id="tabOperations" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;">
+            <i class="fas fa-ship" style="color:#3B82F6;"></i> Operations Monitoring Impor & Pengeluaran Barang (SPPB)
+          </h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="fas fa-barcode"></i> KODE SHIPMENT (AUTO JIKA KOSONG)</label>
+              <input type="text" id="opsShipmentCode" placeholder="SHP-IMP-2611-001" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-file-invoice-dollar"></i> NOMOR PO INTERNASIONAL</label>
+              <select id="opsPoNumber" onchange="autoFillOperationFromPO()">
+                <option value="">-- Pilih PO Internasional --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-layer-group"></i> PERUNTUKAN IMPOR</label>
+              <select id="opsPurpose">
+                <option value="MEDICAL_DEVICE">Peralatan Medis / Produksi</option>
+                <option value="AFTER_SALES">Purna Jual / Sparepart</option>
+                <option value="RND_SAMPLE">Sampel R&D</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-anchor"></i> PORT OF LOADING (POL)</label>
+              <input type="text" id="opsPortLoading" placeholder="Shenzhen / Shanghai / Frankfurt" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-map-marker-alt"></i> PORT OF DISCHARGE (POD)</label>
+              <input type="text" id="opsPortDischarge" placeholder="Tanjung Priok / Soekarno-Hatta" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-plane-arrival"></i> NOMOR B/L ATAU AWB</label>
+              <input type="text" id="opsBlAwb" placeholder="Nomor Bill of Lading / Air Waybill" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-box"></i> CONTAINER / KEMASAN</label>
+              <input type="text" id="opsContainer" placeholder="1x20GP / LCL / 3 Cartons" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-traffic-light"></i> JALUR BEA CUKAI</label>
+              <select id="opsCustomsLane">
+                <option value="PENDING">PENDING (Belum Penjaluran)</option>
+                <option value="HIJAU">JALUR HIJAU</option>
+                <option value="KUNING">JALUR KUNING</option>
+                <option value="MERAH">JALUR MERAH (Behandle)</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-tasks"></i> TAHAPAN OPERASIONAL</label>
+              <select id="opsStage">
+                <option value="BOOKING">BOOKING</option>
+                <option value="IN_TRANSIT">IN_TRANSIT (Dalam Perjalanan)</option>
+                <option value="ARRIVED_PORT">ARRIVED_PORT (Tiba di Pelabuhan/Bandara)</option>
+                <option value="CUSTOMS_CLEARANCE">CUSTOMS_CLEARANCE (Proses Pabean)</option>
+                <option value="SPPB_RELEASED">SPPB_RELEASED (Siap / Sudah Keluar Pabean)</option>
+                <option value="DELIVERED">DELIVERED (Terkirim ke Tujuan)</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar-day"></i> ETA PELABUHAN / BANDARA</label>
+              <input type="date" id="opsEtaPort" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar-check"></i> ACTUAL ARRIVAL (ATA)</label>
+              <input type="date" id="opsActualArrival" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-file-signature"></i> NOMOR SPPB</label>
+              <input type="text" id="opsSppbNumber" placeholder="Nomor Surat Persetujuan Pengeluaran Barang" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-truck-moving"></i> TANGGAL PENGELUARAN BARANG</label>
+              <input type="date" id="opsSppbReleaseDate" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-hourglass-end"></i> BATAS FREE TIME (DEMURRAGE)</label>
+              <input type="date" id="opsFreeTime" />
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> CATATAN OPERASIONAL & PENGELUARAN</label>
+              <textarea id="opsNotes" rows="2" placeholder="Catatan gate-out pelabuhan, armada trucking, atau kendala clearance..."></textarea>
+            </div>
+            <div class="input-group full-width">
+              <button type="button" class="btn-secondary" onclick="saveImportOperation()"><i class="fas fa-save"></i> Simpan Operations Monitoring</button>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>SHIPMENT / PO</th><th>PERUNTUKAN</th><th>RUTE (POL → POD)</th><th>BL/AWB & KONTAINER</th><th>JALUR</th><th>TAHAPAN</th><th>ETA / ATA</th><th>SPPB & KELUAR</th><th>FREE TIME</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyOperations"><tr><td colspan="9" class="text-center text-muted">Belum ada data monitoring impor & pengeluaran barang</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 6. PENCATATAN PIB & BIAYA PABEAN -->
+        <div id="tabPibDuties" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;">
+            <i class="fas fa-calculator" style="color:#EF4444;"></i> Pencatatan PIB (Pemberitahuan Impor Barang) & Biaya Pabean
+          </h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="fas fa-file-invoice"></i> NOMOR PENDAFTARAN PIB *</label>
+              <input type="text" id="pibNumber" placeholder="000123" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar"></i> TANGGAL PIB *</label>
+              <input type="date" id="pibDate" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-ship"></i> KODE SHIPMENT</label>
+              <select id="pibShipmentCode">
+                <option value="">-- Pilih Shipment --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-file-invoice-dollar"></i> NOMOR PO INTERNASIONAL</label>
+              <select id="pibPoNumber">
+                <option value="">-- Pilih PO Internasional --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-tag"></i> REFERENSI HS CODE (OPSIONAL)</label>
+              <input type="text" id="pibHsCodeNote" placeholder="9018.19.00" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-money-bill"></i> MATA UANG CIF</label>
+              <select id="pibCurrency">
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="CNY">CNY</option>
+                <option value="SGD">SGD</option>
+                <option value="JPY">JPY</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-exchange-alt"></i> KURS PAJAK (IDR)</label>
+              <input type="number" step="0.01" id="pibExchangeRate" value="16000" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-dollar-sign"></i> NILAI CIF (VALAS)</label>
+              <input type="number" step="0.01" id="pibCifForeign" value="0" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-coins"></i> NILAI CIF (IDR - AUTO)</label>
+              <input type="number" id="pibCifIdr" value="0" readonly />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-landmark"></i> BEA MASUK (IDR)</label>
+              <input type="number" id="pibBeaMasuk" value="0" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-percent"></i> PPN IMPOR (IDR)</label>
+              <input type="number" id="pibPpn" value="0" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-hand-holding-usd"></i> PPH PASAL 22 IMPOR (IDR)</label>
+              <input type="number" id="pibPph22" value="0" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-truck-loading"></i> BIAYA PPJK / HANDLING (IDR)</label>
+              <input type="number" id="pibPpjk" value="0" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-exclamation-circle"></i> DEMURRAGE / STORAGE (IDR)</label>
+              <input type="number" id="pibDemurrage" value="0" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-plus-circle"></i> BIAYA PABEAN LAINNYA (IDR)</label>
+              <input type="number" id="pibOtherCost" value="0" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calculator"></i> TOTAL BIAYA PABEAN (IDR)</label>
+              <input type="number" id="pibTotalCost" value="0" readonly style="color:#6EE7B7;font-weight:bold;" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-check-double"></i> STATUS PEMBAYARAN BILLING</label>
+              <select id="pibPaymentStatus">
+                <option value="UNPAID">UNPAID (Belum Bayar)</option>
+                <option value="PAID">PAID (Sudah Bayar Billing)</option>
+                <option value="RECONCILED">RECONCILED (Terekonsiliasi Finance)</option>
+              </select>
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> CATATAN PIB / KODE BILLING</label>
+              <input type="text" id="pibNotes" placeholder="Nomor NTPN / kode billing / keterangan biaya..." />
+            </div>
+            <div class="input-group full-width">
+              <button type="button" class="btn-secondary" onclick="savePibAndDuties()"><i class="fas fa-save"></i> Simpan PIB & Biaya Pabean</button>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>NO. & TGL PIB</th><th>SHIPMENT / PO</th><th>NILAI CIF</th><th>BEA MASUK</th><th>PPN IMPOR</th><th>PPH 22</th><th>DEMURRAGE</th><th>TOTAL BIAYA PABEAN</th><th>STATUS</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyPibDuties"><tr><td colspan="9" class="text-center text-muted">Belum ada pencatatan PIB & biaya pabean</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 7. ALERT KETERLAMBATAN & DEMURRAGE RISK -->
+        <div id="tabRiskAlerts" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;">
+            <i class="fas fa-bell" style="color:#F59E0B;"></i> Alert Keterlambatan & Risiko Demurrage / Storage
+          </h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="fas fa-hashtag"></i> KODE ALERT (AUTO JIKA KOSONG)</label>
+              <input type="text" id="alertCode" placeholder="ALRT-IMP-2611-001" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-sitemap"></i> SUMBER MODUL</label>
+              <select id="alertSource">
+                <option value="OPERATIONS">OPERATIONS (Pengeluaran / Pelabuhan)</option>
+                <option value="PO_FOLLOWUP">PO_FOLLOWUP (Keterlambatan Vendor)</option>
+                <option value="CUSTOMS_DOC">CUSTOMS_DOC (Dokumen Bea Cukai)</option>
+                <option value="PIB_COST">PIB_COST (Billing / Biaya Pabean)</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-link"></i> KODE REFERENSI (NO. PO / SHIPMENT) *</label>
+              <input type="text" id="alertRefCode" placeholder="PO/FN-LN/2611/001 atau SHP-IMP-..." oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-exclamation-triangle"></i> JENIS RISIKO</label>
+              <select id="alertRiskType">
+                <option value="DEMURRAGE_RISK">DEMURRAGE_RISK (Mendekati Batas Free Time)</option>
+                <option value="ETA_DELAY">ETA_DELAY (Keterlambatan Kedatangan)</option>
+                <option value="MISSING_DOC">MISSING_DOC (Dokumen Bea Cukai Kurang)</option>
+                <option value="CUSTOMS_HOLD">CUSTOMS_HOLD (Tertahan Jalur Merah / Pemeriksaan)</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-thermometer-full"></i> TINGKAT URGENSI</label>
+              <select id="alertSeverity">
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH" selected>HIGH</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar-times"></i> BATAS WAKTU / DUE DATE</label>
+              <input type="date" id="alertDueDate" />
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-align-left"></i> DESKRIPSI KENDALA / RISIKO *</label>
+              <input type="text" id="alertDescription" placeholder="Contoh: Kontainer sandar besok, COO asli belum diterima dari vendor" />
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-tools"></i> RENCANA TINDAKAN MITIGASI</label>
+              <input type="text" id="alertMitigation" placeholder="Contoh: Follow up kurir DHL vendor & koordinasi PPJK untuk percepatan SPPB" />
+            </div>
+            <div class="input-group full-width">
+              <button type="button" class="btn-secondary" onclick="saveRiskAlert()"><i class="fas fa-save"></i> Simpan Alert Risiko</button>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>KODE ALERT</th><th>SUMBER & REFERENSI</th><th>JENIS RISIKO</th><th>URGENSI</th><th>DUE DATE</th><th>DESKRIPSI & MITIGASI</th><th>STATUS</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyRiskAlerts"><tr><td colspan="8" class="text-center text-muted">Tidak ada alert keterlambatan atau risiko demurrage tercatat</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="msgContainer"></div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Memuat Data Import...</div>
+
+<script src="import.js"></script>
+</body>
+</html>

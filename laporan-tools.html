@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Laporan Alat Ukur & Consumable</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      padding: 20px;
+      color: #111;
+      background: #fff;
+      font-size: 11px;
+    }
+    .toolbar {
+      text-align: right; margin-bottom: 12px;
+      background: #f3f4f6; padding: 10px; border-radius: 6px;
+    }
+    .toolbar button {
+      padding: 8px 18px; background: #3B82F6; color: white;
+      border: none; border-radius: 6px; cursor: pointer;
+      font-size: 12px; margin-left: 6px;
+    }
+    .toolbar button:hover { background: #2563EB; }
+    .toolbar button.secondary { background: #6B7280; }
+    .toolbar button.secondary:hover { background: #4B5563; }
+
+    .header {
+      display: flex; align-items: center; gap: 20px;
+      border-bottom: 3px solid #111;
+      padding-bottom: 12px; margin-bottom: 16px;
+    }
+    .logo { height: 65px; width: auto; object-fit: contain; }
+    .header-text { flex: 1; }
+    .header-text h1 { font-size: 20px; margin-bottom: 2px; }
+    .header-text .subtitle { font-size: 12px; color: #555; }
+    .header-text .company { font-size: 11px; color: #777; margin-top: 4px; }
+
+    .meta { margin-bottom: 16px; }
+    .meta-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px 24px; font-size: 11px;
+    }
+    .meta-grid div strong { color: #333; }
+
+    .section-title {
+      font-size: 13px; font-weight: bold;
+      margin-top: 18px; margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #999;
+    }
+
+    .summary {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .summary-card {
+      flex: 1; min-width: 130px;
+      border: 1px solid #ccc; border-radius: 6px;
+      padding: 10px 14px; background: #f9fafb;
+    }
+    .summary-card .label {
+      font-size: 10px; color: #555; text-transform: uppercase;
+      letter-spacing: 0.5px; margin-bottom: 4px;
+    }
+    .summary-card .value {
+      font-size: 18px; font-weight: bold; color: #111;
+    }
+
+    table {
+      width: 100%; border-collapse: collapse; margin-top: 6px;
+      font-size: 10px;
+    }
+    th, td {
+      border: 1px solid #444; padding: 6px 5px;
+      text-align: left; vertical-align: top;
+    }
+    th {
+      background: #e5e7eb; font-weight: bold;
+      font-size: 10px; text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    td.num { text-align: right; }
+    td.center { text-align: center; }
+    tr.expired { background: #fee2e2; }
+    tr.low { background: #fef3c7; }
+
+    /* History badges */
+    .src-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .src-qc { background: #dbeafe; color: #1E40AF; }
+    .src-manual { background: #fef3c7; color: #B45309; }
+
+    .history-page {
+      page-break-before: always;
+      margin-top: 20px;
+    }
+
+    .note {
+      font-size: 9px;
+      color: #777;
+      font-style: italic;
+      margin-top: 6px;
+    }
+
+    .signature {
+      margin-top: 40px;
+      display: flex; justify-content: space-around;
+      gap: 20px;
+    }
+    .sig-box {
+      text-align: center; flex: 1; max-width: 200px;
+    }
+    .sig-box .role { font-size: 11px; margin-bottom: 60px; }
+    .sig-box .line {
+      border-top: 1px solid #333;
+      padding-top: 4px; font-size: 10px;
+    }
+
+    .footer {
+      margin-top: 30px;
+      font-size: 9px; color: #777;
+      text-align: center;
+      border-top: 1px solid #ddd; padding-top: 8px;
+    }
+
+    @media print {
+      body { padding: 0; font-size: 10px; }
+      .toolbar { display: none !important; }
+      .summary-card { break-inside: avoid; }
+      tr { break-inside: avoid; }
+      .signature { break-inside: avoid; }
+      .history-page { page-break-before: always; }
+      @page { size: A4; margin: 12mm; }
+    }
+
+    .loading {
+      text-align: center; padding: 40px;
+      color: #555; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button onclick="window.print()">🖨 Print Laporan</button>
+  <button class="secondary" onclick="window.close()">✕ Tutup</button>
+</div>
+
+<div id="reportContainer">
+  <div class="loading">Memuat data laporan...</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const SUPABASE_URL = "https://vwhqesnfmbkstivudyne.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const params = new URLSearchParams(location.search);
+  const jenisFilter = (params.get('jenis') || 'ALL').toUpperCase();
+  // [V14-1] Query param opsional:
+  //   include_history=0  → sembunyikan section history
+  //   history_source=qc  → hanya tampilkan pemakaian dari QC Aktif
+  const includeHistory = params.get('include_history') !== '0';
+  const historySource  = (params.get('history_source') || 'ALL').toUpperCase();
+
+  const esc = s => String(s ?? '')
+    .replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtDate = d => d ? new Date(d).toLocaleDateString('id-ID',
+    { day:'2-digit', month:'long', year:'numeric' }) : '-';
+  const fmtDT = d => d ? new Date(d).toLocaleString('id-ID',
+    { day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '-';
+  const fmtShortDate = d => d ? new Date(d).toLocaleDateString('id-ID',
+    { day:'2-digit', month:'2-digit', year:'numeric' }) : '-';
+
+  function calibState(nextDate) {
+    if (!nextDate) return { state: 'NONE', label: '-' };
+    const d = new Date(nextDate); d.setHours(0, 0, 0, 0);
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const diff = Math.round((d - t) / 864e5);
+    if (diff < 0)   return { state: 'EXPIRED', label: `Lewat ${Math.abs(diff)}h` };
+    if (diff === 0) return { state: 'DUE', label: 'Hari ini' };
+    if (diff <= 30) return { state: 'DUE_SOON', label: `${diff} hari lagi` };
+    return { state: 'OK', label: fmtDate(nextDate) };
+  }
+  function expiryState(d) {
+    if (!d) return { state: 'NONE', label: '-' };
+    const dt = new Date(d); dt.setHours(0, 0, 0, 0);
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const diff = Math.round((dt - t) / 864e5);
+    if (diff < 0)   return { state: 'EXPIRED', label: `Expired ${Math.abs(diff)}h lalu` };
+    if (diff <= 30) return { state: 'DUE_SOON', label: `${diff} hari lagi` };
+    return { state: 'OK', label: fmtDate(d) };
+  }
+
+  // [P2] Trigger print setelah semua image selesai load
+  function triggerPrintWhenReady() {
+    const imgs = Array.from(document.querySelectorAll('#reportContainer img'));
+    if (!imgs.length) {
+      setTimeout(() => window.print(), 300);
+      return;
+    }
+    let pending = imgs.length;
+    let triggered = false;
+    const firePrint = () => {
+      if (triggered) return;
+      triggered = true;
+      setTimeout(() => window.print(), 300);
+    };
+    imgs.forEach(img => {
+      if (img.complete && img.naturalWidth > 0) {
+        pending--;
+        if (pending === 0) firePrint();
+      } else {
+        const onDone = () => {
+          pending--;
+          if (pending === 0) firePrint();
+        };
+        img.addEventListener('load', onDone, { once: true });
+        img.addEventListener('error', onDone, { once: true });
+      }
+    });
+    setTimeout(firePrint, 2500);
+  }
+
+  async function loadReport() {
+    try {
+      // 1. Ambil daftar tools
+      const { data: tools, error } = await sb.from('qc_tools')
+        .select('*').eq('status', 'ACTIVE')
+        .order('jenis', { ascending: true })
+        .order('nama_alat', { ascending: true });
+      if (error) throw error;
+
+      const list = jenisFilter === 'ALL' ? (tools || [])
+        : (tools || []).filter(t => t.jenis === jenisFilter);
+
+      // 2. Ambil movements 1 tahun terakhir
+      const oneYearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
+      const { data: movs, error: movErr } = await sb.from('qc_tool_movements')
+        .select('*')
+        .eq('movement_type', 'OUT')
+        .gte('movement_date', oneYearAgo)
+        .order('movement_date', { ascending: false });
+      if (movErr) {
+        console.warn('[Laporan] qc_tool_movements query error:', movErr.message);
+      }
+
+      // 3. Hitung usage per tool (untuk kolom Pemakaian 1 Thn)
+      const usageMap = {};
+      (movs || []).forEach(m => {
+        usageMap[m.tool_id] = (usageMap[m.tool_id] || 0) + Number(m.quantity);
+      });
+
+      // 4. Filter movements untuk section history
+      //    - hanya untuk consumable yang ada di filter `list`
+      //    - hanya OUT (sudah difilter di query)
+      //    - optional: hanya dari QC Aktif
+      const consumableIds = new Set(
+        list.filter(t => t.jenis === 'CONSUMABLE').map(t => t.id)
+      );
+      let historyList = (movs || []).filter(m => consumableIds.has(m.tool_id));
+
+      if (historySource === 'QC') {
+        historyList = historyList.filter(m => m.qc_request_id);
+      }
+
+      // 5. Ambil detail QC requests (untuk request_no)
+      const qcReqIds = [...new Set(historyList.map(m => m.qc_request_id).filter(Boolean))];
+      const reqMap = {};
+      if (qcReqIds.length > 0) {
+        const { data: reqs, error: reqErr } = await sb.from('qc_requests')
+          .select('id, request_no, product')
+          .in('id', qcReqIds);
+        if (reqErr) {
+          console.warn('[Laporan] qc_requests lookup error:', reqErr.message);
+        }
+        (reqs || []).forEach(r => { reqMap[r.id] = r; });
+      }
+
+      renderReport(list, usageMap, historyList, reqMap);
+      triggerPrintWhenReady();
+    } catch (e) {
+      document.getElementById('reportContainer').innerHTML =
+        `<div class="loading" style="color:#DC2626;">Gagal memuat: ${esc(e.message)}</div>`;
+    }
+  }
+
+  function renderReport(list, usageMap, historyList, reqMap) {
+    const totalItems = list.length;
+    const totalQty = list.reduce((s, t) => s + Number(t.jumlah || 0), 0);
+    const lowStock = list.filter(t => Number(t.jumlah) < 5).length;
+    const expired = list.filter(t =>
+      (t.jenis === 'ALAT_UKUR' && calibState(t.next_calibration_date).state === 'EXPIRED') ||
+      (t.jenis === 'CONSUMABLE' && expiryState(t.expired_date).state === 'EXPIRED')
+    ).length;
+
+    const jenisLabel = jenisFilter === 'ALL' ? 'Semua Jenis'
+      : (jenisFilter === 'ALAT_UKUR' ? 'Alat Ukur' : 'Consumable');
+
+    // ===== Section 1: Inventory table =====
+    const rows = list.map((t, i) => {
+      const isAlat = t.jenis === 'ALAT_UKUR';
+      const cs = isAlat ? calibState(t.next_calibration_date) : null;
+      const es = !isAlat ? expiryState(t.expired_date) : null;
+      const dateCell = isAlat ? (cs.label || '-') : (es.label || '-');
+      const low = Number(t.jumlah) < 5;
+      const exp = (cs?.state === 'EXPIRED') || (es?.state === 'EXPIRED');
+      const rowClass = exp ? 'expired' : (low ? 'low' : '');
+
+      return `<tr class="${rowClass}">
+        <td class="center">${i + 1}</td>
+        <td>${esc(t.tool_no)}</td>
+        <td>${esc(t.jenis)}</td>
+        <td>${esc(t.nama_alat)}</td>
+        <td>${esc(t.merk || '-')}</td>
+        <td>${esc(t.tipe || '-')}</td>
+        <td>${esc(t.unit || '-')}</td>
+        <td class="num">${t.jumlah}</td>
+        <td class="num">${isAlat ? '—' : ((usageMap[t.id] || 0) + ' pcs')}</td>
+        <td>${dateCell}</td>
+        <td>${t.purchase_date ? fmtDate(t.purchase_date) : '-'}</td>
+        <td class="center">${low ? '<b style="color:#B91C1C;">LOW</b>' : 'OK'}</td>
+      </tr>`;
+    }).join('');
+
+    // ===== Section 2: History pemakaian =====
+    const toolsById = {};
+    list.forEach(t => { toolsById[t.id] = t; });
+
+    const totalTrx = historyList.length;
+    const totalQtyHistory = historyList.reduce((s, m) => s + Number(m.quantity || 0), 0);
+    const fromQcCount = historyList.filter(m => m.qc_request_id).length;
+    const manualCount = totalTrx - fromQcCount;
+
+    const historyRows = historyList.map((m, i) => {
+      const tool = toolsById[m.tool_id] || {};
+      const req = m.qc_request_id ? reqMap[m.qc_request_id] : null;
+      const isFromQc = !!m.qc_request_id;
+
+      return `<tr>
+        <td class="center">${i + 1}</td>
+        <td>${fmtShortDate(m.movement_date)}</td>
+        <td>${esc(tool.nama_alat || m.tool_id)}</td>
+        <td>${esc(tool.merk || '-')}</td>
+        <td>${esc(tool.tipe || '-')}</td>
+        <td class="num"><b>${m.quantity}</b></td>
+        <td>${esc(m.used_by || '-')}</td>
+        <td>
+          ${isFromQc
+            ? `<b style="color:#1E40AF;">${esc(req?.request_no || 'QC Request')}</b>`
+            : '<span style="color:#999;">-</span>'}
+        </td>
+        <td>${esc(m.sn_customer_snapshot || '-')}</td>
+        <td>${esc(m.sn_produksi_snapshot || '-')}</td>
+        <td>${esc(m.product_snapshot || req?.product || '-')}</td>
+        <td>${esc(m.purpose || '-')}</td>
+        <td class="center">
+          <span class="src-badge ${isFromQc ? 'src-qc' : 'src-manual'}">
+            ${isFromQc ? 'QC Aktif' : 'Manual'}
+          </span>
+        </td>
+        <td>${esc(m.handled_by || '-')}</td>
+      </tr>`;
+    }).join('');
+
+    // History summary section (hanya tampil jika includeHistory & ada data)
+    const historySection = (includeHistory && historyList.length > 0) ? `
+      <div class="history-page">
+        <div class="section-title">Riwayat Pemakaian Consumable (1 Tahun Terakhir)</div>
+
+        <div class="summary">
+          <div class="summary-card">
+            <div class="label">Total Transaksi</div>
+            <div class="value">${totalTrx}</div>
+          </div>
+          <div class="summary-card">
+            <div class="label">Total Qty Dipakai</div>
+            <div class="value">${totalQtyHistory}</div>
+          </div>
+          <div class="summary-card">
+            <div class="label">Dari QC Aktif</div>
+            <div class="value" style="color:#1E40AF;">${fromQcCount}</div>
+          </div>
+          <div class="summary-card">
+            <div class="label">Input Manual</div>
+            <div class="value" style="color:#B45309;">${manualCount}</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width:30px;">No</th>
+              <th style="width:70px;">Tgl Pakai</th>
+              <th>Consumable</th>
+              <th style="width:60px;">Merk</th>
+              <th style="width:60px;">Tipe</th>
+              <th style="width:40px; text-align:right;">Qty</th>
+              <th style="width:100px;">Digunakan Oleh</th>
+              <th style="width:110px;">Request QC</th>
+              <th style="width:90px;">SN Customer</th>
+              <th style="width:90px;">SN Produksi</th>
+              <th style="width:80px;">Produk</th>
+              <th>Keperluan</th>
+              <th style="width:70px; text-align:center;">Sumber</th>
+              <th style="width:90px;">Handled By</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${historyRows}
+          </tbody>
+        </table>
+
+        ${historySource === 'QC'
+          ? `<div class="note">* Filter: hanya menampilkan pemakaian yang di-input dari tab QC Aktif.</div>`
+          : `<div class="note">* Mencakup pemakaian dari QC Aktif (via tombol Consumable) dan Input Manual dari tab List Alat.</div>`}
+      </div>
+    ` : '';
+
+    const now = new Date();
+    const printedBy = (function () {
+      try {
+        const u = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        return u.full_name || u.username || 'QC Team';
+      } catch (e) { return 'QC Team'; }
+    })();
+
+    document.getElementById('reportContainer').innerHTML = `
+      <div class="header">
+        <img src="logo-nab.png" alt="NAB Logo" class="logo"
+             onerror="this.src='https://via.placeholder.com/65x65?text=NAB'">
+        <div class="header-text">
+          <h1>Laporan Alat Ukur &amp; Consumable</h1>
+          <div class="subtitle">NAB ERP — Quality Control Management System</div>
+          <div class="company">Departemen Quality Control · PT NAB</div>
+        </div>
+      </div>
+
+      <div class="meta">
+        <div class="meta-grid">
+          <div><strong>Jenis Filter:</strong> ${esc(jenisLabel)}</div>
+          <div><strong>Tanggal Cetak:</strong> ${fmtDT(now)}</div>
+          <div><strong>Dicetak Oleh:</strong> ${esc(printedBy)}</div>
+        </div>
+      </div>
+
+      <div class="section-title">Ringkasan</div>
+      <div class="summary">
+        <div class="summary-card">
+          <div class="label">Total Barang</div>
+          <div class="value">${totalItems}</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Total Stok</div>
+          <div class="value">${totalQty}</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Low Stock (&lt;5)</div>
+          <div class="value" style="color:#B91C1C;">${lowStock}</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Expired / Kadaluarsa</div>
+          <div class="value" style="color:#B91C1C;">${expired}</div>
+        </div>
+      </div>
+
+      <div class="section-title">Daftar Alat Ukur &amp; Consumable</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30px;">No</th>
+            <th>No Alat</th>
+            <th>Jenis</th>
+            <th>Nama</th>
+            <th>Merk</th>
+            <th>Tipe</th>
+            <th>Unit</th>
+            <th style="text-align:right;">Qty</th>
+            <th style="text-align:right;">Pemakaian 1 Thn</th>
+            <th>Kalibrasi / Expired</th>
+            <th>Tgl Beli</th>
+            <th style="text-align:center;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows || '<tr><td colspan="12" class="center" style="padding:20px;">Tidak ada data.</td></tr>'}
+        </tbody>
+      </table>
+
+      ${historySection}
+
+      <div class="signature">
+        <div class="sig-box">
+          <div class="role">Dibuat Oleh</div>
+          <div class="line">( ${esc(printedBy)} )<br>QC Officer</div>
+        </div>
+        <div class="sig-box">
+          <div class="role">Diperiksa Oleh</div>
+          <div class="line">( _____________ )<br>QC Supervisor</div>
+        </div>
+        <div class="sig-box">
+          <div class="role">Disetujui Oleh</div>
+          <div class="line">( _____________ )<br>Manager QC</div>
+        </div>
+      </div>
+
+      <div class="footer">
+        Dokumen ini digenerate otomatis oleh NAB ERP System · ${fmtDT(now)}
+      </div>
+    `;
+  }
+
+  loadReport();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>User Management</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+font-family:'Inter',sans-serif;
+background:#0B1120;
+color:white;
+padding:30px;
+}
+
+.card{
+max-width:500px;
+margin:auto;
+background:#0F172A;
+padding:30px;
+border-radius:20px;
+border:1px solid #1E293B;
+}
+
+input,select{
+
+width:100%;
+padding:12px;
+margin-top:8px;
+margin-bottom:16px;
+
+background:#020617;
+border:1px solid #334155;
+color:white;
+
+border-radius:12px;
+
+}
+
+button{
+
+width:100%;
+padding:14px;
+
+background:#2563EB;
+
+border:none;
+
+border-radius:30px;
+
+color:white;
+
+font-weight:600;
+
+cursor:pointer;
+
+}
+
+.msg{
+
+margin-top:15px;
+
+padding:12px;
+
+border-radius:12px;
+
+}
+
+.success{
+
+background:#064E3B;
+
+}
+
+.error{
+
+background:#7F1D1D;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="card">
+
+<h2>Tambah User Baru</h2>
+
+<form onsubmit="return addUser(event)">
+
+<label>Username</label>
+<input id="username" required>
+
+<label>Password</label>
+<input id="password" required>
+
+<label>Department</label>
+
+<select id="department">
+
+<option>Customer Service</option>
+<option>Quality Control</option>
+<option>Assembly</option>
+
+</select>
+
+<button type="submit">
+
+Tambah User
+
+</button>
+
+</form>
+
+<div id="msg"></div>
+
+</div>
+
+<script>
+
+const APPS_SCRIPT_URL =
+'https://script.google.com/macros/s/AKfycbxcgzg4_VN6wbg8Bm8VutBmakqNR18crqTPuHMZkzFws-3ws_Dc7NHFeJrRBZ54con8/exec';
+
+
+async function addUser(e){
+
+e.preventDefault();
+
+const username =
+document.getElementById("username").value;
+
+const password =
+document.getElementById("password").value;
+
+const department =
+document.getElementById("department").value;
+
+const msg =
+document.getElementById("msg");
+
+const formData =
+new FormData();
+
+formData.append(
+"action",
+"addUser"
+);
+
+formData.append(
+"username",
+username
+);
+
+formData.append(
+"password",
+password
+);
+
+formData.append(
+"department",
+department
+);
+
+try{
+
+const response =
+await fetch(
+APPS_SCRIPT_URL,
+{
+method:"POST",
+body:formData
+}
+);
+
+const result =
+await response.json();
+
+
+if(result.status==="success"){
+
+msg.innerHTML =
+'<div class="msg success">User berhasil ditambahkan</div>';
+
+document.querySelector("form").reset();
+
+}
+
+else if(result.status==="duplicate"){
+
+msg.innerHTML =
+'<div class="msg error">Username sudah ada</div>';
+
+}
+
+}
+catch(err){
+
+msg.innerHTML =
+'<div class="msg error">Server error</div>';
+
+}
+
+return false;
+
+}
+
+</script>
+
+</body>
+</html>

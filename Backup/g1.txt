@@ -1,0 +1,1317 @@
+const SPREADSHEET_ID =
+"1y0yUiGucmzprJXJdf1FH-pYjMKwi1YFFbuYlPc___H8";
+
+
+// =============================
+// DO POST (SIMPAN DATA)
+// =============================
+
+function doPost(e) {
+
+   let data = {};
+   try {
+    data = JSON.parse(e.postData.contents);
+  } 
+  
+  catch(err) {
+    data = 
+    e.parameter || {};
+  }
+
+  const action = data.action || "saveService";
+
+  if (data.email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (
+      !emailRegex.test(
+        String(data.email).trim()
+      )
+
+    ) {
+         return jsonResponse({
+         success:false,
+         error:"Format email tidak valid"
+        });
+      }
+
+  }
+
+
+  try {
+
+    const ss =
+      SpreadsheetApp.openById(
+        SPREADSHEET_ID
+      );
+
+    const db =
+      ss.getSheetByName(
+        "DATABASE"
+      );
+
+      e.parameter || {};
+
+    // =============================
+    // AMBIL ACTION
+    // =============================
+
+    const action =
+      data.action || "";
+
+
+
+    // =====================================================
+    // ADD SPAREPART LOG
+    // =====================================================
+
+// =====================================================
+// ADD SPAREPART LOG
+// =====================================================
+
+if (action === "addSparepart") {
+
+  if (!data.noService || !data.part_no) {
+
+    return jsonResponse({
+      success:false,
+      error:"No Service & Part No wajib diisi"
+    });
+
+  }
+
+  let sheet =
+    ss.getSheetByName("sparepart");
+
+  if (!sheet) {
+
+    sheet =
+      ss.insertSheet("sparepart");
+
+    sheet.appendRow([
+
+      "Tanggal Transaksi",
+      "Jenis Transaksi",
+      "No Service",
+      "Part No",
+      "Deskripsi",
+      "SN Sparepart",
+      "Qty"
+
+    ]);
+
+  }
+
+  sheet.appendRow([
+
+    formatDate(data.tanggal_transaksi),
+    "SPAREPART OUT",
+
+    data.noService || "",
+
+    data.part_no || "",
+
+    data.deskripsi || "",
+
+    data.sn_sparepart || "",
+
+    data.qty || 1
+
+  ]);
+
+  return jsonResponse({
+
+    success:true,
+    message:"Sparepart berhasil disimpan"
+
+  });
+
+}
+
+
+    // =====================================================
+    // REQUEST QC
+    // =====================================================
+
+    if (action === "requestQC") {
+
+      let qcSheet =
+        ss.getSheetByName("QC");
+
+      if (!qcSheet) {
+
+        qcSheet =
+          ss.insertSheet("QC");
+
+        qcSheet.appendRow([
+
+          "Tanggal Service",
+          "No Service",
+          "Customer",
+          "Alat",
+          "SN",
+          "Teknisi",
+          "Tanggal Permintaan QC",
+          "Catatan Service",
+          "Tanggal QC",
+          "Petugas QC",
+          "Catatan QC",
+          "Status QC"
+
+        ]);
+
+      }
+
+      const newRow = [
+
+        data.tanggal || "",
+        data.noService || "",
+        data.customer || "",
+        data.alat || "",
+        data.sn || "",
+        data.teknisi || "",
+
+        formatDate(data.tanggal_qc_request),
+        data.catatan_service_qc || "",
+
+        "",
+        "",
+        "",
+
+        "REQUEST"
+
+      ];
+
+      qcSheet.appendRow(newRow);
+
+
+      // ===============================
+      // FILE 2
+      // ===============================
+
+      try {
+
+        const ss2 =
+          SpreadsheetApp.openById(
+            "1ozBD9NvYzA7rWQnxfh3irD5V7d-czWw4A_ImBSdtK-U"
+          );
+
+        let sheet2 =
+          ss2.getSheetByName(
+            "PermintaanQC"
+          );
+
+        if (!sheet2) {
+
+          sheet2 =
+            ss2.insertSheet(
+              "PermintaanQC"
+            );
+
+          sheet2.appendRow([
+
+            "Tanggal Service",
+            "No Service",
+            "Customer",
+            "Alat",
+            "SN",
+            "Teknisi",
+            "Tanggal Permintaan QC",
+            "Catatan Service",
+            "Tanggal QC",
+            "Petugas QC",
+            "Catatan QC",
+            "Status QC"
+
+          ]);
+
+        }
+
+        sheet2.appendRow(newRow);
+
+      }
+
+      catch(err) {
+
+        return jsonResponse({
+
+          success: false,
+          error:
+          "Gagal kirim file PermintaanQC: "
+          + err
+
+        });
+
+      }
+
+      return jsonResponse({
+
+        success: true,
+        message:
+        "QC Requested Saved to 2 Files"
+
+      });
+
+    }
+
+
+    
+
+
+    // =====================================================
+    // SIMPAN DATABASE
+    // =====================================================
+
+    let noService =
+      data.noService;
+
+    let rowIndex = -1;
+
+    const allData =
+      db.getDataRange().getValues();
+
+
+    // =============================
+    // CARI DATA JIKA EDIT
+    // =============================
+
+    if (noService) {
+
+      for (let i = 1; i < allData.length; i++) {
+
+        if (allData[i][1] == noService) {
+
+          rowIndex = i + 1;
+          break;
+
+        }
+
+      }
+
+    }
+
+
+    // =============================
+    // DATA BARU
+    // =============================
+
+    if (!noService) {
+
+      noService =
+        generateNoService();
+
+      db.appendRow([
+
+        data.tanggal || "",
+        noService,
+
+        data.customer || "",
+        data.contact || "",
+        data.phone || "",
+        data.email || "",
+
+        data.alat || "",
+        data.sn || "",
+        data.garansi || "",
+
+        data.keluhan || "",
+
+        data.teknisi || "",
+        data.analisa || "",
+
+        data.estimasi || "",
+        data.status || "",
+
+        data.hasil_perbaikan || "", 
+
+        formatDate(data.tgl_selesai_perbaikan)
+
+      ]);
+
+    }
+
+
+    // =============================
+    // UPDATE DATA LAMA
+    // =============================
+
+    else if (rowIndex > 0) {
+
+      db
+      .getRange(rowIndex,1,1,16)
+      .setValues([
+
+        [
+
+          data.tanggal || "",
+          noService,
+
+          data.customer || "",
+          data.contact || "",
+          data.phone || "",
+          data.email || "",
+
+          data.alat || "",
+          data.sn || "",
+          data.garansi || "",
+
+          data.keluhan || "",
+
+          data.teknisi || "",
+          data.analisa || "",
+
+          data.estimasi || "",
+          data.status || "",
+
+          data.hasil_perbaikan || "", 
+
+          formatDate(data.tgl_selesai_perbaikan)
+
+        ]
+
+      ]);
+
+    }
+
+
+    // =============================
+    // SIMPAN ACTION HISTORY
+    // =============================
+
+    saveServiceActions(
+      ss,
+      noService,
+      data.action_history
+    );
+
+
+    return jsonResponse({
+
+      success: true,
+      noService: noService
+
+    });
+
+  }
+
+  catch (err) {
+
+    return jsonResponse({
+
+      success: false,
+      error: err.toString()
+
+    });
+
+  }
+
+}
+
+// =============================
+// SIMPAN ACTION (OPTIMIZED)
+// =============================
+
+function saveServiceActions(
+  ss,
+  noService,
+  actionJson
+) {
+
+  let actionSheet =
+    ss.getSheetByName("Action");
+
+  // =============================
+  // BUAT SHEET JIKA BELUM ADA
+  // =============================
+
+  if (!actionSheet) {
+
+    actionSheet =
+      ss.insertSheet("Action");
+
+    actionSheet.appendRow([
+      "No Service",
+      "Tanggal Action",
+      "Deskripsi",
+      "Hasil"
+    ]);
+
+  }
+
+  // =============================
+  // PARSE ACTION JSON
+  // =============================
+
+  let actions = [];
+
+  try {
+
+    actions =
+      JSON.parse(
+        actionJson || "[]"
+      );
+
+  } catch {
+
+    actions = [];
+
+  }
+
+  // =============================
+  // AMBIL SEMUA DATA
+  // =============================
+
+  const data =
+    actionSheet
+    .getDataRange()
+    .getValues();
+
+  const newData = [];
+
+  // HEADER
+  newData.push(data[0]);
+
+  // =============================
+  // SIMPAN DATA YANG BUKAN noService INI
+  // =============================
+
+  for (let i = 1; i < data.length; i++) {
+
+    if (
+      String(data[i][0]).trim() !==
+      String(noService).trim()
+    ) {
+
+      newData.push(data[i]);
+
+    }
+
+  }
+
+  // =============================
+  // TAMBAHKAN ACTION BARU
+  // =============================
+
+  actions.forEach(a => {
+
+    newData.push([
+
+      noService,
+      formatDate(a.date),
+      a.description || "",
+      a.result || ""
+
+    ]);
+
+  });
+
+  // =============================
+  // TULIS ULANG SEMUA DATA
+  // =============================
+
+  actionSheet.clear();
+
+  actionSheet
+    .getRange(
+      1,
+      1,
+      newData.length,
+      4
+    )
+    .setValues(newData);
+
+}
+
+
+
+// =============================
+// DO GET
+// =============================
+
+function doGet(e) {
+
+  if (e.parameter.action === "getQCHistory") {
+   return getQCHistory(e);
+  }
+
+  try {
+
+    const action =
+      e.parameter.action;
+
+    // ==========================
+    // DASHBOARD
+    // ==========================
+
+    if (action == "getDashboardStats") {
+
+      return getDashboardStats();
+
+    }
+
+    // ==========================
+    // ACTIVE SERVICES
+    // ==========================
+
+    if (action == "getActiveServices") {
+
+      return getActiveServices(e);
+
+    }
+
+    // ==========================
+    // SERVICE DETAIL
+    // ==========================
+
+    if (action == "getServiceDetail") {
+
+      return getServiceDetail(
+        e.parameter.noService
+      );
+
+    }
+
+    // ==========================
+    // ACTION HISTORY
+    // ==========================
+
+    if (action == "getServiceActions") {
+
+      return getServiceActions(
+        e.parameter.noService
+      );
+
+    }
+
+    if (action == "getSparepartByService") {
+
+     return getSparepartByService(
+       e.parameter.noService
+      );
+
+    } 
+
+    // ==========================
+    // REPORT DATA  
+    // ==========================
+
+    if (action == "getReportData") {
+
+      const data =
+        getReportData(
+          e.parameter.noService
+        );
+
+      return jsonResponse({
+
+        success: true,
+        data: data
+
+      });
+
+    }
+
+    // ==========================
+    // DEFAULT
+    // ==========================
+
+    return jsonResponse({
+
+      success:false,
+      error:"Invalid action"
+
+    });
+
+  }
+
+  catch (err) {
+
+    return jsonResponse({
+
+      success:false,
+      error: err.toString()
+
+    });
+
+  }
+
+}
+
+
+
+// =============================
+// GET ACTIVE SERVICES
+// =============================
+
+function getActiveServices(e) {
+
+  const sheet =
+    SpreadsheetApp
+    .openById(
+      SPREADSHEET_ID
+    )
+    .getSheetByName(
+      "DATABASE"
+    );
+
+  const data =
+    sheet
+    .getDataRange()
+    .getValues();
+
+  const result = [];
+
+  const monthStart =
+    e.parameter.monthStart || "";
+
+  const monthEnd =
+    e.parameter.monthEnd || "";
+
+  const statusFilter =
+    e.parameter.status || "";
+
+  const noServiceFilter =
+    (e.parameter.noService || "")
+    .toLowerCase();
+
+
+  for (let i = 1; i < data.length; i++) {
+
+    const r = data[i];
+
+    const tanggal  = r[0];
+    const noService= r[1];
+    const status   = r[13];
+
+    if (!tanggal) continue;
+
+    const dateObj =
+      new Date(tanggal);
+
+    const rowMonth =
+      Utilities.formatDate(
+        dateObj,
+        Session.getScriptTimeZone(),
+        "yyyy-MM"
+      );
+
+
+    if (monthStart &&
+        rowMonth < monthStart)
+      continue;
+
+    if (monthEnd &&
+        rowMonth > monthEnd)
+      continue;
+
+    if (statusFilter &&
+        status != statusFilter)
+      continue;
+
+    if (noServiceFilter &&
+        !String(noService)
+        .toLowerCase()
+        .includes(noServiceFilter))
+      continue;
+
+    if (!statusFilter &&
+        status !== "Dalam Perbaikan" &&
+        status !== "Tunggu Sparepart")
+      continue;
+
+
+    result.push({
+
+      tanggal: r[0],
+      noService: r[1],
+
+      customer: r[2],
+      alat: r[6],
+
+      sn: r[7],
+      garansi: r[8],
+
+      keluhan: r[9],
+
+      teknisi: r[10],
+
+      estimasi: r[12],
+
+      status: r[13]
+
+    });
+
+  }
+
+
+  result.sort(
+    (a,b) =>
+    new Date(b.tanggal) -
+    new Date(a.tanggal)
+  );
+
+
+  return jsonResponse({
+
+    success:true,
+    data: result
+
+  });
+
+}
+
+
+function getServiceDetail(noService) {
+
+  const sheet =
+    SpreadsheetApp
+    .openById(SPREADSHEET_ID)
+    .getSheetByName("DATABASE");
+
+  const data =
+    sheet.getDataRange().getValues();
+
+  for (let i = 1; i < data.length; i++) {
+
+    const r = data[i];
+
+    if (r[1] == noService) {
+
+      return jsonResponse({
+
+        success:true,
+
+        data: {
+
+          noService: r[1],
+
+          tanggal: r[0],
+
+          customer: r[2],
+          contact: r[3],
+          phone: r[4],
+          email: r[5],
+
+          alat: r[6],
+          sn: r[7],
+          garansi: r[8],
+
+          keluhan: r[9],
+
+          teknisi: r[10],
+          analisa: r[11],
+
+          estimasi: r[12],
+          status: r[13],
+
+          hasil_perbaikan: r[14],
+
+          tgl_selesai_perbaikan: r[15]
+
+        }
+
+      });
+
+    }
+
+  }
+
+  return jsonResponse({
+
+    success:false,
+    error:"Service tidak ditemukan"
+
+  });
+
+}
+
+
+
+// =============================
+// GET SERVICE DETAIL
+// =============================
+
+function getSparepartByService(noService) {
+
+  try {
+
+    const ss =
+      SpreadsheetApp.openById(
+        SPREADSHEET_ID
+      );
+
+    const sheet =
+      ss.getSheetByName("sparepart");
+
+    if (!sheet)
+      return jsonResponse({
+        success:true,
+        data:[]
+      });
+
+    const data =
+      sheet
+      .getDataRange()
+      .getValues();
+
+    const result = [];
+
+    for (let i = 1; i < data.length; i++) {
+
+      const r = data[i];
+
+      // INDEX BARU
+      // 0 = tanggal transaksi
+      // 1 = jenis transaksi
+      // 2 = no service
+      // 3 = part no
+      // 4 = deskripsi
+      // 5 = sn
+      // 6 = qty
+
+      if (
+        String(r[2]).trim() ===
+        String(noService).trim()
+      ) {
+
+        result.push({
+
+          tanggal: r[0],
+          jenis: r[1],
+          partNo: r[3],
+          deskripsi: r[4],
+          sn: r[5],
+          qty: r[6]
+
+        });
+
+      }
+
+    }
+
+    return jsonResponse({
+
+      success:true,
+      data: result
+
+    });
+
+  }
+
+  catch(err) {
+
+    return jsonResponse({
+
+      success:false,
+      error: err.toString()
+
+    });
+
+  }
+
+}
+
+
+// =============================
+// GET ACTION HISTORY
+// =============================
+
+function getServiceActions(noService) {
+
+  const sheet =
+    SpreadsheetApp
+    .openById(
+      SPREADSHEET_ID
+    )
+    .getSheetByName(
+      "Action"
+    );
+
+  if (!sheet)
+    return jsonResponse({
+      success:true,
+      data:[]
+    });
+
+  const data =
+    sheet
+    .getDataRange()
+    .getValues();
+
+  const actions = [];
+
+  for (let i = 1; i < data.length; i++) {
+
+    const r = data[i];
+
+    if (r[0] == noService) {
+
+      actions.push({
+
+        date: r[1],
+        description: r[2],
+        result: r[3]
+
+      });
+
+    }
+
+  }
+
+  return jsonResponse({
+
+    success:true,
+    data: actions
+
+  });
+
+}
+
+
+
+// =============================
+// GENERATE NO SERVICE
+// =============================
+
+function generateNoService() {
+
+  const sheet =
+    SpreadsheetApp
+    .openById(
+      SPREADSHEET_ID
+    )
+    .getSheetByName(
+      "DATABASE"
+    );
+
+  const now =
+    new Date();
+
+  const year =
+    now.getFullYear()
+    .toString()
+    .slice(2);
+
+  const month =
+    ("0"+(now.getMonth()+1))
+    .slice(-2);
+
+  const prefix =
+    "NABSERV-" +
+    year +
+    month +
+    "-";
+
+  const lastRow =
+    sheet.getLastRow();
+
+  let lastNumber = 0;
+
+  if (lastRow > 1) {
+
+    const values =
+      sheet
+      .getRange(
+        2,2,
+        lastRow-1,1
+      )
+      .getValues();
+
+    values.forEach(r => {
+
+      const val = r[0];
+
+      if (
+        val &&
+        val.startsWith(prefix)
+      ) {
+
+        const num =
+          parseInt(
+            val.split("-")[2]
+          );
+
+        if (num > lastNumber)
+          lastNumber = num;
+
+      }
+
+    });
+
+  }
+
+  const newNumber =
+    ("000"+(lastNumber+1))
+    .slice(-3);
+
+  return prefix + newNumber;
+
+}
+
+
+
+// =============================
+// JSON RESPONSE
+// =============================
+
+function jsonResponse(obj) {
+
+  return ContentService
+    .createTextOutput(
+      JSON.stringify(obj)
+    )
+    .setMimeType(
+      ContentService.MimeType.JSON
+    );
+
+}
+
+// =============================
+// GET DASHBOARD STATS
+// =============================
+
+function getDashboardStats() {
+
+  const ss =
+    SpreadsheetApp.openById(
+      SPREADSHEET_ID
+    );
+
+  const db =
+    ss.getSheetByName("DATABASE");
+
+  const actionSheet =
+    ss.getSheetByName("Action");
+
+  const dbData =
+    db.getDataRange().getValues();
+
+  let totalService = 0;
+  let dalamPerbaikan = 0;
+  let selesai = 0;
+  let sparepartUsed = 0;
+
+  for (let i = 1; i < dbData.length; i++) {
+
+    const row = dbData[i];
+
+    const noService =
+      String(row[1]).trim();
+
+    const status =
+      String(row[13]).trim();
+
+    // SKIP jika kosong
+    if (!noService) continue;
+
+    totalService++;
+
+    if (status === "Dalam Perbaikan")
+      dalamPerbaikan++;
+
+    if (status === "Selesai")
+      selesai++;
+
+    // HITUNG PART (lebih aman)
+
+    if (part1 !== "")
+      sparepartUsed++;
+
+    if (part2 !== "")
+      sparepartUsed++;
+
+    if (part3 !== "")
+      sparepartUsed++;
+
+  }
+
+  // ======================
+  // HITUNG ACTION
+  // ======================
+
+  let totalAction = 0;
+
+  if (actionSheet) {
+
+    const actionData =
+      actionSheet
+      .getDataRange()
+      .getValues();
+
+    for (let i = 1; i < actionData.length; i++) {
+
+      const noService =
+        String(actionData[i][0]).trim();
+
+      if (noService !== "")
+        totalAction++;
+
+    }
+
+  }
+
+  return jsonResponse({
+
+    success: true,
+
+    data: {
+
+      totalService,
+      totalAction,
+      dalamPerbaikan,
+      selesai,
+      sparepartUsed
+
+    }
+
+  });
+
+}
+
+// ==========================
+// GET DATA UNTUK REPORT
+// ==========================
+
+function getReportData(noService) {
+
+  const ss =
+    SpreadsheetApp.openById(
+      SPREADSHEET_ID
+    );
+
+  const db =
+    ss.getSheetByName("DATABASE");
+
+  const data =
+    db.getDataRange().getValues();
+
+  const headers =
+    data[0];
+
+  for (let i = 1; i < data.length; i++) {
+
+    if (
+      String(data[i][1]) ===
+      String(noService)
+    ) {
+
+      let obj = {};
+
+      headers.forEach(
+        (h, j) => {
+
+          obj[h] =
+            data[i][j];
+
+        }
+      );
+
+      return obj;
+
+    }
+
+  }
+
+  return null;
+
+}
+
+function formatDate(dateValue) {
+
+  if (!dateValue) return "";
+
+  try {
+
+    return Utilities.formatDate(
+      new Date(dateValue),
+      "Asia/Jakarta",
+      "dd-MM-yyyy"
+
+    );
+
+  }
+
+  catch (e) {
+
+    return dateValue;
+
+  }
+
+}
+
+function getQCHistory(e) {
+
+  try {
+
+    const noService =
+      e.parameter.noService;
+
+    const ss =
+      SpreadsheetApp.getActiveSpreadsheet();
+
+    const sheet =
+      ss.getSheetByName("QC"); // ← NAMA SHEET QC
+
+    const data =
+      sheet.getDataRange().getValues();
+
+    const headers =
+      data.shift();
+
+    const result = [];
+
+    data.forEach(row => {
+
+      const rowNoService =
+        row[1]; // Kolom No Service (index 1)
+
+      if (rowNoService == noService) {
+
+        result.push({
+
+          tanggal_qc:
+            row[8], // Kolom Tanggal QC
+
+          petugasqc:
+            row[9], // Kolom Petugas QC
+
+          catatan_qc:
+            row[10], // Kolom Catatan QC
+
+          status_qc:
+            row[11] // Kolom Status QC
+
+        });
+
+      }
+
+    });
+
+    return ContentService
+      .createTextOutput(
+        JSON.stringify({
+          success: true,
+          data: result
+        })
+      )
+      .setMimeType(
+        ContentService.MimeType.JSON
+      );
+
+  } catch (err) {
+
+    return ContentService
+      .createTextOutput(
+        JSON.stringify({
+          success: false,
+          error: err.toString()
+        })
+      )
+      .setMimeType(
+        ContentService.MimeType.JSON
+      );
+
+  }
+
+}
+
+

@@ -1,0 +1,1309 @@
+const SPREADSHEET_ID = "1y0yUiGucmzprJXJdf1FH-pYjMKwi1YFFbuYlPc___H8";
+
+// ================================================================
+// KONSTANTA INVENTORY
+// ================================================================
+const INVENTORY_SPREADSHEET_ID = "1TQFN6wjqw_PTLy9WtraxsCPZMtkgqDhrDftlO5LeKYE";
+const INVENTORY_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbycEf8kQS-DFYnorqnuGPd6EuX3BRMd2b1nhDiMv58J4sXY-d3lY5qioOktfRNDDv9fwg/exec";
+
+// =============================
+// DO POST (SIMPAN DATA)
+// =============================
+function doPost(e) {
+  let data = {};
+  try {
+    if (e.postData && e.postData.contents) {
+      data = JSON.parse(e.postData.contents);
+    } else {
+      data = e.parameter || {};
+    }
+  } catch (err) {
+    data = e.parameter || {};
+  }
+
+  const action = data.action || "saveService";
+
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const db = ss.getSheetByName("DATABASE");
+
+    // ====================================
+    // MANAGER MANAGEMENT
+    // ====================================
+    if (action === "addManager") {
+      return addManager(data);
+    }
+    if (action === "updateManager") {
+      return updateManager(data);
+    }
+    if (action === "deleteManager") {
+      return deleteManager(data);
+    }
+    if (action === "addEmployee") {
+      return addEmployee(data);
+    }
+    if (action === "updateEmployee") {
+      return updateEmployee(data);
+    }
+    if (action === "deleteEmployee") {
+      return deleteEmployee(data);
+    }
+    if (action === "login") {
+      return loginUser(data);
+    }
+
+    // =====================================================
+    // ADD SPAREPART LOG (LEGACY)
+    // =====================================================
+    if (action === "saveSparepart") {
+      if (!data.noService) {
+        return jsonResponse({
+          success: false,
+          error: "No Service wajib diisi"
+        });
+      }
+
+      let sheet = ss.getSheetByName("SPAREPART");
+      if (!sheet) {
+        sheet = ss.insertSheet("SPAREPART");
+        sheet.appendRow([
+          "Tanggal Transaksi",
+          "Jenis Transaksi",
+          "No Service",
+          "Part No",
+          "Deskripsi",
+          "SN Sparepart",
+          "Qty"
+        ]);
+      }
+
+      let spareparts = [];
+      try {
+        spareparts = JSON.parse(data.spareparts || "[]");
+      } catch (err) {
+        return jsonResponse({
+          success: false,
+          error: "Format sparepart invalid"
+        });
+      }
+
+      spareparts.forEach(sp => {
+        sheet.appendRow([
+          formatDate(sp.tanggal_transaksi),
+          sp.jenis_transaksi || "SPAREPART OUT",
+          data.noService,
+          sp.part_no || "",
+          sp.deskripsi || "",
+          sp.sn_sparepart || "",
+          sp.qty || 1
+        ]);
+      });
+
+      return jsonResponse({
+        success: true,
+        message: "Sparepart berhasil disimpan"
+      });
+    }
+
+    if (action === "deleteSparepart") {
+      const sheet = ss.getSheetByName("SPAREPART");
+      if (!sheet) {
+        return jsonResponse({
+          success: false,
+          error: "Sheet SPAREPART tidak ditemukan"
+        });
+      }
+
+      const rows = sheet.getDataRange().getValues();
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const noServiceSheet = rows[i][2];
+        const partNoSheet = rows[i][3];
+        if (
+          String(noServiceSheet).trim() === String(data.noService).trim() &&
+          String(partNoSheet).trim() === String(data.part_no).trim()
+        ) {
+          sheet.deleteRow(i + 1);
+        }
+      }
+      return jsonResponse({ success: true });
+    }
+
+    // =====================================================
+    // SAVE STOCK OUT
+    // =====================================================
+    if (action === "saveStockOut") {
+      return saveStockOut(data, ss);
+    }
+
+    // =====================================================
+    // GET TOTAL STOCK BY ITEM CODE (DIPERBAIKI)
+    // =====================================================
+    if (action === "getTotalStockByItemCode") {
+      return getTotalStockByItemCode(data);
+    }
+
+    // =====================================================
+    // REQUEST QC
+    // =====================================================
+    if (action === "requestQC") {
+      let qcSheet = ss.getSheetByName("QC");
+
+      if (!qcSheet) {
+        qcSheet = ss.insertSheet("QC");
+        qcSheet.appendRow([
+          "NO_SERVICE",
+          "REQUEST_DATE",
+          "CUSTOMER",
+          "ALAT",
+          "TIPE_ALAT",
+          "SN",
+          "QC_COUNT",
+          "REQUEST_BY",
+          "TECHNICIAN_NOTE",
+          "REQUEST",
+          "QC_SCHEDULE",
+          "QC_TECHNICIAN",
+          "QC_RESULT",
+          "QC_NOTE",
+          "QC_DATE"
+        ]);
+      }
+
+      const qcData = qcSheet.getDataRange().getValues();
+      let maxQcCount = 0;
+      for (let i = 1; i < qcData.length; i++) {
+        if (String(qcData[i][0]).trim() === String(data.noService).trim()) {
+          maxQcCount = Math.max(maxQcCount, Number(qcData[i][6]) || 0);
+        }
+      }
+      const qcCount = maxQcCount + 1;
+
+      const dbData = db.getDataRange().getValues();
+      let customer = "";
+      let alat = "";
+      let tipeAlat = "";
+      let sn = "";
+      for (let i = 1; i < dbData.length; i++) {
+        if (String(dbData[i][1]).trim() === String(data.noService).trim()) {
+          customer = dbData[i][2] || "";
+          alat = dbData[i][6] || "";
+          tipeAlat = dbData[i][7] || "";
+          sn = dbData[i][8] || "";
+          break;
+        }
+      }
+
+      qcSheet.appendRow([
+        data.noService || "",
+        formatDate(new Date()),
+        customer,
+        alat,
+        tipeAlat,
+        sn,
+        qcCount,
+        data.request_by || "",
+        data.technician_note || "",
+        "REQUEST",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]);
+
+      try {
+        const ss2 = SpreadsheetApp.openById("1ozBD9NvYzA7rWQnxfh3irD5V7d-czWw4A_ImBSdtK-U");
+        let sheet2 = ss2.getSheetByName("PermintaanQC");
+        if (!sheet2) {
+          sheet2 = ss2.insertSheet("PermintaanQC");
+          sheet2.appendRow([
+            "NO_SERVICE",
+            "REQUEST_DATE",
+            "CUSTOMER",
+            "ALAT",
+            "TIPE_ALAT",
+            "SN",
+            "QC_COUNT",
+            "REQUEST_BY",
+            "TECHNICIAN_NOTE",
+            "REQUEST",
+            "QC_SCHEDULE",
+            "QC_TECHNICIAN",
+            "QC_RESULT",
+            "QC_NOTE",
+            "QC_DATE"
+          ]);
+        }
+        sheet2.appendRow([
+          data.noService || "",
+          formatDate(new Date()),
+          customer,
+          alat,
+          tipeAlat,
+          sn,
+          qcCount,
+          data.request_by || "",
+          data.technician_note || "",
+          "REQUEST",
+          "",
+          "",
+          "",
+          "",
+          "",
+          new Date()
+        ]);
+      } catch (err) {
+        return jsonResponse({
+          success: false,
+          error: "Gagal kirim ke Spreadsheet QC : " + err.toString()
+        });
+      }
+
+      return jsonResponse({
+        success: true,
+        message: "QC Request Saved",
+        qc_count: qcCount
+      });
+    }
+
+    // =====================================================
+    // SIMPAN DATABASE
+    // =====================================================
+    let noService = data.noService;
+    let rowIndex = -1;
+    const allData = db.getDataRange().getValues();
+
+    if (noService) {
+      for (let i = 1; i < allData.length; i++) {
+        if (allData[i][1] == noService) {
+          rowIndex = i + 1;
+          break;
+        }
+      }
+    }
+
+    if (!noService) {
+      noService = generateNoService();
+      db.appendRow([
+        data.tanggal || "",
+        noService,
+        data.customer || "",
+        data.contact || "",
+        data.phone || "",
+        String(data.email || "").trim(),
+        data.alat || "",
+        data.tipe_alat || "",
+        data.sn || "",
+        data.garansi || "",
+        data.keluhan || "",
+        data.teknisi || "",
+        data.analisa || "",
+        data.estimasi || "",
+        data.status || "",
+        data.hasil_perbaikan || "",
+        data.tgl_selesai_perbaikan ? new Date(data.tgl_selesai_perbaikan) : "",
+        data.request_id || ""
+      ]);
+    } else if (rowIndex > 0) {
+      db.getRange(rowIndex, 1, 1, 18).setValues([[
+        data.tanggal || "",
+        noService,
+        data.customer || "",
+        data.contact || "",
+        data.phone || "",
+        String(data.email || "").trim(),
+        data.alat || "",
+        data.tipe_alat || "",
+        data.sn || "",
+        data.garansi || "",
+        data.keluhan || "",
+        data.teknisi || "",
+        data.analisa || "",
+        data.estimasi || "",
+        data.status || "",
+        data.hasil_perbaikan || "",
+        data.tgl_selesai_perbaikan ? new Date(data.tgl_selesai_perbaikan) : "",
+        data.request_id || ""
+      ]]);
+    }
+
+    saveServiceActions(ss, noService, data.action_history);
+
+    return jsonResponse({
+      success: true,
+      noService: noService
+    });
+  } catch (err) {
+    return jsonResponse({
+      success: false,
+      error: err.toString()
+    });
+  }
+}
+
+// ================================================================
+// GET TOTAL STOCK BY ITEM CODE (DIPERBAIKI DENGAN LOG DETAIL)
+// ================================================================
+function getTotalStockByItemCode(data) {
+  const itemCode = (data.itemCode || "").trim();
+  if (!itemCode) {
+    return jsonResponse({ success: true, data: { totalStock: 0 } });
+  }
+
+  try {
+    // Buka spreadsheet inventory
+    const ss = SpreadsheetApp.openById(INVENTORY_SPREADSHEET_ID);
+    const sheet = ss.getSheetByName("TOTAL");
+
+    if (!sheet) {
+      console.error("Sheet TOTAL tidak ditemukan di inventory");
+      return jsonResponse({ success: true, data: { totalStock: 0 } });
+    }
+
+    const sheetData = sheet.getDataRange().getValues();
+    if (sheetData.length < 2) {
+      console.warn("Sheet TOTAL kosong");
+      return jsonResponse({ success: true, data: { totalStock: 0 } });
+    }
+
+    const headers = sheetData[0];
+    let colIndex = headers.indexOf("ITEM_CODE");
+    if (colIndex === -1) {
+      console.error("Header ITEM_CODE tidak ditemukan di sheet TOTAL");
+      return jsonResponse({ success: true, data: { totalStock: 0 } });
+    }
+
+    let totalStockIndex = headers.indexOf("TOTALSTOCK");
+    if (totalStockIndex === -1) {
+      totalStockIndex = 0; // fallback ke kolom pertama
+    }
+
+    console.log(`🔍 Mencari ITEM_CODE: "${itemCode}" di sheet TOTAL`);
+
+    // Loop dari baris 1 (indeks 1) karena baris 0 adalah header
+    for (let i = 1; i < sheetData.length; i++) {
+      const row = sheetData[i];
+      const rowItemCode = String(row[colIndex] || "").trim().toUpperCase();
+      const searchItemCode = itemCode.toUpperCase();
+
+      if (rowItemCode === searchItemCode) {
+        const totalStock = parseFloat(row[totalStockIndex]) || 0;
+        console.log(`✅ Ditemukan: ${rowItemCode} => Stok: ${totalStock}`);
+        return jsonResponse({ success: true, data: { totalStock } });
+      }
+    }
+
+    console.warn(`⚠️ ITEM_CODE "${itemCode}" tidak ditemukan di sheet TOTAL`);
+    return jsonResponse({ success: true, data: { totalStock: 0 } });
+  } catch (err) {
+    console.error("Error getTotalStockByItemCode:", err.message);
+    return jsonResponse({ success: false, error: err.toString() });
+  }
+}
+
+// ================================================================
+// FUNGSI SAVE STOCK OUT
+// ================================================================
+function saveStockOut(data, ss) {
+  try {
+    // 1. SIMPAN KE SHEET SPAREPART DI SERVICE
+    let sheetSparepart = ss.getSheetByName("SPAREPART");
+    if (!sheetSparepart) {
+      sheetSparepart = ss.insertSheet("SPAREPART");
+      sheetSparepart.appendRow([
+        "STOCKOUT_ID", "TRANSACTION_TYPE", "TRANSACTION_DATE", "CATEGORY",
+        "MANUFACTURER_ID", "PRODUCT_ID", "ITEM_ID", "ITEM_CODE", "ITEM_NAME",
+        "UNIT", "QTY_OUT", "UNIT_COST", "TOTAL_COST", "PO_NUMBER",
+        "LOT_NUMBER", "EXPIRED_DATE", "REMARK", "CREATED_BY",
+        "CREATED_DATE", "UPDATED_DATE"
+      ]);
+    }
+
+    let stockoutId = data.id;
+    if (!stockoutId) {
+      stockoutId = generateStockOutId(sheetSparepart);
+    }
+
+    const now = new Date();
+    const transactionDate = data.transactionDate || Utilities.formatDate(now, "Asia/Jakarta", "yyyy-MM-dd");
+    const createdDate = data.createdDate || now;
+    const updatedDate = now;
+
+    let rowNum = -1;
+    if (data.id) {
+      const allData = sheetSparepart.getDataRange().getValues();
+      for (let i = 1; i < allData.length; i++) {
+        if (allData[i][0] === data.id) {
+          rowNum = i + 1;
+          break;
+        }
+      }
+    }
+
+    const rowData = [
+      stockoutId,
+      data.transactionType || "",
+      transactionDate,
+      data.category || "",
+      data.manufacturer || "",
+      data.product || "",
+      data.itemId || "",
+      data.itemCode || "",
+      data.itemName || "",
+      data.unit || "",
+      parseFloat(data.qtyOut) || 0,
+      parseFloat(data.unitCost) || 0,
+      parseFloat(data.totalCost) || 0,
+      data.poNumber || "",
+      data.lotNumber || "",
+      data.expiredDate || "",
+      data.remark || "",
+      data.createdBy || "SYSTEM",
+      createdDate,
+      updatedDate
+    ];
+
+    if (rowNum > 0) {
+      sheetSparepart.getRange(rowNum, 1, 1, rowData.length).setValues([rowData]);
+    } else {
+      sheetSparepart.appendRow(rowData);
+    }
+
+    // 2. SIMPAN KE INVENTORY SPREADSHEET (STOCK_OUT)
+    try {
+      const ssInventory = SpreadsheetApp.openById(INVENTORY_SPREADSHEET_ID);
+      let sheetInventory = ssInventory.getSheetByName("STOCK_OUT");
+
+      if (!sheetInventory) {
+        sheetInventory = ssInventory.insertSheet("STOCK_OUT");
+        sheetInventory.appendRow([
+          "STOCKOUT_ID", "TRANSACTION_TYPE", "TRANSACTION_DATE", "CATEGORY",
+          "MANUFACTURER_ID", "PRODUCT_ID", "ITEM_ID", "ITEM_CODE", "ITEM_NAME",
+          "UNIT", "QTY_OUT", "UNIT_COST", "TOTAL_COST", "PO_NUMBER",
+          "LOT_NUMBER", "EXPIRED_DATE", "REMARK", "CREATED_BY",
+          "CREATED_DATE", "UPDATED_DATE"
+        ]);
+      }
+
+      let invRowNum = -1;
+      if (data.id) {
+        const invData = sheetInventory.getDataRange().getValues();
+        for (let i = 1; i < invData.length; i++) {
+          if (invData[i][0] === data.id) {
+            invRowNum = i + 1;
+            break;
+          }
+        }
+      }
+
+      if (invRowNum > 0) {
+        sheetInventory.getRange(invRowNum, 1, 1, rowData.length).setValues([rowData]);
+      } else {
+        sheetInventory.appendRow(rowData);
+      }
+
+      // 3. PANGGIL UPDATE TOTAL STOCK DI INVENTORY
+      try {
+        const payload = { action: "updateTotalStock" };
+        const options = {
+          method: "POST",
+          payload: payload,
+          muteHttpExceptions: true
+        };
+        const response = UrlFetchApp.fetch(INVENTORY_SCRIPT_URL, options);
+        const result = JSON.parse(response.getContentText());
+        console.log("Inventory updateTotalStock response:", JSON.stringify(result));
+      } catch (invErr) {
+        console.error("Gagal update total stock inventory: " + invErr.message);
+      }
+    } catch (invErr) {
+      console.error("Error saving to inventory: " + invErr.message);
+    }
+
+    return jsonResponse({
+      success: true,
+      message: "Stock Out berhasil disimpan",
+      id: stockoutId
+    });
+  } catch (err) {
+    return jsonResponse({
+      success: false,
+      error: err.toString()
+    });
+  }
+}
+
+// ================================================================
+// GENERATE STOCK OUT ID
+// ================================================================
+function generateStockOutId(sheet) {
+  const data = sheet.getDataRange().getValues();
+  let maxNum = 0;
+  for (let i = 1; i < data.length; i++) {
+    const id = data[i][0];
+    if (id && id.startsWith("SERV-")) {
+      const num = parseInt(id.replace("SERV-", ""));
+      if (num > maxNum) maxNum = num;
+    }
+  }
+  const newNum = maxNum + 1;
+  return "SERV-" + String(newNum).padStart(3, "0");
+}
+
+// =============================
+// SIMPAN ACTION
+// =============================
+function saveServiceActions(ss, noService, actionJson) {
+  let actionSheet = ss.getSheetByName("Action");
+
+  if (!actionSheet) {
+    actionSheet = ss.insertSheet("Action");
+    actionSheet.appendRow([
+      "No Service",
+      "Tanggal Action",
+      "Deskripsi",
+      "Hasil"
+    ]);
+  }
+
+  let actions = [];
+  try {
+    actions = JSON.parse(actionJson || "[]");
+  } catch {
+    actions = [];
+  }
+
+  const data = actionSheet.getDataRange().getValues();
+  const newData = [];
+  newData.push(data[0]);
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim() !== String(noService).trim()) {
+      newData.push(data[i]);
+    }
+  }
+
+  actions.forEach(a => {
+    newData.push([
+      noService,
+      formatDate(a.date),
+      a.description || "",
+      a.result || ""
+    ]);
+  });
+
+  actionSheet.clear();
+  actionSheet.getRange(1, 1, newData.length, 4).setValues(newData);
+}
+
+// =============================
+// DO GET
+// =============================
+function doGet(e) {
+  if (e.parameter.action === "getQCHistory") {
+    return getQCHistory(e);
+  }
+
+  try {
+    const action = e.parameter.action;
+
+    if (action === "login") {
+      return login(e.parameter.username, e.parameter.password);
+    }
+
+    if (action == "getDashboardStats") {
+      return getDashboardStats();
+    }
+
+    if (action === "getManagers") {
+      return getManagers();
+    }
+
+    if (action === "getManagerById") {
+      return getManagerById(e.parameter.id);
+    }
+
+    if (action == "getActiveServices") {
+      return getActiveServices(e);
+    }
+
+    if (action == "getServiceDetail") {
+      return getServiceDetail(e.parameter.noService);
+    }
+
+    if (action == "getServiceActions") {
+      return getServiceActions(e.parameter.noService);
+    }
+
+    if (action == "getSparepartByService") {
+      return getSparepartByService(e.parameter.noService);
+    }
+
+    if (action === "getEmployees") {
+      return getEmployees();
+    }
+
+    if (action === "getEmployeeById") {
+      return getEmployeeById(e.parameter.id);
+    }
+
+    if (action == "getReportData") {
+      const data = getReportData(e.parameter.noService);
+      return jsonResponse({
+        success: true,
+        data: data
+      });
+    }
+
+    return jsonResponse({
+      success: false,
+      error: "Invalid action"
+    });
+  } catch (err) {
+    return jsonResponse({
+      success: false,
+      error: err.toString()
+    });
+  }
+}
+
+// =============================
+// FUNGSI-FUNGSI LAINNYA (MANAGER, EMPLOYEE, DATABASE, QC, DLL)
+// =============================
+function getEmployeeById(id) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("KARYAWAN");
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(id)) {
+      return jsonResponse({
+        success: true,
+        data: {
+          id: rows[i][0],
+          nik: rows[i][1],
+          name: rows[i][2],
+          email: rows[i][3],
+          jabatan: rows[i][4],
+          departemen: rows[i][5],
+          phone: rows[i][6],
+          atasan: rows[i][7],
+          username: rows[i][8],
+          password: rows[i][9],
+          role: rows[i][10],
+          aktif: rows[i][11]
+        }
+      });
+    }
+  }
+  return jsonResponse({
+    success: false,
+    error: "Karyawan tidak ditemukan"
+  });
+}
+
+function getActiveServices(e) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("DATABASE");
+  const data = sheet.getDataRange().getValues();
+  const result = [];
+
+  const monthStart = e.parameter.monthStart || "";
+  const monthEnd = e.parameter.monthEnd || "";
+  const statusFilter = e.parameter.status || "";
+  const noServiceFilter = (e.parameter.noService || "").toLowerCase();
+
+  for (let i = 1; i < data.length; i++) {
+    const r = data[i];
+    const tanggal = r[0];
+    const noService = r[1];
+    const estimasi = r[13];
+    const status = r[14];
+
+    if (!tanggal) continue;
+
+    const dateObj = new Date(tanggal);
+    const rowMonth = Utilities.formatDate(dateObj, Session.getScriptTimeZone(), "yyyy-MM");
+
+    if (monthStart && rowMonth < monthStart) continue;
+    if (monthEnd && rowMonth > monthEnd) continue;
+    if (statusFilter && status != statusFilter) continue;
+    if (noServiceFilter && !String(noService).toLowerCase().includes(noServiceFilter)) continue;
+
+    if (!statusFilter && status !== "Dalam Perbaikan" && status !== "Tunggu Sparepart") continue;
+
+    result.push({
+      tanggal: r[0],
+      request_id: r[17] || "",
+      noService: r[1],
+      customer: r[2],
+      alat: r[6],
+      tipe: r[7],
+      sn: r[8],
+      garansi: r[9],
+      keluhan: r[10],
+      teknisi: r[11],
+      estimasi: estimasi,
+      status: status
+    });
+  }
+
+  return jsonResponse({
+    success: true,
+    data: result
+  });
+}
+
+function getServiceDetail(noService) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("DATABASE");
+  const data = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < data.length; i++) {
+    const r = data[i];
+    if (r[1] == noService) {
+      return jsonResponse({
+        success: true,
+        data: {
+          noService: r[1],
+          tanggal: r[0],
+          customer: r[2],
+          contact: r[3],
+          phone: r[4],
+          email: r[5],
+          alat: r[6],
+          tipe: r[7],
+          sn: r[8],
+          garansi: r[9],
+          keluhan: r[10],
+          teknisi: r[11],
+          analisa: r[12],
+          estimasi: r[13],
+          status: r[14],
+          hasil_perbaikan: r[15],
+          tgl_selesai_perbaikan: r[16],
+          request_id: r[17]
+        }
+      });
+    }
+  }
+
+  return jsonResponse({
+    success: false,
+    error: "Service tidak ditemukan"
+  });
+}
+
+function getSparepartByService(noService) {
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName("SPAREPART");
+
+    if (!sheet) {
+      return jsonResponse({
+        success: true,
+        data: []
+      });
+    }
+
+    const data = sheet.getDataRange().getValues();
+    const result = [];
+    const targetNoService = String(noService).replace("#", "").trim().toUpperCase();
+
+    for (let i = 1; i < data.length; i++) {
+      const r = data[i];
+      const sheetNoService = String(r[2] || "").replace("#", "").trim().toUpperCase();
+
+      if (sheetNoService === targetNoService) {
+        result.push({
+          tanggal_transaksi: r[0] || "",
+          jenis_transaksi: r[1] || "",
+          noService: r[2] || "",
+          part_no: r[3] || "",
+          deskripsi: r[4] || "",
+          sn_sparepart: r[5] || "",
+          qty: r[6] || 1
+        });
+      }
+    }
+
+    return jsonResponse({
+      success: true,
+      data: result
+    });
+  } catch (err) {
+    return jsonResponse({
+      success: false,
+      error: err.toString()
+    });
+  }
+}
+
+function getServiceActions(noService) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("Action");
+
+  if (!sheet) {
+    return jsonResponse({
+      success: true,
+      data: []
+    });
+  }
+
+  const data = sheet.getDataRange().getValues();
+  const actions = [];
+
+  for (let i = 1; i < data.length; i++) {
+    const r = data[i];
+    if (r[0] == noService) {
+      actions.push({
+        date: r[1],
+        description: r[2],
+        result: r[3]
+      });
+    }
+  }
+
+  return jsonResponse({
+    success: true,
+    data: actions
+  });
+}
+
+function generateNoService() {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("DATABASE");
+
+  const now = new Date();
+  const year = now.getFullYear().toString().slice(2);
+  const month = ("0" + (now.getMonth() + 1)).slice(-2);
+  const prefix = "NABSERV-" + year + month + "-";
+
+  const lastRow = sheet.getLastRow();
+  let lastNumber = 0;
+
+  if (lastRow > 1) {
+    const values = sheet.getRange(2, 2, lastRow - 1, 1).getValues();
+    values.forEach(r => {
+      const val = r[0];
+      if (val && val.startsWith(prefix)) {
+        const num = parseInt(val.split("-")[2]);
+        if (num > lastNumber) lastNumber = num;
+      }
+    });
+  }
+
+  const newNumber = ("000" + (lastNumber + 1)).slice(-3);
+  return prefix + newNumber;
+}
+
+function getManagers() {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("MANAGER");
+
+  if (!sheet) {
+    return jsonResponse({
+      success: false,
+      error: "Sheet MANAGER tidak ditemukan"
+    });
+  }
+
+  const data = sheet.getDataRange().getValues();
+  const result = [];
+
+  for (let i = 1; i < data.length; i++) {
+    result.push({
+      id: data[i][0],
+      name: data[i][1],
+      email: data[i][2],
+      position: data[i][3],
+      phone: data[i][4]
+    });
+  }
+
+  return jsonResponse({
+    success: true,
+    data: result
+  });
+}
+
+function getManagerById(id) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("MANAGER");
+  const data = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === String(id)) {
+      return jsonResponse({
+        success: true,
+        data: {
+          id: data[i][0],
+          name: data[i][1],
+          email: data[i][2],
+          position: data[i][3],
+          phone: data[i][4]
+        }
+      });
+    }
+  }
+
+  return jsonResponse({
+    success: false,
+    error: "Manager tidak ditemukan"
+  });
+}
+
+function addManager(data) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("MANAGER");
+
+  const lastRow = sheet.getLastRow();
+  let nextId = 1;
+
+  if (lastRow > 1) {
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues().flat().map(Number);
+    nextId = Math.max(...ids) + 1;
+  }
+
+  sheet.appendRow([
+    nextId,
+    data.name || "",
+    data.email || "",
+    data.position || "",
+    data.phone || ""
+  ]);
+
+  return jsonResponse({
+    success: true,
+    id: nextId
+  });
+}
+
+function updateManager(data) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("MANAGER");
+  const rows = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(data.id)) {
+      sheet.getRange(i + 1, 1, 1, 5).setValues([[
+        data.id,
+        data.name,
+        data.email,
+        data.position,
+        data.phone
+      ]]);
+      return jsonResponse({ success: true });
+    }
+  }
+
+  return jsonResponse({
+    success: false,
+    error: "Manager tidak ditemukan"
+  });
+}
+
+function deleteManager(data) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("MANAGER");
+  const rows = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(data.id)) {
+      sheet.deleteRow(i + 1);
+      return jsonResponse({ success: true });
+    }
+  }
+
+  return jsonResponse({
+    success: false,
+    error: "Manager tidak ditemukan"
+  });
+}
+
+function getEmployees() {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("KARYAWAN");
+
+  if (!sheet) {
+    return jsonResponse({
+      success: false,
+      error: "Sheet KARYAWAN tidak ditemukan"
+    });
+  }
+
+  const rows = sheet.getDataRange().getValues();
+  const result = [];
+
+  for (let i = 1; i < rows.length; i++) {
+    result.push({
+      id: rows[i][0],
+      nik: rows[i][1],
+      name: rows[i][2],
+      email: rows[i][3],
+      jabatan: rows[i][4],
+      departemen: rows[i][5],
+      phone: rows[i][6],
+      atasan: rows[i][7],
+      username: rows[i][8],
+      password: rows[i][9],
+      role: rows[i][10],
+      aktif: rows[i][11]
+    });
+  }
+
+  return jsonResponse({
+    success: true,
+    data: result
+  });
+}
+
+function addEmployee(data) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("KARYAWAN");
+
+  const lastRow = sheet.getLastRow();
+  let nextId = 1;
+
+  if (lastRow > 1) {
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues().flat().map(Number);
+    nextId = Math.max(...ids) + 1;
+  }
+
+  sheet.appendRow([
+    nextId,
+    data.nik || "",
+    data.name || "",
+    data.email || "",
+    data.jabatan || "",
+    data.departemen || "",
+    data.phone || "",
+    data.atasan || "",
+    data.username || "",
+    data.password || "",
+    data.role || "",
+    data.aktif || "TRUE"
+  ]);
+
+  return jsonResponse({
+    success: true,
+    id: nextId
+  });
+}
+
+function updateEmployee(data) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("KARYAWAN");
+  const rows = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(data.id)) {
+      sheet.getRange(i + 1, 1, 1, 12).setValues([[
+        data.id,
+        data.nik,
+        data.name,
+        data.email,
+        data.jabatan,
+        data.departemen,
+        data.phone,
+        data.atasan,
+        data.username,
+        data.password,
+        data.role,
+        data.aktif
+      ]]);
+      return jsonResponse({ success: true });
+    }
+  }
+
+  return jsonResponse({
+    success: false,
+    error: "Karyawan tidak ditemukan"
+  });
+}
+
+function deleteEmployee(data) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("KARYAWAN");
+  const rows = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(data.id)) {
+      sheet.deleteRow(i + 1);
+      return jsonResponse({ success: true });
+    }
+  }
+
+  return jsonResponse({
+    success: false,
+    error: "Karyawan tidak ditemukan"
+  });
+}
+
+// =============================
+// JSON RESPONSE
+// =============================
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doOptions() {
+  return ContentService
+    .createTextOutput("")
+    .setMimeType(ContentService.MimeType.TEXT);
+}
+
+function getDashboardStats() {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const db = ss.getSheetByName("DATABASE");
+  const actionSheet = ss.getSheetByName("Action");
+
+  const dbData = db.getDataRange().getValues();
+
+  let totalService = 0;
+  let dalamPerbaikan = 0;
+  let selesai = 0;
+  let sparepartUsed = 0;
+
+  for (let i = 1; i < dbData.length; i++) {
+    const row = dbData[i];
+    const noService = String(row[1]).trim();
+    const status = String(row[14]).trim();
+
+    if (!noService) continue;
+
+    totalService++;
+
+    if (status === "Dalam Perbaikan") dalamPerbaikan++;
+    if (status === "Selesai") selesai++;
+  }
+
+  let totalAction = 0;
+
+  if (actionSheet) {
+    const actionData = actionSheet.getDataRange().getValues();
+    for (let i = 1; i < actionData.length; i++) {
+      const noService = String(actionData[i][0]).trim();
+      if (noService !== "") totalAction++;
+    }
+  }
+
+  return jsonResponse({
+    success: true,
+    data: {
+      totalService,
+      totalAction,
+      dalamPerbaikan,
+      selesai,
+      sparepartUsed
+    }
+  });
+}
+
+function getReportData(noService) {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const db = ss.getSheetByName("DATABASE");
+  const data = db.getDataRange().getValues();
+  const headers = data[0];
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][1]) === String(noService)) {
+      let obj = {};
+      headers.forEach((h, j) => {
+        obj[h] = data[i][j];
+      });
+      return obj;
+    }
+  }
+
+  return null;
+}
+
+function formatDate(dateValue) {
+  if (dateValue === null || dateValue === undefined || dateValue === "") {
+    return "";
+  }
+
+  try {
+    const d = new Date(dateValue);
+    if (isNaN(d.getTime())) {
+      return "";
+    }
+    return Utilities.formatDate(d, "Asia/Jakarta", "dd-MM-yyyy");
+  } catch (e) {
+    return "";
+  }
+}
+
+function getQCHistory(e) {
+  try {
+    const noService = e.parameter.noService;
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName("QC");
+
+    if (!sheet) {
+      return jsonResponse({
+        success: true,
+        data: []
+      });
+    }
+
+    const data = sheet.getDataRange().getValues();
+    const result = [];
+
+    for (let i = 1; i < data.length; i++) {
+      const row = data[i];
+      if (String(row[0]).trim() === String(noService).trim()) {
+        result.push({
+          no_service: row[0],
+          request_date: row[1],
+          customer: row[2],
+          alat: row[3],
+          tipe_alat: row[4],
+          sn: row[5],
+          qc_count: row[6],
+          request_by: row[7],
+          technician_note: row[8],
+          qc_status: row[9],
+          qc_schedule: row[10],
+          qc_technician: row[11],
+          qc_result: row[12],
+          qc_note: row[13],
+          qc_date: row[14]
+        });
+      }
+    }
+
+    return jsonResponse({
+      success: true,
+      data: result
+    });
+  } catch (err) {
+    return jsonResponse({
+      success: false,
+      error: err.toString()
+    });
+  }
+}
+
+function login(username, password) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("KARYAWAN");
+  const rows = sheet.getDataRange().getValues();
+
+  for (let i = 1; i < rows.length; i++) {
+    const statusAktif = String(rows[i][11]).toUpperCase();
+
+    if (
+      String(rows[i][8]).trim() === String(username).trim() &&
+      String(rows[i][9]).trim() === String(password).trim() &&
+      statusAktif === "TRUE"
+    ) {
+      return jsonResponse({
+        success: true,
+        user: {
+          id: rows[i][0],
+          nik: rows[i][1],
+          nama: rows[i][2],
+          email: rows[i][3],
+          jabatan: rows[i][4],
+          departemen: rows[i][5],
+          atasan: rows[i][7],
+          username: rows[i][8],
+          role: rows[i][10]
+        }
+      });
+    }
+  }
+
+  return jsonResponse({
+    success: false,
+    error: "Username atau Password salah"
+  });
+}

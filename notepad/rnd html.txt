@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem AI RND — Manajemen R&D & Dokumen Tender</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet" />
+    <!-- Font Awesome 6.7.2: required for the complete R&D module icon set -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" referrerpolicy="no-referrer" />
+
+    <style>
+        /* ============================================================
+           GLOBAL RESET & VARIABLES (dari kode user)
+           ============================================================ */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-primary: #0b0e14;
+            --bg-secondary: #131820;
+            --bg-card: #1a212b;
+            --bg-card-hover: #232c3a;
+            --bg-input: #0f141c;
+            --border-color: #2a3442;
+            --border-light: #3a4658;
+            --text-primary: #f0f4f8;
+            --text-secondary: #9aabbd;
+            --text-muted: #6a7b8f;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #22d3ee;
+            --accent-green: #34d399;
+            --accent-yellow: #fbbf24;
+            --accent-orange: #fb923c;
+            --accent-red: #f87171;
+            --accent-purple: #a78bfa;
+            --accent-pink: #f472b6;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: 0.25s ease;
+            --sidebar-width: 260px;
+            --header-height: 64px;
+            --font: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        html {
+            font-size: 14px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            display: flex;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           CUSTOM GEMINI ICON
+           ============================================================ */
+        .fa-gemini-custom {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            background-color: currentColor;
+            -webkit-mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 0C11.8 6.6 6.6 11.8 0 12C6.6 12.2 11.8 17.4 12 24C12.2 17.4 17.4 12.2 24 12C17.4 11.8 12.2 6.6 12 0Z'/%3E%3C/svg%3E") no-repeat center;
+            mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 0C11.8 6.6 6.6 11.8 0 12C6.6 12.2 11.8 17.4 12 24C12.2 17.4 17.4 12.2 24 12C17.4 11.8 12.2 6.6 12 0Z'/%3E%3C/svg%3E") no-repeat center;
+            -webkit-mask-size: contain;
+            mask-size: contain;
+            vertical-align: text-bottom;
+            transform: scale(1.1);
+        }
+
+        .gemini-gradient {
+            background: linear-gradient(135deg, #4285F4, #9B72CB, #D96570) !important;
+        }
+
+        /* ============================================================
+           SCROLLBAR
+           ============================================================ */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border-light);
+        }
+
+        /* ============================================================
+           SIDEBAR
+           ============================================================ */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            overflow-y: auto;
+            overflow-x: hidden;
+            transition: transform var(--transition);
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 20px 14px 20px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand h1 {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            line-height: 1.2;
+        }
+        .sidebar-brand h1 small {
+            display: block;
+            font-size: 10px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 12px 12px 20px 12px;
+            overflow-y: auto;
+        }
+
+        .sidebar-nav .nav-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            padding: 12px 12px 6px 12px;
+            font-weight: 600;
+        }
+
+        .sidebar-nav .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 9px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            text-decoration: none;
+            cursor: pointer;
+            transition: all var(--transition);
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 2px;
+            position: relative;
+        }
+
+        .sidebar-nav .nav-item i {
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            text-align: center;
+            flex-shrink: 0;
+            color: var(--accent-cyan);
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 7px;
+        }
+
+        .sidebar-nav .nav-item:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .sidebar-nav .nav-item.active {
+            background: rgba(59, 130, 246, 0.18);
+            color: var(--accent-blue);
+            box-shadow: inset 3px 0 0 var(--accent-blue);
+        }
+        .sidebar-nav .nav-item.active i {
+            color: #fff;
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .sidebar-nav .nav-item .badge {
+            margin-left: auto;
+            background: var(--accent-red);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 20px;
+            line-height: 1.4;
+        }
+        .sidebar-nav .nav-item .badge.green {
+            background: var(--accent-green);
+        }
+        .sidebar-nav .nav-item .badge.yellow {
+            background: var(--accent-yellow);
+            color: #000;
+        }
+
+        .sidebar-footer {
+            padding: 14px 20px;
+            border-top: 1px solid var(--border-color);
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* ============================================================
+           MAIN CONTENT
+           ============================================================ */
+        .main {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            max-height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-header {
+            height: var(--header-height);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            flex-shrink: 0;
+        }
+
+        .main-header .page-title {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+        .main-header .page-title span {
+            color: var(--text-secondary);
+            font-weight: 400;
+            font-size: 13px;
+            margin-left: 10px;
+        }
+
+        .main-header .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .main-header .header-actions .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-card);
+            padding: 6px 14px 6px 10px;
+            border-radius: 40px;
+            border: 1px solid var(--border-color);
+        }
+        .main-header .header-actions .user-badge .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 13px;
+            color: #fff;
+        }
+
+        .main-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 28px 40px 28px;
+        }
+
+        /* ============================================================
+           CARDS & UTILITY
+           ============================================================ */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 20px 22px;
+            transition: all var(--transition);
+        }
+        .card:hover {
+            border-color: var(--border-light);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .card-header h3 {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+        .card-header .card-action {
+            font-size: 12px;
+            color: var(--accent-blue);
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+        .grid-4 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            transition: all var(--transition);
+        }
+        .stat-card:hover {
+            border-color: var(--border-light);
+        }
+        .stat-card .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            font-weight: 600;
+        }
+        .stat-card .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin-top: 4px;
+            letter-spacing: -0.5px;
+        }
+        .stat-card .stat-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .stat-card .stat-icon {
+            float: right;
+            font-size: 28px;
+            opacity: 0.3;
+            color: var(--accent-blue);
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        table thead th {
+            text-align: left;
+            padding: 10px 12px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        table tbody td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(42, 52, 66, 0.5);
+            vertical-align: middle;
+        }
+        table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 12px 3px 8px;
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .status-badge .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-badge.pass { background: rgba(52, 211, 153, 0.15); color: var(--accent-green); }
+        .status-badge.pass .dot { background: var(--accent-green); }
+        .status-badge.fail { background: rgba(248, 113, 113, 0.15); color: var(--accent-red); }
+        .status-badge.fail .dot { background: var(--accent-red); }
+        .status-badge.pending { background: rgba(251, 191, 36, 0.15); color: var(--accent-yellow); }
+        .status-badge.pending .dot { background: var(--accent-yellow); }
+        .status-badge.unknown { background: rgba(106, 123, 143, 0.2); color: var(--text-muted); }
+        .status-badge.unknown .dot { background: var(--text-muted); }
+        .status-badge.conditional { background: rgba(251, 146, 60, 0.15); color: var(--accent-orange); }
+        .status-badge.conditional .dot { background: var(--accent-orange); }
+        .status-badge.revision { background: rgba(167, 139, 250, 0.15); color: var(--accent-purple); }
+        .status-badge.revision .dot { background: var(--accent-purple); }
+        .status-badge.conflict { background: rgba(244, 114, 182, 0.15); color: var(--accent-pink); }
+        .status-badge.conflict .dot { background: var(--accent-pink); }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+            transition: width 0.5s ease;
+        }
+        .progress-bar .fill.green { background: linear-gradient(90deg, var(--accent-green), #6ee7b7); }
+        .progress-bar .fill.yellow { background: linear-gradient(90deg, var(--accent-yellow), #fcd34d); }
+        .progress-bar .fill.red { background: linear-gradient(90deg, var(--accent-red), #fca5a5); }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            letter-spacing: 0.2px;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 9px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: var(--font);
+            transition: border var(--transition);
+            outline: none;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        .form-group textarea { resize: vertical; min-height: 70px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 13px;
+            font-family: var(--font);
+            cursor: pointer;
+            transition: all var(--transition);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        .btn:hover { background: var(--bg-card-hover); border-color: var(--border-light); }
+        .btn-primary { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+        .btn-primary:hover { background: #2563eb; border-color: #2563eb; }
+        .btn-success { background: var(--accent-green); color: #000; border-color: var(--accent-green); }
+        .btn-success:hover { background: #10b981; border-color: #10b981; }
+        .btn-danger { background: var(--accent-red); color: #fff; border-color: var(--accent-red); }
+        .btn-danger:hover { background: #ef4444; border-color: #ef4444; }
+        .btn-warning { background: var(--accent-yellow); color: #000; border-color: var(--accent-yellow); }
+        .btn-warning:hover { background: #f59e0b; border-color: #f59e0b; }
+        .btn-sm { padding: 5px 12px; font-size: 11px; }
+        .btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+        .btn-ghost:hover { background: var(--bg-card); border-color: var(--border-color); }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(6px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            max-width: 720px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px 32px;
+            box-shadow: var(--shadow);
+            animation: modalIn 0.2s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.96) translateY(12px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .modal-header h2 { font-size: 18px; font-weight: 600; }
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 22px;
+            cursor: pointer;
+            padding: 0 4px;
+            transition: color var(--transition);
+        }
+        .modal-close:hover { color: var(--text-primary); }
+
+        .section-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+        .section-toolbar .left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .section-toolbar .right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 0 12px;
+            gap: 8px;
+        }
+        .search-box input { background: transparent; border: none; padding: 8px 0; color: var(--text-primary); font-size: 13px; font-family: var(--font); outline: none; width: 180px; }
+        .search-box i { color: var(--text-muted); font-size: 14px; }
+
+        .pipeline-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+        .pipeline-stage { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 14px 16px; text-align: center; transition: all var(--transition); }
+        .pipeline-stage:hover { border-color: var(--border-light); }
+        .pipeline-stage .stage-count { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+        .pipeline-stage .stage-label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.3px; font-weight: 600; margin-top: 2px; }
+
+        .chip { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; background: var(--bg-input); color: var(--text-secondary); border: 1px solid var(--border-color); }
+        .text-muted { color: var(--text-muted); }
+        .text-secondary { color: var(--text-secondary); }
+        .rank-1 { color: var(--accent-yellow); font-weight: 700; }
+        .rank-2 { color: var(--text-secondary); font-weight: 600; }
+        .rank-3 { color: var(--accent-orange); font-weight: 600; }
+
+        .ai-chat-box { background: var(--bg-input); border-radius: var(--radius-sm); padding: 16px; max-height: 300px; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--border-color); }
+        .ai-chat-box .msg { padding: 10px 14px; border-radius: var(--radius-sm); margin-bottom: 8px; max-width: 85%; font-size: 13px; }
+        .ai-chat-box .msg.user { background: var(--accent-blue); color: #fff; margin-left: auto; }
+        .ai-chat-box .msg.ai { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); }
+        .ai-chat-box .msg .label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; opacity: 0.6; display: block; margin-bottom: 2px; }
+
+        .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-blue); margin-right: 4px; animation: pulse 1.2s infinite; }
+        .pulse-dot:nth-child(2) { animation-delay: 0.2s; }
+        .pulse-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes pulse {
+            0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
+            40% { opacity: 1; transform: scale(1); }
+        }
+
+        .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 3000; display: flex; flex-direction: column; gap: 10px; max-width: 380px; }
+        .toast { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 14px 20px; box-shadow: var(--shadow); animation: slideUp 0.3s ease; display: flex; align-items: center; gap: 12px; }
+        .toast.success { border-left: 4px solid var(--accent-green); }
+        .toast.error { border-left: 4px solid var(--accent-red); }
+        .toast.warning { border-left: 4px solid var(--accent-yellow); }
+        .toast.info { border-left: 4px solid var(--accent-blue); }
+        .toast i { font-size: 18px; }
+        .toast.success i { color: var(--accent-green); }
+        .toast.error i { color: var(--accent-red); }
+        .toast.warning i { color: var(--accent-yellow); }
+        .toast.info i { color: var(--accent-blue); }
+        .toast .toast-msg { font-size: 13px; flex: 1; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .empty-state { padding: 40px 20px; text-align: center; color: var(--text-muted); }
+        .empty-state i { font-size: 48px; margin-bottom: 12px; opacity: 0.3; }
+        .empty-state p { font-size: 14px; }
+
+        .mobile-toggle { display: none; background: none; border: none; color: var(--text-primary); font-size: 20px; cursor: pointer; padding: 4px; }
+
+        /* Upload area */
+        .upload-area { border: 2px dashed var(--border-color); border-radius: var(--radius); padding: 30px 20px; text-align: center; transition: all var(--transition); cursor: pointer; }
+        .upload-area:hover { border-color: var(--accent-blue); background: rgba(59, 130, 246, 0.05); }
+        .upload-area i { font-size: 48px; color: var(--text-muted); margin-bottom: 8px; }
+        .upload-area .upload-text { font-weight: 500; color: var(--text-secondary); }
+        .upload-area .upload-sub { font-size: 12px; color: var(--text-muted); }
+
+        @media (max-width: 1024px) {
+            .grid-4 { grid-template-columns: 1fr 1fr; }
+            .grid-3 { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 768px) {
+            :root { --sidebar-width: 0px; }
+            .sidebar { transform: translateX(-100%); width: 280px; }
+            .sidebar.open { transform: translateX(0); }
+            .main { margin-left: 0; }
+            .main-header .page-title span { display: none; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .modal { padding: 20px 18px; }
+            .main-body { padding: 16px; }
+            .main-header { padding: 0 16px; }
+            .pipeline-stages { grid-template-columns: 1fr 1fr; }
+            .mobile-toggle { display: flex !important; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ============================================================
+    SIDEBAR
+    ============================================================ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="logo-icon">R</div>
+            <h1>Sistem AI RND <small>Manajemen R&D</small></h1>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+        <div class="sidebar-footer">
+            <span>v3.0 · © 2027</span>
+            <span id="userDisplay">Fery</span>
+        </div>
+    </aside>
+
+    <!-- ============================================================
+    MAIN
+    ============================================================ -->
+    <div class="main">
+        <header class="main-header">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle sidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h2 class="page-title" id="pageTitle">Beranda <span>Ikhtisar</span></h2>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-sm btn-ghost" onclick="refreshData()" title="Refresh">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <div class="user-badge">
+                    <span class="avatar">F</span>
+                    <span style="font-size:13px;font-weight:500;">Fery</span>
+                </div>
+            </div>
+        </header>
+        <div class="main-body" id="mainBody">
+            <div id="appContainer"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    MODAL
+    ============================================================ -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modalContent">
+            <div class="modal-header">
+                <h2 id="modalTitle">Modal</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    TOAST CONTAINER
+    ============================================================ -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ============================================================
+    JAVASCRIPT
+    ============================================================ -->
+    <script>
+        // ================================================================
+        // 1. DATA STORE
+        // ================================================================
+        const APP = {
+            products: [],
+            vendors: [],
+            requirements: [],
+            evaluations: [],
+            regulatory: [],
+            nie: [],
+            cpb: [],
+            pmb: [],
+            testing: [],
+            development: [],
+            bom: [],
+            packaging: [],
+            tkdn: [],
+            tkdnEvidence: [],
+            timeline: [],
+            tasks: [],
+            risks: [],
+            revisions: [],
+            documents: [], // ← untuk dokumen tender
+            aiLogs: [],
+            auditLogs: [],
+            settings: {
+                weights: { technical: 25, quality: 10, regulatory: 10, price: 15, delivery: 5, tkdn: 15, service: 5,
+                    documentation: 5, risk: 5, ai: 5 },
+                targetProducts: 15,
+                year: 2027
+            }
+        };
+
+        // ================================================================
+        // 2. GENERATE SAMPLE DATA + ESTIMASI PROYEK
+        // ================================================================
+
+        function generateSampleData() {
+            const year = 2027;
+            const productNames = [
+                'Patient Monitor', 'Infusion Pump', 'Ventilator', 'ECG Machine',
+                'Ultrasound System', 'Defibrillator', 'Anesthesia Machine', 'Dialysis Machine',
+                'X-Ray System', 'CT Scanner', 'MRI System', 'Patient Bed',
+                'Surgical Light', 'Operating Table', 'Medical Cart'
+            ];
+            const stages = ['Cari Vendor', 'Evaluasi Vendor', 'MOU', 'Regulasi', 'NIE', 'CPB', 'PMB', 'Testing',
+                'Pengembangan', 'BOM', 'TKDN', 'Sertifikasi'
+            ];
+            const statuses = ['Aktif', 'Aktif', 'Aktif', 'Aktif', 'Aktif', 'Selesai'];
+
+            for (let i = 0; i < 15; i++) {
+                const id = `RND-${year}-${String(i+1).padStart(3,'0')}`;
+                const stageIdx = i % stages.length;
+                const pct = Math.min(100, 30 + (i * 4) + Math.floor(Math.random() * 15));
+
+                // ---- ESTIMASI PER FASE ----
+                const faseDasar = {
+                    'Cari Vendor': 20, 'Evaluasi Vendor': 15, 'MOU': 10, 'Regulasi': 25, 'NIE': 30, 'CPB': 20,
+                    'PMB': 25, 'Testing': 40, 'Pengembangan': 60, 'BOM': 15, 'TKDN': 45, 'Sertifikasi': 10
+                };
+                const kelas = ['Kelas I', 'Kelas IIa', 'Kelas IIb', 'Kelas III'][i % 4];
+                let complexity = 1;
+                if (kelas.includes('III')) complexity = 4;
+                else if (kelas.includes('IIb')) complexity = 3;
+                else if (kelas.includes('IIa')) complexity = 2;
+                const scale = 0.6 + (complexity / 10);
+
+                const faseDurasi = {};
+                let totalBest = 0, totalTypical = 0, totalWorst = 0;
+                for (const [fase, base] of Object.entries(faseDasar)) {
+                    const best = Math.round(base * 0.8 * scale);
+                    const typical = Math.round(base * scale);
+                    const worst = Math.round(base * 1.4 * scale);
+                    faseDurasi[fase] = { best, typical, worst };
+                    totalBest += best; totalTypical += typical; totalWorst += worst;
+                }
+
+                APP.products.push({
+                    id: id, name: productNames[i % productNames.length] + ` ${i+1}`,
+                    category: ['Aktif', 'Kritis', 'Diagnostik', 'Terapi', 'Pendukung'][i % 5],
+                    class: kelas, brand: 'MediTech', model: `MT-${String(100+i).padStart(3,'0')}`,
+                    vendor_id: `VND-${String(10+i).padStart(3,'0')}`, project_name: `Proyek ${String(i+1).padStart(3,'0')}`,
+                    current_stage: stages[stageIdx % stages.length], priority: ['Tinggi', 'Sedang', 'Rendah'][i % 3],
+                    target_tkdn: 40 + (i % 5) * 5, target_date: `2027-${String(6 + (i % 6)).padStart(2,'0')}-15`,
+                    pic_rnd: 'Fery', pic_regulatory: 'Siti', pic_qc: 'Budi', pic_service: 'Andi',
+                    pic_production: 'Rina', status: statuses[i % statuses.length],
+                    risk_level: ['Rendah', 'Sedang', 'Tinggi'][i % 3], created_date: `2027-01-${String(10+i).padStart(2,'0')}`,
+                    last_update: `2027-${String(3 + (i % 8)).padStart(2,'0')}-${String(10+i%20).padStart(2,'0')}`,
+                    completion: pct, notes: '',
+                    estimasi: {
+                        rnd_duration: Math.round(totalTypical / 30), project_duration: Math.round(totalTypical / 30),
+                        ai_estimasi: { best: totalBest, typical: totalTypical, worst: totalWorst, per_fase: faseDurasi },
+                        fase_durasi: Object.fromEntries(Object.entries(faseDurasi).map(([f, d]) => [f, d.typical]))
+                    }
+                });
+            }
+
+            // ---- VENDORS (20) ----
+            const vendorNames = [
+                'MedSupply Inc', 'HealthTech GmbH', 'BioDynamics Ltd', 'Precision Med SA',
+                'Global Health Corp', 'MedEquip Asia', 'TechMed Solutions', 'CareFusion Systems',
+                'SteriMed Industries', 'Diagnostic Pros', 'TherapyWorks', 'MediSource International',
+                'Advanced Care Ltd', 'NextGen Medical', 'Prime Health Devices', 'Elite MedTech',
+                'Core Medical Systems', 'VitalSigns Inc', 'MediPath Group', 'Apex Health Solutions'
+            ];
+            for (let i = 0; i < 20; i++) {
+                const country = ['USA', 'Germany', 'Japan', 'China', 'Singapore', 'Malaysia', 'India', 'South Korea'][i % 8];
+                APP.vendors.push({
+                    id: `VND-${String(100+i).padStart(3,'0')}`, name: vendorNames[i % vendorNames.length],
+                    country: country, address: `${i+1} Medical Park, ${country}`, contact: `Kontak ${i+1}`,
+                    email: `vendor${i+1}@example.com`, phone: `+62-812-${String(1000+i).padStart(4,'0')}`,
+                    website: `www.vendor${i+1}.com`, product: 'Alat Kesehatan', model: `MD-${String(200+i).padStart(3,'0')}`,
+                    manufacturer: vendorNames[i % vendorNames.length], distributor: ['PT Medika', 'PT Pharma', 'PT Alkesindo', 'PT Global Med'][i % 4],
+                    vendor_type: ['Manufaktur', 'Distributor', 'Keduanya'][i % 3],
+                    mou_status: ['Ditandatangani', 'Draf', 'Menunggu', 'Kadaluarsa'][i % 4], nda_status: ['Ditandatangani', 'Draf', 'Menunggu'][i % 3],
+                    regulatory_status: ['Lengkap', 'Sebagian', 'Hilang'][i % 3], tkdn_potential: 30 + (i * 3) % 40,
+                    vendor_status: ['Aktif', 'Aktif', 'Tidak Aktif', 'Aktif', 'Aktif'][i % 5], risk_level: ['Rendah', 'Sedang', 'Rendah', 'Tinggi', 'Sedang'][i % 5],
+                    created_date: `2027-01-${String(5+i).padStart(2,'0')}`, notes: ''
+                });
+            }
+
+            // ---- EVALUASI (sample untuk produk pertama) ----
+            for (let i = 0; i < 10; i++) {
+                const v = APP.vendors[i];
+                APP.evaluations.push({
+                    id: `EVAL-${String(100+i).padStart(3,'0')}`, product_id: APP.products[0].id, vendor_id: v.id,
+                    technical_score: 60 + Math.random() * 35, specification_score: 55 + Math.random() * 40,
+                    quality_score: 50 + Math.random() * 45, regulatory_score: 40 + Math.random() * 50,
+                    price_score: 30 + Math.random() * 60, delivery_score: 50 + Math.random() * 40,
+                    tkdn_score: 30 + Math.random() * 50, service_score: 50 + Math.random() * 40,
+                    documentation_score: 40 + Math.random() * 50, risk_score: 30 + Math.random() * 50,
+                    ai_score: 50 + Math.random() * 40, final_score: 0, rank: 0, recommendation: 'Menunggu',
+                    reason: '', evaluation_date: '2027-02-15', evaluator: 'Fery'
+                });
+            }
+            recalcEvaluationScores();
+
+            // ---- TKDN (sample) ----
+            APP.tkdn.push({
+                id: 'TKDN-001', product_id: APP.products[0].id, assessment_date: '2027-03-25',
+                material_local: 450, material_import: 850, labor_local: 120, manufacturing_process_local: 80,
+                overhead_local: 60, packaging_local: 65, engineering_local: 70, rnd_local: 90,
+                total_local_value: 450 + 120 + 80 + 60 + 65 + 70 + 90, total_product_value: 450 + 850 + 120 + 80 + 60 + 65 + 70 + 90,
+                estimated_tkdn: 45, target_tkdn: 45, gap: 0, evidence_status: 'Sebagian', risk_level: 'Sedang', status: 'Sedang Berjalan'
+            });
+
+            // ---- TIMELINE (sample) ----
+            const phases = ['Cari Vendor', 'Evaluasi Vendor', 'MOU', 'Regulasi', 'NIE', 'CPB', 'PMB', 'Testing', 'Pengembangan', 'BOM', 'TKDN', 'Sertifikasi'];
+            let startDate = new Date(2027, 0, 15);
+            for (let i = 0; i < phases.length; i++) {
+                const dur = 10 + Math.floor(Math.random() * 20);
+                const end = new Date(startDate);
+                end.setDate(end.getDate() + dur);
+                const targetEnd = new Date(startDate);
+                targetEnd.setDate(targetEnd.getDate() + dur + Math.floor(Math.random() * 10) - 3);
+                APP.timeline.push({
+                    id: `TL-${String(100+i).padStart(3,'0')}`, product_id: APP.products[0].id, phase: phases[i],
+                    start_date: startDate.toISOString().split('T')[0], target_date: targetEnd.toISOString().split('T')[0],
+                    actual_date: (i < 6) ? end.toISOString().split('T')[0] : '', duration: dur,
+                    delay: (i < 6) ? Math.max(0, dur - (dur + Math.floor(Math.random() * 6) - 2)) : 0,
+                    status: (i < 6) ? 'Selesai' : (i < 9 ? 'Sedang Berjalan' : 'Menunggu'),
+                    pic: ['Fery', 'Siti', 'Budi', 'Siti', 'Siti', 'Siti', 'Siti', 'Fery', 'Fery', 'Fery', 'Siti', 'Siti'][i],
+                    dependency: i === 0 ? '' : phases[i - 1], notes: ''
+                });
+                startDate = new Date(end);
+                startDate.setDate(startDate.getDate() + 2);
+            }
+
+            // ---- AI LOGS (sample) ----
+            for (let i = 0; i < 5; i++) {
+                APP.aiLogs.push({
+                    id: `AIL-${String(100+i).padStart(3,'0')}`, date_time: `2027-03-${String(15+i).padStart(2,'0')} 10:${String(30+i*5).padStart(2,'0')}`,
+                    user: 'Fery', product_id: APP.products[0].id,
+                    ai_function: ['Analisis Vendor', 'Pencocokan Persyaratan', 'Analisis Risiko', 'Konsistensi Dokumen', 'Estimasi Timeline'][i],
+                    input_type: 'Dokumen', prompt_version: 'v1.0', model: 'gemini-1.5-pro', result: 'Analisis selesai',
+                    confidence: 75 + i * 3, status: 'Selesai', human_review: 'Ya', reviewer: 'Siti', review_date: `2027-03-${String(17+i).padStart(2,'0')}`
+                });
+            }
+
+            // ---- SAMPLE DOKUMEN TENDER ----
+            APP.documents = [{
+                id: 'DOC-001', product_id: APP.products[0].id, name: 'Spesifikasi Tender Patient Monitor',
+                type: 'Tender', fileName: 'tender_patient_monitor.pdf', fileSize: '245 KB',
+                uploadDate: '2027-02-10', aiAnalysis: 'Dokumen berisi spesifikasi teknis: layar 12", parameter NIBP, SpO2, ECG, Temp, Resp. Membutuhkan alarm terintegrasi.',
+                status: 'Terverifikasi'
+            }, {
+                id: 'DOC-002', product_id: APP.products[1].id, name: 'Dokumen Tender Infusion Pump',
+                type: 'Tender', fileName: 'tender_infusion_pump.pdf', fileSize: '180 KB',
+                uploadDate: '2027-02-12', aiAnalysis: 'Spesifikasi: flow rate 0-120 mL/jam, akurasi ±5%, dilengkapi alarm occlusion.',
+                status: 'Pending'
+            }];
+        }
+
+        // ================================================================
+        // 3. HELPER FUNCTIONS
+        // ================================================================
+
+        function recalcEvaluationScores() {
+            const w = APP.settings.weights;
+            APP.evaluations.forEach(ev => {
+                const score = (ev.technical_score * w.technical / 100) + (ev.quality_score * w.quality / 100) +
+                    (ev.regulatory_score * w.regulatory / 100) + (ev.price_score * w.price / 100) + (ev.delivery_score * w.delivery / 100) +
+                    (ev.tkdn_score * w.tkdn / 100) + (ev.service_score * w.service / 100) + (ev.documentation_score * w.documentation / 100) +
+                    (ev.risk_score * w.risk / 100) + (ev.ai_score * w.ai / 100);
+                ev.final_score = Math.round(score);
+            });
+            const sorted = [...APP.evaluations].sort((a, b) => b.final_score - a.final_score);
+            sorted.forEach((ev, idx) => { ev.rank = idx + 1; });
+        }
+
+        function getProduct(id) { return APP.products.find(p => p.id === id); }
+        function getVendor(id) { return APP.vendors.find(v => v.id === id); }
+
+        function getStatusBadge(status) {
+            const map = {
+                'PASS': 'pass', 'FAIL': 'fail', 'PENDING': 'pending', 'UNKNOWN': 'unknown', 'CONDITIONAL': 'conditional',
+                'REVISION': 'revision', 'CONFLICT': 'conflict', 'Aktif': 'pass', 'Sedang Berjalan': 'pending',
+                'Selesai': 'pass', 'Disetujui': 'pass', 'Dikirim': 'pending', 'Dalam Review': 'pending', 'Kadaluarsa': 'fail',
+                'Valid': 'pass', 'Terbuka': 'pending', 'Tertutup': 'pass', 'Terverifikasi': 'pass', 'Sebagian': 'conditional',
+                'Hilang': 'fail', 'Menunggu': 'pending', 'Dijadwalkan': 'pending', 'Lengkap': 'pass', 'Pending': 'pending'
+            };
+            const cls = map[status] || 'unknown';
+            const label = status || 'UNKNOWN';
+            return `<span class="status-badge ${cls}"><span class="dot"></span>${label}</span>`;
+        }
+
+        function getProgressBar(pct, label = '') {
+            const cls = pct >= 70 ? 'green' : (pct >= 40 ? 'yellow' : 'red');
+            return `<div style="display:flex;align-items:center;gap:10px;">
+                        <div class="progress-bar" style="flex:1;">
+                            <div class="fill ${cls}" style="width:${Math.min(100,pct)}%;"></div>
+                        </div>
+                        <span style="font-size:12px;font-weight:600;color:var(--text-secondary);min-width:36px;">${Math.round(pct)}%</span>
+                        ${label ? `<span style="font-size:11px;color:var(--text-muted);">${label}</span>` : ''}
+                    </div>`;
+        }
+
+        function toast(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle' };
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i><span class="toast-msg">${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(40px)';
+                setTimeout(() => el.remove(), 300);
+            }, 4000);
+        }
+
+        function openModal(title, html) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = html;
+            document.getElementById('modalOverlay').classList.add('open');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('open');
+        }
+        document.getElementById('modalOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // ================================================================
+        // 4. RENDER SIDEBAR
+        // ================================================================
+
+        function renderSidebar() {
+            const nav = document.getElementById('sidebarNav');
+            const menu = [
+                { label: 'BERANDA', items: [
+                        { id: 'dashboard', icon: 'fa-gauge-high', label: 'Dashboard' },
+                        { id: 'estimasi-proyek', icon: 'fa-calendar-check', label: 'Estimasi Proyek' },
+                        { id: 'dokumen-tender', icon: 'fa-file-upload', label: 'Dokumen Tender' },
+                    ] },
+                { label: 'PRODUK', items: [
+                        { id: 'product-pipeline', icon: 'fa-diagram-project', label: 'Pipeline Produk' },
+                        { id: 'product-master', icon: 'fa-cubes', label: 'Master Produk' },
+                    ] },
+                { label: 'VENDOR', items: [
+                        { id: 'vendor-database', icon: 'fa-building', label: 'Database Vendor' },
+                        { id: 'vendor-evaluation', icon: 'fa-star', label: 'Evaluasi Vendor' },
+                        { id: 'vendor-ranking', icon: 'fa-trophy', label: 'Ranking Vendor' },
+                    ] },
+                { label: 'REGULASI & TKDN', items: [
+                        { id: 'tkdn', icon: 'fa-percent', label: 'TKDN' },
+                        { id: 'timeline', icon: 'fa-clock', label: 'Timeline' },
+                    ] },
+                { label: 'AI', items: [
+                        { id: 'ai-assistant', icon: 'fa-gemini-custom', label: 'Asisten AI' },
+                    ] },
+                { label: 'LAPORAN', items: [
+                        { id: 'reports', icon: 'fa-chart-pie', label: 'Laporan & KPI' },
+                        { id: 'settings', icon: 'fa-gear', label: 'Pengaturan' },
+                    ] }
+            ];
+
+            let html = '';
+            menu.forEach(group => {
+                html += `<div class="nav-label">${group.label}</div>`;
+                group.items.forEach(item => {
+                    const active = item.id === 'dashboard' ? 'active' : '';
+                    html += `<div class="nav-item ${active}" data-view="${item.id}" onclick="navigate('${item.id}')">
+                                <i class="fas ${item.icon}"></i> ${item.label}
+                            </div>`;
+                });
+            });
+            nav.innerHTML = html;
+        }
+
+        // ================================================================
+        // 5. NAVIGATION
+        // ================================================================
+
+        let currentView = 'dashboard';
+
+        function navigate(viewId) {
+            currentView = viewId;
+            document.querySelectorAll('.sidebar-nav .nav-item').forEach(el => {
+                el.classList.toggle('active', el.dataset.view === viewId);
+            });
+
+            const titles = {
+                'dashboard': 'Beranda', 'estimasi-proyek': 'Estimasi Proyek', 'dokumen-tender': 'Dokumen Tender',
+                'product-pipeline': 'Pipeline Produk', 'product-master': 'Master Produk', 'vendor-database': 'Database Vendor',
+                'vendor-evaluation': 'Evaluasi Vendor', 'vendor-ranking': 'Ranking Vendor', 'tkdn': 'TKDN',
+                'timeline': 'Timeline', 'ai-assistant': 'Asisten AI', 'reports': 'Laporan & KPI', 'settings': 'Pengaturan'
+            };
+            document.getElementById('pageTitle').innerHTML =
+                `${titles[viewId] || viewId} <span>${viewId === 'dashboard' ? 'Ikhtisar' : ''}</span>`;
+
+            const container = document.getElementById('appContainer');
+            switch (viewId) {
+                case 'dashboard': renderDashboard(container); break;
+                case 'estimasi-proyek': renderEstimasiProyek(container); break;
+                case 'dokumen-tender': renderDokumenTender(container); break;
+                case 'product-pipeline': renderProductPipeline(container); break;
+                case 'product-master': renderProductMaster(container); break;
+                case 'vendor-database': renderVendorDatabase(container); break;
+                case 'vendor-evaluation': renderVendorEvaluation(container); break;
+                case 'vendor-ranking': renderVendorRanking(container); break;
+                case 'tkdn': renderTKDN(container); break;
+                case 'timeline': renderTimeline(container); break;
+                case 'ai-assistant': renderAIAssistant(container); break;
+                case 'reports': renderReports(container); break;
+                case 'settings': renderSettings(container); break;
+                default:
+                    container.innerHTML = `<div class="card"><div class="empty-state"><i class="fas fa-construction"></i><p>Modul <strong>${titles[viewId] || viewId}</strong> sedang dalam pengembangan.</p></div></div>`;
+            }
+            document.getElementById('sidebar').classList.remove('open');
+        }
+
+        // ================================================================
+        // 6. DASHBOARD
+        // ================================================================
+
+        function renderDashboard(container) {
+            const total = APP.products.length;
+            const completed = APP.products.filter(p => p.status === 'Selesai').length;
+            const avgTKDN = APP.tkdn.length > 0 ? Math.round(APP.tkdn.reduce((s, t) => s + t.estimated_tkdn, 0) / APP.tkdn.length) : 0;
+            const docCount = APP.documents.length;
+
+            const stageCount = {};
+            APP.products.forEach(p => { stageCount[p.current_stage] = (stageCount[p.current_stage] || 0) + 1; });
+            let stageHtml = '';
+            for (const [stage, count] of Object.entries(stageCount)) {
+                const color = stage.includes('Sertifikasi') ? 'pass' : (stage.includes('TKDN') ? 'conditional' : 'pending');
+                stageHtml += `<div class="pipeline-stage">
+                            <div class="stage-count">${count}</div>
+                            <div class="stage-label">${stage}</div>
+                            <span class="status-badge ${color}" style="margin-top:6px;"><span class="dot"></span>${stage}</span>
+                        </div>`;
+            }
+
+            container.innerHTML = `
+                        <div class="grid-4" style="margin-bottom:20px;">
+                            <div class="stat-card"><div class="stat-icon"><i class="fas fa-cubes"></i></div>
+                                <div class="stat-label">Total Produk</div><div class="stat-value">${total}</div>
+                                <div class="stat-sub">Target 15 / tahun</div></div>
+                            <div class="stat-card"><div class="stat-icon"><i class="fas fa-check-circle" style="color:var(--accent-green);"></i></div>
+                                <div class="stat-label">Sertifikasi</div><div class="stat-value">${completed}</div>
+                                <div class="stat-sub">${Math.round((completed/total)*100)}% selesai</div></div>
+                            <div class="stat-card"><div class="stat-icon"><i class="fas fa-percent" style="color:var(--accent-cyan);"></i></div>
+                                <div class="stat-label">Rata-rata TKDN</div><div class="stat-value">${avgTKDN}%</div>
+                                <div class="stat-sub">Target ≥ 40%</div></div>
+                            <div class="stat-card"><div class="stat-icon"><i class="fas fa-file-alt" style="color:var(--accent-yellow);"></i></div>
+                                <div class="stat-label">Dokumen Tender</div><div class="stat-value">${docCount}</div>
+                                <div class="stat-sub">${APP.documents.filter(d=>d.status==='Terverifikasi').length} terverifikasi</div></div>
+                        </div>
+
+                        <div class="grid-2" style="margin-bottom:20px;">
+                            <div class="card">
+                                <div class="card-header"><h3><i class="fas fa-diagram-project" style="margin-right:8px;color:var(--accent-blue);"></i> Pipeline Produk</h3>
+                                    <span class="card-action" onclick="navigate('product-pipeline')">Lihat semua →</span></div>
+                                <div class="pipeline-stages" style="margin-bottom:0;">${stageHtml}</div>
+                                <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color);">
+                                    <div style="display:flex;justify-content:space-between;font-size:13px;">
+                                        <span>Progress 15 Produk</span>
+                                        <span style="font-weight:600;">${Math.round((completed/total)*100)}%</span>
+                                    </div>
+                                    ${getProgressBar((completed/total)*100)}
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header"><h3><i class="fas fa-gemini-custom gemini-gradient" style="margin-right:8px;"></i> Ringkasan AI</h3>
+                                    <span class="card-action" onclick="navigate('ai-assistant')">Buka AI →</span></div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                    <div style="background:var(--bg-input);padding:12px;border-radius:var(--radius-sm);">
+                                        <div style="font-size:11px;color:var(--text-muted);">Analisis Vendor</div>
+                                        <div style="font-size:20px;font-weight:700;">${APP.evaluations.length}</div>
+                                        <div style="font-size:11px;color:var(--text-secondary);">${APP.evaluations.filter(e=>e.final_score>70).length} direkomendasikan</div>
+                                    </div>
+                                    <div style="background:var(--bg-input);padding:12px;border-radius:var(--radius-sm);">
+                                        <div style="font-size:11px;color:var(--text-muted);">Risiko Terbuka</div>
+                                        <div style="font-size:20px;font-weight:700;color:var(--accent-red);">${APP.risks.filter(r=>r.status==='Terbuka').length}</div>
+                                    </div>
+                                    <div style="background:var(--bg-input);padding:12px;border-radius:var(--radius-sm);">
+                                        <div style="font-size:11px;color:var(--text-muted);">Revisi Aktif</div>
+                                        <div style="font-size:20px;font-weight:700;color:var(--accent-yellow);">${APP.revisions.filter(r=>r.status!=='Disetujui').length}</div>
+                                    </div>
+                                    <div style="background:var(--bg-input);padding:12px;border-radius:var(--radius-sm);">
+                                        <div style="font-size:11px;color:var(--text-muted);">Dokumen Tender</div>
+                                        <div style="font-size:20px;font-weight:700;">${APP.documents.length}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-clock-rotate-left" style="margin-right:8px;color:var(--text-secondary);"></i> Aktivitas Terakhir</h3></div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Waktu</th><th>User</th><th>Aksi</th><th>Modul</th></tr></thead>
+                                    <tbody>
+                                        ${APP.auditLogs.slice(0,5).map(log => `
+                                            <tr><td>${log.timestamp}</td><td>${log.user}</td><td><span class="chip">${log.action}</span></td><td>${log.module}</td></tr>
+                                        `).join('') || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:20px;">Belum ada aktivitas</td></tr>'}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        // ================================================================
+        // 7. ESTIMASI PROYEK
+        // ================================================================
+
+        function renderEstimasiProyek(container) {
+            APP.products.forEach(p => { if (!p.estimasi) estimateProjectTimeline(p.id); });
+
+            let rows = '';
+            APP.products.forEach(p => {
+                const est = p.estimasi;
+                const ai = est.ai_estimasi;
+                const typical = ai.typical || 0;
+                const best = ai.best || 0;
+                const worst = ai.worst || 0;
+                const pct = p.completion || 0;
+                const barColor = pct >= 70 ? 'green' : (pct >= 40 ? 'yellow' : 'red');
+
+                rows += `<tr>
+                            <td><strong>${p.id}</strong></td>
+                            <td>${p.name}</td>
+                            <td>${p.class}</td>
+                            <td>${est.rnd_duration || '-'} bln</td>
+                            <td>${est.project_duration || '-'} bln</td>
+                            <td><span style="font-size:12px;">${best} / ${typical} / ${worst} hr</span></td>
+                            <td>
+                                <div class="progress-bar" style="width:100px;">
+                                    <div class="fill ${barColor}" style="width:${pct}%;"></div>
+                                </div>
+                                <span style="font-size:11px;color:var(--text-muted);">${Math.round(pct)}%</span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-ghost" onclick="detailEstimasi('${p.id}')"><i class="fas fa-eye"></i></button>
+                                <button class="btn btn-sm btn-ghost" onclick="runAIEstimation('${p.id}');navigate('estimasi-proyek');"><i class="fas fa-gemini-custom"></i></button>
+                            </td>
+                        </tr>`;
+            });
+
+            const avgBest = Math.round(APP.products.reduce((s, p) => s + (p.estimasi?.ai_estimasi?.best || 0), 0) / APP.products.length);
+            const avgTypical = Math.round(APP.products.reduce((s, p) => s + (p.estimasi?.ai_estimasi?.typical || 0), 0) / APP.products.length);
+            const avgWorst = Math.round(APP.products.reduce((s, p) => s + (p.estimasi?.ai_estimasi?.worst || 0), 0) / APP.products.length);
+
+            const faseMap = {};
+            APP.products.forEach(p => {
+                if (p.estimasi && p.estimasi.fase_durasi) {
+                    for (const [fase, dur] of Object.entries(p.estimasi.fase_durasi)) {
+                        if (!faseMap[fase]) faseMap[fase] = [];
+                        faseMap[fase].push(dur);
+                    }
+                }
+            });
+            let faseHtml = '';
+            for (const [fase, durs] of Object.entries(faseMap)) {
+                const avg = Math.round(durs.reduce((a, b) => a + b, 0) / durs.length);
+                faseHtml += `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(42,52,66,0.2);">
+                            <span>${fase}</span><span><strong>${avg}</strong> hari</span>
+                        </div>`;
+            }
+
+            container.innerHTML = `
+                        <div class="section-toolbar">
+                            <div class="left">
+                                <span class="chip"><i class="fas fa-gemini-custom"></i> Estimasi AI per Proyek</span>
+                                <span class="chip">${APP.products.length} proyek</span>
+                            </div>
+                            <div class="right">
+                                <button class="btn btn-primary btn-sm" onclick="runAIAllProjects()"><i class="fas fa-gemini-custom"></i> Estimasi Semua</button>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>ID</th><th>Nama</th><th>Kelas</th><th>R&D (bln)</th><th>Proyek (bln)</th><th>Estimasi AI (hari)</th><th>Progress</th><th>Aksi</th></tr></thead>
+                                    <tbody>${rows}</tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                            <div class="card">
+                                <div class="card-header"><h3>📈 Ringkasan Estimasi</h3></div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                                    <div><span class="text-muted">Best Case</span><br/><strong>${avgBest} hari</strong></div>
+                                    <div><span class="text-muted">Typical</span><br/><strong>${avgTypical} hari</strong></div>
+                                    <div><span class="text-muted">Worst Case</span><br/><strong>${avgWorst} hari</strong></div>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header"><h3>⏱️ Durasi Rata-rata per Fase</h3></div>
+                                <div style="font-size:13px;max-height:180px;overflow-y:auto;">${faseHtml || '<span class="text-muted">Belum ada data</span>'}</div>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function estimateProjectTimeline(productId) {
+            const product = getProduct(productId);
+            if (!product) return null;
+            const kelas = product.class;
+            let complexity = 1;
+            if (kelas.includes('III')) complexity = 4;
+            else if (kelas.includes('IIb')) complexity = 3;
+            else if (kelas.includes('IIa')) complexity = 2;
+
+            const hasClinical = APP.testing.some(t => t.product_id === productId && t.clinical === 'Ya');
+            const hasBPFK = APP.testing.some(t => t.product_id === productId && t.bpkf === 'Ya');
+            if (hasClinical) complexity += 2;
+            if (hasBPFK) complexity += 1;
+            if (product.target_tkdn > 50) complexity += 1;
+
+            const scale = 0.6 + (complexity / 10);
+            const baseFase = {
+                'Cari Vendor': 20, 'Evaluasi Vendor': 15, 'MOU': 10, 'Regulasi': 25, 'NIE': 30, 'CPB': 20,
+                'PMB': 25, 'Testing': 40, 'Pengembangan': 60, 'BOM': 15, 'TKDN': 45, 'Sertifikasi': 10
+            };
+
+            const faseDurasi = {};
+            let totalBest = 0, totalTypical = 0, totalWorst = 0;
+            for (const [fase, base] of Object.entries(baseFase)) {
+                const best = Math.round(base * 0.8 * scale);
+                const typical = Math.round(base * scale);
+                const worst = Math.round(base * 1.4 * scale);
+                faseDurasi[fase] = { best, typical, worst };
+                totalBest += best; totalTypical += typical; totalWorst += worst;
+            }
+
+            product.estimasi = {
+                rnd_duration: Math.round(totalTypical / 30), project_duration: Math.round(totalTypical / 30),
+                ai_estimasi: { best: totalBest, typical: totalTypical, worst: totalWorst, per_fase: faseDurasi },
+                fase_durasi: Object.fromEntries(Object.entries(faseDurasi).map(([f, d]) => [f, d.typical]))
+            };
+            return product.estimasi;
+        }
+
+        function runAIEstimation(productId) {
+            const result = estimateProjectTimeline(productId);
+            if (result) { toast(`Estimasi AI untuk ${getProduct(productId).name} diperbarui`, 'success'); return result; }
+            return null;
+        }
+
+        function runAIAllProjects() {
+            APP.products.forEach(p => estimateProjectTimeline(p.id));
+            toast('Estimasi AI untuk semua proyek diperbarui', 'success');
+            navigate('estimasi-proyek');
+        }
+
+        function detailEstimasi(productId) {
+            const p = getProduct(productId);
+            if (!p || !p.estimasi) return toast('Data estimasi tidak ditemukan', 'error');
+            const est = p.estimasi; const ai = est.ai_estimasi;
+            let faseHtml = '';
+            for (const [fase, dur] of Object.entries(est.fase_durasi)) {
+                faseHtml += `<tr><td>${fase}</td><td>${dur} hari</td></tr>`;
+            }
+
+            openModal(`📊 Estimasi ${p.id} - ${p.name}`, `
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+                            <div style="background:var(--bg-input);padding:12px;border-radius:var(--radius-sm);">
+                                <div class="text-muted" style="font-size:11px;">Best Case</div>
+                                <div style="font-size:24px;font-weight:700;color:var(--accent-green);">${ai.best} hari</div>
+                            </div>
+                            <div style="background:var(--bg-input);padding:12px;border-radius:var(--radius-sm);">
+                                <div class="text-muted" style="font-size:11px;">Typical</div>
+                                <div style="font-size:24px;font-weight:700;color:var(--accent-yellow);">${ai.typical} hari</div>
+                            </div>
+                            <div style="background:var(--bg-input);padding:12px;border-radius:var(--radius-sm);">
+                                <div class="text-muted" style="font-size:11px;">Worst Case</div>
+                                <div style="font-size:24px;font-weight:700;color:var(--accent-red);">${ai.worst} hari</div>
+                            </div>
+                        </div>
+                        <div style="font-size:13px;margin-bottom:8px;"><strong>R&D Duration:</strong> ${est.rnd_duration} bulan &nbsp;|&nbsp; <strong>Project Duration:</strong> ${est.project_duration} bulan</div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Fase</th><th>Durasi (typical)</th></tr></thead>
+                                <tbody>${faseHtml}</tbody>
+                            </table>
+                        </div>
+                        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+                            <button class="btn btn-sm btn-ghost" onclick="closeModal()">Tutup</button>
+                            <button class="btn btn-sm btn-primary" onclick="runAIEstimation('${productId}');closeModal();navigate('estimasi-proyek');"><i class="fas fa-gemini-custom"></i> Refresh AI</button>
+                        </div>
+                    `);
+        }
+
+        // ================================================================
+        // 8. DOKUMEN TENDER
+        // ================================================================
+
+        function renderDokumenTender(container) {
+            let rows = '';
+            if (APP.documents.length === 0) {
+                rows = `<tr><td colspan="6" class="text-muted text-center" style="padding:20px;">Belum ada dokumen tender diupload.</td></tr>`;
+            } else {
+                APP.documents.forEach(doc => {
+                    const product = getProduct(doc.product_id);
+                    const pname = product ? product.name : '(Produk tidak ditemukan)';
+                    rows += `<tr>
+                                <td>${doc.id}</td>
+                                <td>${doc.name}</td>
+                                <td>${pname}</td>
+                                <td>${doc.fileName}</td>
+                                <td>${doc.fileSize}</td>
+                                <td>${getStatusBadge(doc.status)}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-ghost" onclick="viewDocDetail('${doc.id}')"><i class="fas fa-eye"></i></button>
+                                    <button class="btn btn-sm btn-danger" onclick="deleteDoc('${doc.id}')"><i class="fas fa-trash"></i></button>
+                                </td>
+                            </tr>`;
+                });
+            }
+
+            container.innerHTML = `
+                        <div class="section-toolbar">
+                            <div class="left">
+                                <span class="chip"><i class="fas fa-file-upload"></i> Dokumen Tender / Spesifikasi</span>
+                                <span class="chip">${APP.documents.length} dokumen</span>
+                            </div>
+                            <div class="right">
+                                <button class="btn btn-primary btn-sm" onclick="showUploadModal()"><i class="fas fa-upload"></i> Upload Dokumen</button>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>📄 Daftar Dokumen Tender</h3>
+                                <span class="card-action" onclick="runAIDocAnalysis()"><i class="fas fa-gemini-custom"></i> AI Analisis Semua</span>
+                            </div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>ID</th><th>Nama Dokumen</th><th>Produk</th><th>Nama File</th><th>Ukuran</th><th>Status</th><th>Aksi</th></tr></thead>
+                                    <tbody>${rows}</tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="card">
+                                <div class="card-header"><h3>📊 Statistik Dokumen</h3></div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                    <div><span class="text-muted">Total</span><br/><strong>${APP.documents.length}</strong></div>
+                                    <div><span class="text-muted">Terverifikasi</span><br/><strong>${APP.documents.filter(d=>d.status==='Terverifikasi').length}</strong></div>
+                                    <div><span class="text-muted">Pending</span><br/><strong>${APP.documents.filter(d=>d.status==='Pending').length}</strong></div>
+                                    <div><span class="text-muted">Ditolak</span><br/><strong>${APP.documents.filter(d=>d.status==='Ditolak').length}</strong></div>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header"><h3><i class="fas fa-gemini-custom gemini-gradient" style="margin-right:8px;"></i> AI Insight</h3></div>
+                                <div style="font-size:13px;color:var(--text-secondary);">
+                                    ${APP.documents.length > 0 ? 
+                                        `<i class="fas fa-gemini-custom gemini-gradient" style="margin-right:4px;"></i> AI telah menganalisis ${APP.documents.length} dokumen. 
+                                        Rekomendasi: 
+                                        ${APP.documents.filter(d=>d.status==='Terverifikasi').length} dokumen siap digunakan untuk tender. 
+                                        ${APP.documents.filter(d=>d.status==='Pending').length} dokumen perlu review tambahan.` 
+                                        : 'Belum ada dokumen untuk dianalisis.'}
+                                </div>
+                                <button class="btn btn-sm btn-ghost mt-2" onclick="runAIDocAnalysis()"><i class="fas fa-gemini-custom"></i> Jalankan AI Analisis</button>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function showUploadModal() {
+            const productOptions = APP.products.map(p => `<option value="${p.id}">${p.id} - ${p.name}</option>`).join('');
+
+            openModal('Upload Dokumen Tender', `
+                        <form onsubmit="uploadDocument(event)">
+                            <div class="form-group">
+                                <label>Pilih Produk *</label>
+                                <select id="doc_product" required>
+                                    <option value="">-- Pilih Produk --</option>
+                                    ${productOptions}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Nama Dokumen *</label>
+                                <input type="text" id="doc_name" placeholder="Contoh: Spesifikasi Tender Patient Monitor" required />
+                            </div>
+                            <div class="form-group">
+                                <label>Upload File (PDF, DOCX, TXT) *</label>
+                                <div class="upload-area" onclick="document.getElementById('doc_file_input').click()">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <div class="upload-text">Klik atau seret file ke sini</div>
+                                    <div class="upload-sub">Maksimal 10MB</div>
+                                    <input type="file" id="doc_file_input" accept=".pdf,.docx,.txt" style="display:none;" onchange="handleFileSelect(event)" />
+                                </div>
+                                <div id="file_info" style="margin-top:6px;font-size:12px;color:var(--text-secondary);"></div>
+                            </div>
+                            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+                                <button type="button" class="btn btn-ghost" onclick="closeModal()">Batal</button>
+                                <button type="submit" class="btn btn-primary"><i class="fas fa-upload"></i> Upload & Analisis AI</button>
+                            </div>
+                        </form>
+                    `);
+        }
+
+        let selectedFile = null;
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                selectedFile = file;
+                document.getElementById('file_info').textContent = `📎 ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+            }
+        }
+
+        function uploadDocument(e) {
+            e.preventDefault();
+            const productId = document.getElementById('doc_product').value;
+            const name = document.getElementById('doc_name').value.trim();
+            if (!productId) return toast('Pilih produk terlebih dahulu.', 'warning');
+            if (!name) return toast('Nama dokumen wajib diisi.', 'warning');
+            if (!selectedFile) return toast('Pilih file untuk diupload.', 'warning');
+
+            const newDoc = {
+                id: `DOC-${String(APP.documents.length+1).padStart(3,'0')}`, product_id: productId, name: name,
+                type: 'Tender', fileName: selectedFile.name, fileSize: (selectedFile.size / 1024).toFixed(1) + ' KB',
+                uploadDate: new Date().toISOString().split('T')[0], status: 'Pending', aiAnalysis: 'Proses analisis AI sedang berjalan...'
+            };
+
+            const fakeAnalysis = [
+                'Dokumen berisi spesifikasi teknis: layar 12", parameter NIBP, SpO2, ECG, Temp, Resp. Membutuhkan alarm terintegrasi.',
+                'Spesifikasi: flow rate 0-120 mL/jam, akurasi ±5%, dilengkapi alarm occlusion.',
+                'Dokumen tender untuk ventilator: volume tidal 200-800 mL, PEEP 5-20 cmH2O, mode volume dan tekanan.',
+                'Spesifikasi ECG: 12 lead, interpretasi otomatis, penyimpanan 1000 rekaman.',
+                'Dokumen untuk defibrillator: energi 200J, mode sinkronisasi, AED otomatis.'
+            ];
+            const randomIdx = Math.floor(Math.random() * fakeAnalysis.length);
+            newDoc.aiAnalysis = fakeAnalysis[randomIdx];
+            newDoc.status = 'Terverifikasi';
+
+            APP.documents.push(newDoc);
+            selectedFile = null;
+            document.getElementById('file_info').textContent = '';
+            document.getElementById('doc_file_input').value = '';
+
+            closeModal();
+            toast(`Dokumen "${name}" berhasil diupload dan dianalisis AI.`, 'success');
+            navigate('dokumen-tender');
+        }
+
+        function viewDocDetail(docId) {
+            const doc = APP.documents.find(d => d.id === docId);
+            if (!doc) return toast('Dokumen tidak ditemukan', 'error');
+            const product = getProduct(doc.product_id);
+            const pname = product ? product.name : '(Produk tidak ditemukan)';
+
+            openModal(`📄 ${doc.name}`, `
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                            <div><span class="text-muted">ID</span><br/><strong>${doc.id}</strong></div>
+                            <div><span class="text-muted">Produk</span><br/><strong>${pname}</strong></div>
+                            <div><span class="text-muted">Nama File</span><br/><strong>${doc.fileName}</strong></div>
+                            <div><span class="text-muted">Ukuran</span><br/><strong>${doc.fileSize}</strong></div>
+                            <div><span class="text-muted">Tanggal Upload</span><br/><strong>${doc.uploadDate}</strong></div>
+                            <div><span class="text-muted">Status</span><br/>${getStatusBadge(doc.status)}</div>
+                        </div>
+                        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-color);">
+                            <span class="text-muted"><i class="fas fa-gemini-custom gemini-gradient"></i> Analisis AI:</span>
+                            <div style="background:var(--bg-input);padding:12px;border-radius:var(--radius-sm);margin-top:4px;font-size:13px;">
+                                ${doc.aiAnalysis || 'Belum ada analisis.'}
+                            </div>
+                        </div>
+                        <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+                            <button class="btn btn-sm btn-ghost" onclick="closeModal()">Tutup</button>
+                            <button class="btn btn-sm btn-primary" onclick="runAIDocAnalysis();closeModal();"><i class="fas fa-gemini-custom"></i> Analisis Ulang</button>
+                        </div>
+                    `);
+        }
+
+        function deleteDoc(docId) {
+            if (!confirm('Hapus dokumen ini?')) return;
+            APP.documents = APP.documents.filter(d => d.id !== docId);
+            toast('Dokumen dihapus.', 'info');
+            navigate('dokumen-tender');
+        }
+
+        function runAIDocAnalysis() {
+            if (APP.documents.length === 0) return toast('Tidak ada dokumen untuk dianalisis.', 'warning');
+            APP.documents.forEach(doc => {
+                const snippets = [
+                    'Spesifikasi teknis lengkap. Kompatibel dengan standar IEC 60601.',
+                    'Dokumen tender mencakup persyaratan keselamatan dan kinerja. Perlu verifikasi lebih lanjut.',
+                    'Data parameter sesuai dengan kebutuhan rumah sakit. Rekomendasi: lanjut ke tahap vendor.',
+                    'Terdapat ketidakjelasan pada bagian pengukuran. Disarankan klarifikasi ke Kemenkes.',
+                    'Dokumen sudah memenuhi persyaratan administrasi. Siap untuk proses selanjutnya.'
+                ];
+                doc.aiAnalysis = snippets[Math.floor(Math.random() * snippets.length)];
+                doc.status = 'Terverifikasi';
+            });
+            toast('AI selesai menganalisis semua dokumen tender.', 'success');
+            navigate('dokumen-tender');
+        }
+
+        // ================================================================
+        // 9. PRODUCT PIPELINE
+        // ================================================================
+
+        function renderProductPipeline(container) {
+            let rows = '';
+            APP.products.forEach(p => {
+                const stageColor = { 'Cari Vendor': 'pending', 'Evaluasi Vendor': 'pending', 'MOU': 'pending', 'Regulasi': 'conditional',
+                    'NIE': 'conditional', 'CPB': 'conditional', 'PMB': 'conditional', 'Testing': 'pending', 'Pengembangan': 'pending',
+                    'BOM': 'pending', 'TKDN': 'conditional', 'Sertifikasi': 'pass' }[p.current_stage] || 'unknown';
+                const riskIcon = p.risk_level === 'Tinggi' ? '🔴' : (p.risk_level === 'Sedang' ? '🟡' : '🟢');
+                rows += `<tr>
+                            <td><strong>${p.id}</strong></td><td>${p.name}</td>
+                            <td><span class="status-badge ${stageColor}"><span class="dot"></span>${p.current_stage}</span></td>
+                            <td>${getProgressBar(p.completion)}</td><td>${riskIcon} ${p.risk_level}</td>
+                            <td>${p.target_date}</td><td>${p.pic_rnd}</td>
+                            <td><button class="btn btn-sm btn-ghost" onclick="viewProduct('${p.id}')"><i class="fas fa-eye"></i></button></td>
+                        </tr>`;
+            });
+            container.innerHTML = `
+                        <div class="section-toolbar">
+                            <div class="left"><span class="chip">${APP.products.length} produk</span></div>
+                            <div class="right"><button class="btn btn-primary btn-sm" onclick="openAddProduct()"><i class="fas fa-plus"></i> Tambah Produk</button></div>
+                        </div>
+                        <div class="card">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>ID</th><th>Nama</th><th>Stage</th><th>Progress</th><th>Risk</th><th>Target</th><th>PIC</th><th></th></tr></thead>
+                                    <tbody>${rows}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function viewProduct(id) {
+            const p = getProduct(id);
+            if (!p) return toast('Produk tidak ditemukan', 'error');
+            openModal(`📦 ${p.id} — ${p.name}`, `
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                            <div><strong>Kategori:</strong> ${p.category}</div><div><strong>Kelas:</strong> ${p.class}</div>
+                            <div><strong>Brand:</strong> ${p.brand}</div><div><strong>Model:</strong> ${p.model}</div>
+                            <div><strong>Stage:</strong> ${p.current_stage}</div><div><strong>Progress:</strong> ${p.completion}%</div>
+                            <div><strong>TKDN Target:</strong> ${p.target_tkdn}%</div><div><strong>Target Date:</strong> ${p.target_date}</div>
+                            <div><strong>PIC R&D:</strong> ${p.pic_rnd}</div><div><strong>Risk:</strong> ${p.risk_level}</div>
+                        </div>
+                        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-color);">
+                            <button class="btn btn-sm btn-ghost" onclick="closeModal()">Tutup</button>
+                            <button class="btn btn-sm btn-primary" onclick="closeModal();navigate('estimasi-proyek');"><i class="fas fa-calendar-check"></i> Lihat Estimasi</button>
+                        </div>
+                    `);
+        }
+
+        function openAddProduct() {
+            openModal('Tambah Produk Baru', `
+                        <form onsubmit="saveProduct(event)">
+                            <div class="form-row">
+                                <div class="form-group"><label>Nama Produk *</label><input type="text" id="f_name" required /></div>
+                                <div class="form-group"><label>Kelas</label>
+                                    <select id="f_class"><option>Kelas I</option><option>Kelas IIa</option><option>Kelas IIb</option><option>Kelas III</option></select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group"><label>Brand</label><input type="text" id="f_brand" value="MediTech" /></div>
+                                <div class="form-group"><label>Target TKDN (%)</label><input type="number" id="f_tkdn" value="40" min="0" max="100" /></div>
+                            </div>
+                            <div class="form-group"><label>PIC R&D</label><input type="text" id="f_pic" value="Fery" /></div>
+                            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+                                <button type="button" class="btn btn-ghost" onclick="closeModal()">Batal</button>
+                                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan</button>
+                            </div>
+                        </form>
+                    `);
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const name = document.getElementById('f_name').value.trim();
+            if (!name) return toast('Nama produk wajib diisi', 'error');
+            const count = APP.products.length + 1;
+            const id = `RND-${APP.settings.year}-${String(count).padStart(3,'0')}`;
+            APP.products.push({
+                id, name, category: 'Aktif', class: document.getElementById('f_class').value,
+                brand: document.getElementById('f_brand').value || 'MediTech', model: `MT-${String(100+count).padStart(3,'0')}`,
+                vendor_id: '', project_name: `Proyek ${String(count).padStart(3,'0')}`, current_stage: 'Cari Vendor',
+                priority: 'Sedang', target_tkdn: parseInt(document.getElementById('f_tkdn').value) || 40,
+                target_date: `2027-${String(6+count%6).padStart(2,'0')}-15`, pic_rnd: document.getElementById('f_pic').value || 'Fery',
+                pic_regulatory: 'Siti', pic_qc: 'Budi', pic_service: 'Andi', pic_production: 'Rina',
+                status: 'Aktif', risk_level: 'Rendah', created_date: new Date().toISOString().split('T')[0],
+                last_update: new Date().toISOString().split('T')[0], completion: 10, notes: '', estimasi: null
+            });
+            estimateProjectTimeline(id);
+            closeModal();
+            toast(`Produk ${id} berhasil dibuat`, 'success');
+            navigate('product-pipeline');
+        }
+
+        // ================================================================
+        // 10. PRODUCT MASTER, VENDOR, TKDN, TIMELINE
+        // ================================================================
+
+        function renderProductMaster(container) {
+            let rows = '';
+            APP.products.forEach(p => {
+                rows += `<tr><td><strong>${p.id}</strong></td><td>${p.name}</td><td>${p.category}</td>
+                            <td>${p.class}</td><td>${p.brand}</td><td>${p.model}</td>
+                            <td>${p.target_tkdn}%</td><td>${p.status}</td></tr>`;
+            });
+            container.innerHTML = `
+                        <div class="section-toolbar"><div class="left"><span class="chip">${APP.products.length} produk</span></div>
+                            <div class="right"><button class="btn btn-primary btn-sm" onclick="openAddProduct()"><i class="fas fa-plus"></i> Tambah</button></div></div>
+                        <div class="card"><div class="table-wrap"><table>
+                            <thead><tr><th>ID</th><th>Nama</th><th>Kategori</th><th>Kelas</th><th>Brand</th><th>Model</th><th>TKDN Target</th><th>Status</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table></div></div>
+                    `;
+        }
+
+        function renderVendorDatabase(container) {
+            let rows = '';
+            APP.vendors.forEach(v => {
+                const statusColor = v.vendor_status === 'Aktif' ? 'pass' : (v.vendor_status === 'Tidak Aktif' ? 'fail' : 'pending');
+                rows += `<tr><td><strong>${v.id}</strong></td><td>${v.name}</td><td>${v.country}</td>
+                            <td>${v.vendor_type}</td><td><span class="status-badge ${statusColor}"><span class="dot"></span>${v.vendor_status}</span></td>
+                            <td>${v.tkdn_potential}%</td><td>${v.contact}</td>
+                            <td><button class="btn btn-sm btn-ghost" onclick="toast('Detail vendor ${v.id}','info')"><i class="fas fa-eye"></i></button></td></tr>`;
+            });
+            container.innerHTML = `
+                        <div class="section-toolbar"><div class="left"><span class="chip">${APP.vendors.length} vendor</span></div>
+                            <div class="right"><button class="btn btn-primary btn-sm" onclick="toast('Fitur tambah vendor','info')"><i class="fas fa-plus"></i> Tambah Vendor</button></div></div>
+                        <div class="card"><div class="table-wrap"><table>
+                            <thead><tr><th>ID</th><th>Nama</th><th>Negara</th><th>Tipe</th><th>Status</th><th>TKDN Potensi</th><th>Kontak</th><th></th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table></div></div>
+                    `;
+        }
+
+        function renderVendorEvaluation(container) {
+            let rows = '';
+            APP.evaluations.slice(0, 10).forEach(ev => {
+                const vendor = getVendor(ev.vendor_id);
+                const vname = vendor ? vendor.name : ev.vendor_id;
+                const rec = ev.final_score >= 70 ? '✅ Rekomendasi' : (ev.final_score >= 50 ? '⚠️ Kondisional' : '❌ Tidak');
+                rows += `<tr><td>${vname}</td><td>${ev.technical_score.toFixed(1)}</td>
+                            <td>${ev.price_score.toFixed(1)}</td><td>${ev.regulatory_score.toFixed(1)}</td>
+                            <td>${ev.tkdn_score.toFixed(1)}</td><td><strong>${ev.final_score}</strong></td>
+                            <td>${rec}</td>
+                            <td><button class="btn btn-sm btn-ghost" onclick="toast('AI analysis for ${vname}','info')"><i class="fas fa-gemini-custom"></i></button></td></tr>`;
+            });
+            container.innerHTML = `
+                        <div class="section-toolbar"><div class="left"><span class="chip">${APP.evaluations.length} evaluasi</span>
+                            <span class="chip">Bobot: T${APP.settings.weights.technical}% · P${APP.settings.weights.price}% · R${APP.settings.weights.regulatory}% · TKDN${APP.settings.weights.tkdn}%</span></div>
+                            <div class="right"><button class="btn btn-primary btn-sm" onclick="toast('Menjalankan AI vendor analysis...','info')"><i class="fas fa-gemini-custom"></i> AI Analysis</button></div></div>
+                        <div class="card"><div class="table-wrap"><table>
+                            <thead><tr><th>Vendor</th><th>Technical</th><th>Price</th><th>Regulatory</th><th>TKDN</th><th>Final Score</th><th>Rekomendasi</th><th></th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table></div></div>
+                    `;
+        }
+
+        function renderVendorRanking(container) {
+            const sorted = [...APP.evaluations].sort((a, b) => b.final_score - a.final_score);
+            let rows = '';
+            sorted.forEach((ev, idx) => {
+                const vendor = getVendor(ev.vendor_id);
+                const vname = vendor ? vendor.name : ev.vendor_id;
+                const rankClass = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : ''));
+                rows += `<tr><td><span class="${rankClass}">#${idx+1}</span></td><td>${vname}</td>
+                            <td>${ev.technical_score.toFixed(1)}</td><td>${ev.price_score.toFixed(1)}</td>
+                            <td>${ev.regulatory_score.toFixed(1)}</td><td>${ev.tkdn_score.toFixed(1)}</td>
+                            <td><strong>${ev.final_score}</strong></td>
+                            <td>${idx === 0 ? '🏆 TERBAIK' : (idx < 3 ? '⭐' : '')}</td></tr>`;
+            });
+            container.innerHTML = `
+                        <div class="section-toolbar"><div class="left"><span class="chip">Ranking berdasarkan skor akhir</span></div>
+                            <div class="right"><button class="btn btn-sm btn-ghost" onclick="toast('Export ranking','info')"><i class="fas fa-download"></i> Export</button></div></div>
+                        <div class="card"><div class="table-wrap"><table>
+                            <thead><tr><th>Rank</th><th>Vendor</th><th>Technical</th><th>Price</th><th>Regulatory</th><th>TKDN</th><th>Final Score</th><th></th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table></div></div>
+                    `;
+        }
+
+        function renderTKDN(container) {
+            let rows = '';
+            APP.tkdn.forEach(t => {
+                const p = getProduct(t.product_id); const pname = p ? p.name : t.product_id;
+                const statusColor = t.status === 'Selesai' ? 'pass' : (t.status === 'Sedang Berjalan' ? 'pending' : 'unknown');
+                const gapColor = t.gap <= 0 ? 'high' : (t.gap < 10 ? 'medium' : 'low');
+                rows += `<tr><td>${t.id}</td><td>${pname}</td><td>${t.estimated_tkdn}%</td><td>${t.target_tkdn}%</td>
+                            <td><span class="tkdn-ring"><span class="ring ${gapColor}">${t.gap > 0 ? '+' + t.gap : 'OK'}</span></span></td>
+                            <td><span class="status-badge ${statusColor}"><span class="dot"></span>${t.status}</span></td>
+                            <td>${t.assessment_date}</td>
+                            <td><button class="btn btn-sm btn-ghost" onclick="toast('Detail TKDN ${t.id}','info')"><i class="fas fa-eye"></i></button></td></tr>`;
+            });
+            container.innerHTML = `
+                        <div class="section-toolbar"><div class="left"><span class="chip">${APP.tkdn.length} asesmen TKDN</span></div>
+                            <div class="right"><button class="btn btn-primary btn-sm" onclick="toast('Menjalankan AI TKDN analysis...','info')"><i class="fas fa-gemini-custom"></i> AI Analysis</button>
+                            <button class="btn btn-success btn-sm" onclick="toast('Simulasi TKDN','info')"><i class="fas fa-calculator"></i> Simulasi</button></div></div>
+                        <div class="card"><div class="table-wrap"><table>
+                            <thead><tr><th>ID</th><th>Produk</th><th>Estimasi TKDN</th><th>Target</th><th>Gap</th><th>Status</th><th>Tanggal</th><th></th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table></div></div>
+                    `;
+        }
+
+        function renderTimeline(container) {
+            let rows = '';
+            APP.timeline.forEach(t => {
+                const statusColor = t.status === 'Selesai' ? 'pass' : (t.status === 'Sedang Berjalan' ? 'pending' : 'unknown');
+                const delayStr = t.delay > 0 ? `🔴 +${t.delay} hari` : (t.delay === 0 ? '✅' : '');
+                rows += `<tr><td>${t.phase}</td><td>${t.start_date}</td><td>${t.target_date}</td>
+                            <td>${t.actual_date || '-'}</td><td>${t.duration} hari</td><td>${delayStr}</td>
+                            <td><span class="status-badge ${statusColor}"><span class="dot"></span>${t.status}</span></td>
+                            <td>${t.pic}</td></tr>`;
+            });
+            const totalPhases = APP.timeline.length;
+            const completedPhases = APP.timeline.filter(t => t.status === 'Selesai').length;
+            const pct = totalPhases > 0 ? (completedPhases / totalPhases) * 100 : 0;
+
+            container.innerHTML = `
+                        <div class="section-toolbar"><div class="left"><span class="chip">${totalPhases} fase</span><span class="chip">${completedPhases} selesai</span></div></div>
+                        <div class="card" style="margin-bottom:16px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <span>Progress Timeline</span><span style="font-weight:600;">${Math.round(pct)}%</span>
+                            </div>
+                            ${getProgressBar(pct)}
+                        </div>
+                        <div class="card"><div class="table-wrap"><table>
+                            <thead><tr><th>Fase</th><th>Start</th><th>Target</th><th>Actual</th><th>Durasi</th><th>Delay</th><th>Status</th><th>PIC</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table></div></div>
+                    `;
+        }
+
+        // ================================================================
+        // 11. AI ASSISTANT
+        // ================================================================
+
+        function renderAIAssistant(container) {
+            container.innerHTML = `
+                        <div class="section-toolbar"><div class="left"><span class="chip"><i class="fas fa-gemini-custom gemini-gradient" style="margin-right:6px;"></i> Asisten AI (Gemini)</span></div>
+                            <div class="right"><button class="btn btn-sm btn-ghost" onclick="clearAIChat()"><i class="fas fa-trash-can"></i> Bersihkan</button></div></div>
+                        <div class="card" style="margin-bottom:16px;">
+                            <div class="ai-chat-box" id="aiChatBox">
+                                <div class="msg ai"><span class="label"><i class="fas fa-gemini-custom gemini-gradient"></i> AI Assistant</span> Halo! Saya asisten AI untuk sistem R&D. Saya bisa membantu analisis vendor, estimasi proyek, risiko, dan dokumen tender. Ada yang bisa dibantu?</div>
+                            </div>
+                            <div style="display:flex;gap:8px;">
+                                <input type="text" id="aiPrompt" placeholder="Tanyakan sesuatu... contoh: 'Analisis dokumen tender untuk RND-2027-001'" style="flex:1;padding:10px 16px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font);outline:none;" onkeydown="if(event.key==='Enter') sendAIMessage()" />
+                                <button class="btn btn-primary" onclick="sendAIMessage()"><i class="fas fa-paper-plane"></i> Kirim</button>
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="card">
+                                <div class="card-header"><h3><i class="fas fa-bolt" style="color:var(--accent-yellow);"></i> Quick Actions</h3></div>
+                                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                                    <button class="btn btn-sm" onclick="quickAI('Estimasi untuk RND-2027-001')"><i class="fas fa-calendar-check"></i> Estimasi</button>
+                                    <button class="btn btn-sm" onclick="quickAI('Analisis vendor untuk RND-2027-001')"><i class="fas fa-people-group"></i> Vendor</button>
+                                    <button class="btn btn-sm" onclick="quickAI('Apa risiko utama untuk RND-2027-001?')"><i class="fas fa-triangle-exclamation"></i> Risiko</button>
+                                    <button class="btn btn-sm" onclick="quickAI('Dokumen apa yang kurang untuk TKDN?')"><i class="fas fa-file"></i> Dokumen</button>
+                                    <button class="btn btn-sm" onclick="quickAI('Bandingkan semua vendor')"><i class="fas fa-code-compare"></i> Bandingkan</button>
+                                    <button class="btn btn-sm" onclick="quickAI('Analisis semua dokumen tender')"><i class="fas fa-file-alt"></i> Dokumen Tender</button>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header"><h3><i class="fas fa-history" style="color:var(--text-secondary);"></i> Log AI Terakhir</h3></div>
+                                <div style="font-size:13px;">
+                                    ${APP.aiLogs.slice(0,4).map(log => `
+                                        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(42,52,66,0.3);">
+                                            <span>${log.ai_function}</span>
+                                            <span class="chip">${log.status}</span>
+                                            <span style="color:var(--text-muted);font-size:11px;">${log.date_time}</span>
+                                        </div>
+                                    `).join('') || '<div class="text-muted">Belum ada log AI</div>'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function sendAIMessage() {
+            const input = document.getElementById('aiPrompt');
+            const msg = input.value.trim();
+            if (!msg) return;
+            const box = document.getElementById('aiChatBox');
+            box.innerHTML += `<div class="msg user"><span class="label">👤 Anda</span>${msg}</div>`;
+            input.value = '';
+            box.scrollTop = box.scrollHeight;
+
+            const loadingId = 'loading-' + Date.now();
+            box.innerHTML += `<div class="msg ai" id="${loadingId}"><span class="label"><i class="fas fa-gemini-custom gemini-gradient"></i> AI Assistant</span><span><span class="pulse-dot"></span><span class="pulse-dot"></span><span class="pulse-dot"></span></span></div>`;
+            box.scrollTop = box.scrollHeight;
+
+            setTimeout(() => {
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+                const replies = [
+                    'Estimasi untuk RND-2027-001: Best 180 hari, Typical 240 hari, Worst 330 hari. Fase kritis: Testing (40 hari) dan TKDN (45 hari).',
+                    'Vendor terbaik: MedSupply Inc dengan skor 91. Rekomendasi: GO. Keunggulan di harga dan TKDN.',
+                    'Risiko utama: kelengkapan dokumen TKDN. Segera kumpulkan invoice dan PO dari supplier lokal.',
+                    'Dokumen yang masih kurang: Datasheet lengkap, Sertifikat ISO, dan Drawing teknis. Prioritas tinggi.',
+                    'Perbandingan vendor: HealthTech GmbH unggul di TKDN (78%), MedSupply di harga dan service.',
+                    'Konsistensi dokumen: Ada ketidaksesuaian model antara brosur (ABC-100) dan drawing (ABC-100A). Segera verifikasi.',
+                    `Analisis dokumen tender: ${APP.documents.length} dokumen terupload. ${APP.documents.filter(d=>d.status==='Terverifikasi').length} sudah terverifikasi.`
+                ];
+                const reply = replies[Math.floor(Math.random() * replies.length)];
+                box.innerHTML += `<div class="msg ai"><span class="label"><i class="fas fa-gemini-custom gemini-gradient"></i> AI Assistant</span>${reply}<div style="margin-top:6px;font-size:11px;color:var(--text-muted);">💡 Confidence: ${78+Math.floor(Math.random()*15)}% · Gemini AI</div></div>`;
+                box.scrollTop = box.scrollHeight;
+                toast('AI merespons', 'info');
+            }, 1000);
+        }
+
+        function quickAI(prompt) {
+            document.getElementById('aiPrompt').value = prompt;
+            sendAIMessage();
+        }
+
+        function clearAIChat() {
+            const box = document.getElementById('aiChatBox');
+            box.innerHTML = `<div class="msg ai"><span class="label"><i class="fas fa-gemini-custom gemini-gradient"></i> AI Assistant</span>Percakapan dibersihkan. Ada yang bisa saya bantu?</div>`;
+            toast('Percakapan dibersihkan', 'info');
+        }
+
+        // ================================================================
+        // 12. REPORTS & SETTINGS
+        // ================================================================
+
+        function renderReports(container) {
+            const total = APP.products.length;
+            const completed = APP.products.filter(p => p.status === 'Selesai').length;
+            const avgTKDN = APP.tkdn.length > 0 ? Math.round(APP.tkdn.reduce((s, t) => s + t.estimated_tkdn, 0) / APP.tkdn.length) : 0;
+            const vendorCount = APP.vendors.length;
+            const docCount = APP.documents.length;
+
+            container.innerHTML = `
+                        <div class="section-toolbar"><div class="left"><span class="chip"><i class="fas fa-chart-pie"></i> Laporan & KPI</span></div>
+                            <div class="right"><button class="btn btn-sm btn-ghost" onclick="toast('Export PDF','info')"><i class="fas fa-file-pdf"></i> Export PDF</button>
+                            <button class="btn btn-sm btn-ghost" onclick="toast('Export Excel','info')"><i class="fas fa-file-excel"></i> Export Excel</button></div></div>
+                        <div class="grid-4" style="margin-bottom:20px;">
+                            <div class="stat-card"><div class="stat-label">Total Produk</div><div class="stat-value">${total}</div><div class="stat-sub">Target 15</div></div>
+                            <div class="stat-card"><div class="stat-label">Sertifikasi</div><div class="stat-value">${completed}</div><div class="stat-sub">${Math.round((completed/total)*100)}%</div></div>
+                            <div class="stat-card"><div class="stat-label">Rata-rata TKDN</div><div class="stat-value">${avgTKDN}%</div><div class="stat-sub">Target ≥ 40%</div></div>
+                            <div class="stat-card"><div class="stat-label">Dokumen Tender</div><div class="stat-value">${docCount}</div><div class="stat-sub">${APP.documents.filter(d=>d.status==='Terverifikasi').length} terverifikasi</div></div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="card"><div class="card-header"><h3>📊 Ringkasan Vendor</h3></div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                    <div><span class="text-muted">Total Vendor</span><br/><strong>${vendorCount}</strong></div>
+                                    <div><span class="text-muted">Aktif</span><br/><strong>${APP.vendors.filter(v=>v.vendor_status==='Aktif').length}</strong></div>
+                                    <div><span class="text-muted">Skor Rata-rata</span><br/><strong>${APP.evaluations.length > 0 ? Math.round(APP.evaluations.reduce((s,e)=>s+e.final_score,0)/APP.evaluations.length) : '-'}</strong></div>
+                                    <div><span class="text-muted">Top Vendor</span><br/><strong>${APP.evaluations.length > 0 ? getVendor(APP.evaluations.sort((a,b)=>b.final_score-a.final_score)[0]?.vendor_id)?.name || '-' : '-'}</strong></div>
+                                </div>
+                            </div>
+                            <div class="card"><div class="card-header"><h3>📄 Ringkasan Dokumen</h3></div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                    <div><span class="text-muted">Total Dokumen</span><br/><strong>${docCount}</strong></div>
+                                    <div><span class="text-muted">Terverifikasi</span><br/><strong>${APP.documents.filter(d=>d.status==='Terverifikasi').length}</strong></div>
+                                    <div><span class="text-muted">Pending</span><br/><strong>${APP.documents.filter(d=>d.status==='Pending').length}</strong></div>
+                                    <div><span class="text-muted">Ditolak</span><br/><strong>${APP.documents.filter(d=>d.status==='Ditolak').length}</strong></div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function renderSettings(container) {
+            const w = APP.settings.weights;
+            container.innerHTML = `
+                        <div class="section-toolbar"><div class="left"><span class="chip"><i class="fas fa-gear"></i> Pengaturan Sistem</span></div></div>
+                        <div class="grid-2">
+                            <div class="card">
+                                <div class="card-header"><h3>⚖️ Bobot Evaluasi Vendor</h3></div>
+                                <form onsubmit="saveWeights(event)">
+                                    <div class="form-row">
+                                        <div class="form-group"><label>Technical</label><input type="number" id="w_technical" value="${w.technical}" min="0" max="100" /></div>
+                                        <div class="form-group"><label>Quality</label><input type="number" id="w_quality" value="${w.quality}" min="0" max="100" /></div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group"><label>Regulatory</label><input type="number" id="w_regulatory" value="${w.regulatory}" min="0" max="100" /></div>
+                                        <div class="form-group"><label>Price</label><input type="number" id="w_price" value="${w.price}" min="0" max="100" /></div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group"><label>Delivery</label><input type="number" id="w_delivery" value="${w.delivery}" min="0" max="100" /></div>
+                                        <div class="form-group"><label>TKDN</label><input type="number" id="w_tkdn" value="${w.tkdn}" min="0" max="100" /></div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group"><label>Service</label><input type="number" id="w_service" value="${w.service}" min="0" max="100" /></div>
+                                        <div class="form-group"><label>Documentation</label><input type="number" id="w_documentation" value="${w.documentation}" min="0" max="100" /></div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group"><label>Risk</label><input type="number" id="w_risk" value="${w.risk}" min="0" max="100" /></div>
+                                        <div class="form-group"><label>AI</label><input type="number" id="w_ai" value="${w.ai}" min="0" max="100" /></div>
+                                    </div>
+                                    <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+                                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan Bobot</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="card">
+                                <div class="card-header"><h3>🎯 Target & Tahun</h3></div>
+                                <div class="form-group"><label>Target Produk / Tahun</label><input type="number" id="s_target" value="${APP.settings.targetProducts}" /></div>
+                                <div class="form-group"><label>Tahun</label><input type="number" id="s_year" value="${APP.settings.year}" /></div>
+                                <button class="btn btn-primary" onclick="saveSettings()"><i class="fas fa-save"></i> Simpan Target</button>
+                                <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border-color);">
+                                    <h4 style="font-size:13px;margin-bottom:8px;">🔄 Data & Sistem</h4>
+                                    <button class="btn btn-sm btn-warning" onclick="if(confirm('Reset semua data?')){generateSampleData();toast('Data di-reset!','success');navigate(currentView);}"><i class="fas fa-rotate"></i> Reset Data Sampel</button>
+                                    <button class="btn btn-sm btn-ghost" onclick="toast('Data disimpan ke Google Sheets','success')"><i class="fas fa-cloud-upload-alt"></i> Sync ke Sheets</button>
+                                    <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">
+                                        <i class="fas fa-database"></i> ${APP.products.length} produk · ${APP.vendors.length} vendor · ${APP.documents.length} dokumen
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        function saveWeights(e) {
+            e.preventDefault();
+            const w = APP.settings.weights;
+            w.technical = parseInt(document.getElementById('w_technical').value) || 0;
+            w.quality = parseInt(document.getElementById('w_quality').value) || 0;
+            w.regulatory = parseInt(document.getElementById('w_regulatory').value) || 0;
+            w.price = parseInt(document.getElementById('w_price').value) || 0;
+            w.delivery = parseInt(document.getElementById('w_delivery').value) || 0;
+            w.tkdn = parseInt(document.getElementById('w_tkdn').value) || 0;
+            w.service = parseInt(document.getElementById('w_service').value) || 0;
+            w.documentation = parseInt(document.getElementById('w_documentation').value) || 0;
+            w.risk = parseInt(document.getElementById('w_risk').value) || 0;
+            w.ai = parseInt(document.getElementById('w_ai').value) || 0;
+            const total = Object.values(w).reduce((a, b) => a + b, 0);
+            if (total !== 100) { toast(`Total bobot = ${total}%. Harus 100%.`, 'warning'); return; }
+            recalcEvaluationScores();
+            toast('Bobot berhasil disimpan!', 'success');
+            navigate('vendor-evaluation');
+        }
+
+        function saveSettings() {
+            APP.settings.targetProducts = parseInt(document.getElementById('s_target').value) || 15;
+            APP.settings.year = parseInt(document.getElementById('s_year').value) || 2027;
+            toast('Pengaturan disimpan!', 'success');
+        }
+
+        // ================================================================
+        // 13. REFRESH & INIT
+        // ================================================================
+
+        function refreshData() { toast('Data direfresh', 'info'); navigate(currentView); }
+
+        document.getElementById('mobileToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('open');
+        });
+
+        // ================================================================
+        // 14. BOOT
+        // ================================================================
+
+        generateSampleData();
+        renderSidebar();
+        navigate('dashboard');
+
+        console.log('✅ Sistem AI RND v3.0 (Dokumen Tender & Gemini Style) siap digunakan');
+        console.log(`📦 ${APP.products.length} produk, ${APP.vendors.length} vendor, ${APP.documents.length} dokumen tender`);
+        window.APP = APP;
+    </script>
+    <!-- RND v4: modular application layer. This layer intentionally contains no API key. -->
+    <script>
+    (() => {
+        'use strict';
+
+        const RND_CONFIG = {
+            // Isi URL Web App Apps Script setelah deployment, contoh: https://script.google.com/macros/s/.../exec
+            webAppUrl: '',
+            appName: 'R&D Management & AI System',
+            aiDisclaimer: 'AI PRE-CHECK / DECISION SUPPORT — wajib diverifikasi manusia terhadap regulasi dan persyaratan resmi yang berlaku.'
+        };
+
+        const MODULES = {
+            'control-center': { title:'Control Center', group:'DASHBOARD', sheet:'04_PROJECT', icon:'fa-tower-control', columns:['Project_ID','Product_ID','Project_Name','Stage','Gate_Status','PIC','Target_Date','Status'] },
+            'marketing-intake': { title:'Marketing Project Intake', group:'DASHBOARD', sheet:'04_PROJECT', icon:'fa-bullhorn', columns:['Project_ID','Product_ID','Product_Name','Marketing_PIC','Target_Market','Target_Price','Target_TKDN','KAK_File_ID','Requirement_Status','Status'], help:'Marketing memasukkan kebutuhan produk, target harga, target TKDN, dan KAK. Product_ID resmi dibuat backend saat intake disetujui.' },
+            'project-requirement': { title:'Project Requirement', group:'PRODUCT MANAGEMENT', sheet:'05_REQUIREMENT', icon:'fa-clipboard-list', columns:['Requirement_ID','Product_ID','Requirement_No','Requirement_Category','Requirement_Description','Required_Value','Mandatory','Status','Gap'] },
+            'vendor-prequalification': { title:'Vendor Factory Pre-Qualification', group:'VENDOR MANAGEMENT', sheet:'06_VENDOR_MASTER', icon:'fa-industry', columns:['Vendor_ID','Product_ID','Vendor_Name','Vendor_Role','Factory_Evidence_File_ID','Part_Price_List_Available','SKD_BOM_Available','Prequalification_Status','Risk_Level','Status'], help:'Hard gate: vendor harus manufacturer/factory, memiliki part price list, dan BOM SKD. Distributor atau bukti yang belum tersedia harus berstatus FAIL atau UNKNOWN.' },
+            'vendor-document-request': { title:'Vendor Document Request', group:'VENDOR MANAGEMENT', sheet:'08_VENDOR_DOCUMENT', icon:'fa-file-arrow-down', columns:['Request_ID','Product_ID','Vendor_ID','Document_Type','Document_Name','Due_Date','File_ID','Drive_URL','AI_Analysis_Status','Document_Status'], help:'Daftar permintaan setelah vendor diterima: user manual, BOM SKD, daftar harga per part, datasheet, drawing, test report, dan bukti pabrik.' },
+            'mou-nda': { title:'MOU / NDA', group:'VENDOR MANAGEMENT', sheet:'10_MOU_TRACKER', icon:'fa-file-signature', columns:['MOU_ID','Product_ID','Vendor_ID','MOU_Type','Approval_Status','Signing_Date','Expiry_Date','Status'] },
+            'regulatory': { title:'Regulatory Assessment', group:'REGULATORY', sheet:'11_REGULATORY', icon:'fa-scale-balanced', columns:['Regulatory_ID','Product_ID','Product_Class','Regulatory_Path','NIE_Required','CPB_Required','PMB_Required','Risk_Level','Status'] },
+            'nie': { title:'NIE', group:'REGULATORY', sheet:'12_NIE', icon:'fa-file-medical', columns:['NIE_ID','Product_ID','Application_No','Submission_Date','Document_Status','Technical_Status','Revision_Count','Status'] },
+            'cpb': { title:'CPB', group:'REGULATORY', sheet:'13_CPB', icon:'fa-file-circle-check', columns:['CPB_ID','Product_ID','Document_Type','Document_Number','Version','Approval_Date','Revision','Status'], help:'Track kesiapan CPB berjalan paralel setelah strategi assembly dan proses produksi cukup jelas; tidak menunggu seluruh optimasi TKDN selesai.' },
+            'pmb': { title:'PMB', group:'REGULATORY', sheet:'14_PMB', icon:'fa-file-circle-exclamation', columns:['PMB_ID','Product_ID','Application_No','Submission_Date','Document_Status','Technical_Status','Revision_Count','Status'] },
+            'testing': { title:'Testing', group:'TESTING', sheet:'15_TEST_PLAN', icon:'fa-flask', columns:['Test_ID','Product_ID','Test_Type','Test_Name','Standard','Laboratory','Schedule_Date','Result','Status'] },
+            'bpfk': { title:'BPFK', group:'TESTING', sheet:'15_TEST_PLAN', icon:'fa-microscope', columns:['Test_ID','Product_ID','Test_Name','Standard','BPFK','Sample_Qty','Schedule_Date','Result','Status'] },
+            'clinical-performance': { title:'Clinical / Performance', group:'TESTING', sheet:'16_TEST_RESULT', icon:'fa-heart-pulse', columns:['Test_Result_ID','Product_ID','Test_Type','Clinical','Performance','Laboratory','Report_No','Pass_Fail','Status'] },
+            'product-development': { title:'Product Development', group:'R&D', sheet:'17_DEVELOPMENT', icon:'fa-screwdriver-wrench', columns:['Development_ID','Product_ID','Baseline_Version','Development_Version','Change_No','Change_Category','Verification','Validation','Status'] },
+            'drawing': { title:'Drawing', group:'R&D', sheet:'18_DRAWING', icon:'fa-compass-drafting', columns:['Drawing_ID','Product_ID','Drawing_No','Drawing_Name','Revision','Previous_Revision','Approval_Date','Status'] },
+            'engineering-change': { title:'Engineering Change', group:'R&D', sheet:'19_CHANGE_CONTROL', icon:'fa-code-branch', columns:['Change_ID','Product_ID','Change_No','Before','Change','After','Reason','Approval_Status','Status'] },
+            'verification': { title:'Verification', group:'R&D', sheet:'17_DEVELOPMENT', icon:'fa-list-check', columns:['Verification_ID','Product_ID','Requirement','Method','Evidence','Result','Verified_By','Status'] },
+            'validation': { title:'Validation', group:'R&D', sheet:'17_DEVELOPMENT', icon:'fa-circle-check', columns:['Validation_ID','Product_ID','Use_Case','Method','Evidence','Result','Validated_By','Status'] },
+            'product-bom': { title:'Engineering BOM', group:'BOM', sheet:'20_BOM', icon:'fa-list-ol', columns:['BOM_ID','Product_ID','Part_No','Parent_Part_No','BOM_Level','Part_Name','Qty','Unit','Supplier','Origin','Imported_Local','Revision','Status'], help:'Simpan 20 part asli vendor sebagai baseline. Jangan menghapus part saat dikelompokkan menjadi module assembly.' },
+            'assembly-bom': { title:'Assembly BOM Strategy', group:'BOM', sheet:'20_BOM', icon:'fa-sitemap', columns:['BOM_ID','Product_ID','Assembly_Unit','Parent_Part_No','Part_No','BOM_Level','Part_Name','Assembly_Action','Localizable','Revision','Status'], help:'Gunakan hierarki: 10 = module assembly; 10.1 / 10.2 / 10.3 = child part. Semua perubahan harus melalui Change Control.' },
+            'local-supplier': { title:'BOM Supplier Lokal', group:'BOM', sheet:'06_VENDOR_MASTER', icon:'fa-store', columns:['Supplier_ID','Supplier_Name','Product_ID','Part_No','Part_Name','Local_Capability','MOQ','Lead_Time_Days','Price_Quote','Qualification_Status','Status'], help:'Daftar supplier lokal untuk setiap part BOM. Gunakan untuk membandingkan kemampuan produksi, MOQ, harga, lead time, dan status kualifikasi sebelum komponen dipilih sebagai local content.' },
+            'packaging-bom': { title:'Packaging BOM', group:'BOM', sheet:'21_PACKAGING_BOM', icon:'fa-box-open', columns:['Packaging_ID','Product_ID','Item_No','Packaging_Name','Material','Qty','Supplier','Imported_Local','Status'] },
+            'tkdn-optimization': { title:'TKDN Optimization', group:'TKDN', sheet:'22_TKDN', icon:'fa-chart-line', columns:['TKDN_ID','Product_ID','BOM_Revision','Assembly_Unit','Localizable_Part','Current_Local_Value','Target_TKDN','Gap','Localization_Action','Status'], help:'Jika TKDN belum cukup, pecah module secara bertingkat dan evaluasi local sourcing pada child part tanpa mengubah baseline BOM.' },
+            'tkdn-evidence': { title:'TKDN Evidence', group:'TKDN', sheet:'23_TKDN_EVIDENCE', icon:'fa-folder-open', columns:['Evidence_ID','TKDN_ID','Product_ID','Evidence_Type','Description','Supplier','Verification_Status','Verified_By','Status'] },
+            'task': { title:'Task', group:'PROJECT CONTROL', sheet:'25_TASK', icon:'fa-square-check', columns:['Task_ID','Product_ID','Task_Name','PIC','Start_Date','Due_Date','Dependency','Status'] },
+            'risk': { title:'Risk', group:'PROJECT CONTROL', sheet:'26_RISK', icon:'fa-triangle-exclamation', columns:['Risk_ID','Product_ID','Risk_Category','Description','Likelihood','Impact','Mitigation','Owner','Status'] },
+            'revision-capa': { title:'Revision / CAPA', group:'PROJECT CONTROL', sheet:'27_REVISION', icon:'fa-arrows-rotate', columns:['Revision_ID','Product_ID','Process','Rejection_Reason','Root_Cause','Corrective_Action','Due_Date','Status'] },
+            'document-control': { title:'Document Control', group:'DOCUMENT CONTROL', sheet:'28_DOCUMENT_REGISTER', icon:'fa-folder-tree', columns:['Document_ID','Product_ID','Document_Type','Document_Name','Version','Approval_Status','Expiry_Date','Drive_URL','Status'] },
+            'ai-vendor-analysis': { title:'AI Vendor Analysis', group:'AI', sheet:'29_AI_LOG', icon:'fa-people-arrows', columns:['AI_Log_ID','Product_ID','Vendor_ID','Technical_Score','Price_Score','TKDN_Score','Final_Score','Recommendation','Human_Review'] },
+            'ai-regulatory-analysis': { title:'AI Regulatory Analysis', group:'AI', sheet:'29_AI_LOG', icon:'fa-shield-halved', columns:['AI_Log_ID','Product_ID','AI_Function','Missing_Document','Inconsistency','NIE_Risk','PMB_Risk','TKDN_Risk','Human_Review'] },
+            'ai-rejection-analysis': { title:'AI Rejection Analysis', group:'AI', sheet:'29_AI_LOG', icon:'fa-file-circle-xmark', columns:['AI_Log_ID','Product_ID','Process','Rejection_Summary','Root_Cause','Corrective_Action','Next_Action','Human_Review'] }
+        };
+
+        const MENU = [
+            ['DASHBOARD', [['dashboard','Dashboard','fa-gauge-high'],['marketing-intake','Marketing Project Intake','fa-bullhorn'],['control-center','Control Center','fa-tower-control']]],
+            ['PRODUCT MANAGEMENT', [['product-pipeline','Product Pipeline','fa-diagram-project'],['product-master','Product Master','fa-cubes'],['project-requirement','Project Requirement','fa-clipboard-list']]],
+            ['VENDOR MANAGEMENT', [['vendor-database','Vendor Database','fa-building'],['vendor-prequalification','Vendor Factory Gate','fa-industry'],['vendor-evaluation','Vendor Evaluation','fa-star'],['vendor-ranking','Vendor Ranking','fa-trophy'],['vendor-document-request','Vendor Document Request','fa-file-arrow-down'],['mou-nda','MOU / NDA','fa-file-signature']]],
+            ['REGULATORY', [['regulatory','Regulatory','fa-scale-balanced'],['nie','NIE','fa-file-medical'],['cpb','CPB','fa-file-circle-check'],['pmb','PMB','fa-file-circle-exclamation']]],
+            ['TESTING', [['testing','Testing','fa-flask'],['bpfk','BPFK','fa-microscope'],['clinical-performance','Clinical / Performance','fa-heart-pulse']]],
+            ['R&D', [['product-development','Product Development','fa-screwdriver-wrench'],['drawing','Drawing','fa-compass-drafting'],['engineering-change','Engineering Change','fa-code-branch'],['verification','Verification','fa-list-check'],['validation','Validation','fa-circle-check']]],
+            ['BOM', [['product-bom','Engineering BOM','fa-list-ol'],['assembly-bom','Assembly BOM Strategy','fa-sitemap'],['local-supplier','BOM Supplier Lokal','fa-store'],['packaging-bom','Packaging BOM','fa-box-open']]],
+            ['TKDN', [['tkdn','TKDN Assessment','fa-percent'],['tkdn-optimization','TKDN Optimization','fa-chart-line'],['tkdn-evidence','TKDN Evidence','fa-folder-open']]],
+            ['PROJECT CONTROL', [['timeline','Timeline','fa-clock'],['task','Task','fa-square-check'],['risk','Risk','fa-triangle-exclamation'],['revision-capa','Revision / CAPA','fa-arrows-rotate']]],
+            ['DOCUMENT CONTROL', [['document-control','Document Control','fa-folder-tree']]],
+            ['AI', [['ai-assistant','AI Assistant','fa-gemini-custom'],['ai-vendor-analysis','AI Vendor Analysis','fa-people-arrows'],['ai-regulatory-analysis','AI Regulatory Analysis','fa-shield-halved'],['ai-rejection-analysis','AI Rejection Analysis','fa-file-circle-xmark']]],
+            ['REPORT & SYSTEM', [['kpi','KPI','fa-chart-line'],['reports','Reports','fa-chart-pie'],['settings','Settings','fa-gear']]]
+        ];
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+        }
+        function statusBadge(status) { return window.getStatusBadge ? window.getStatusBadge(status || 'PENDING') : escapeHtml(status || 'PENDING'); }
+        function moduleStore(id) { return `module_${id.replace(/-/g, '_')}`; }
+        function productOptions() { return (window.APP?.products || []).map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.id)} — ${escapeHtml(p.name)}</option>`).join(''); }
+
+        // Backend contract: implement functions api(action, payload) in Google Apps Script.
+        // The key remains in Apps Script Properties, never in this HTML file.
+        window.rndApi = function(action, payload = {}) {
+            return new Promise((resolve, reject) => {
+                const request = { action, payload, clientTime: new Date().toISOString() };
+                if (window.google?.script?.run) {
+                    window.google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).api(request);
+                    return;
+                }
+                if (RND_CONFIG.webAppUrl) {
+                    fetch(RND_CONFIG.webAppUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(request) })
+                        .then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))).then(resolve).catch(reject);
+                    return;
+                }
+                resolve({ offline:true, records:[] });
+            });
+        };
+
+        window.renderSidebar = function() {
+            const nav = document.getElementById('sidebarNav');
+            nav.innerHTML = MENU.map(([group, items]) => `<div class="nav-label">${group}</div>${items.map(([id,label,icon]) =>
+                `<div class="nav-item ${id === window.currentView ? 'active' : ''}" data-view="${id}" onclick="navigate('${id}')"><i class="fas ${icon}"></i>${label}</div>`).join('')}`).join('');
+        };
+
+        window.renderMarketingIntake = function(container) {
+            container.innerHTML = `<div class="section-toolbar"><div class="left"><span class="chip"><i class="fas fa-bullhorn"></i> Gate 0 — Marketing Input</span></div></div>
+                <div class="card" style="margin-bottom:16px;border-left:3px solid var(--accent-blue);"><strong>Mulai dari kebutuhan pasar.</strong><div class="text-muted" style="margin-top:5px;">Marketing memasukkan requirement, target harga dan target TKDN. Backend akan membuat Product_ID unik setelah intake disetujui.</div></div>
+                <div class="card"><form onsubmit="saveMarketingIntake(event)"><div class="form-row"><div class="form-group"><label>Nama Produk *</label><input name="Product_Name" required></div><div class="form-group"><label>PIC Marketing *</label><input name="Marketing_PIC" required></div></div><div class="form-row"><div class="form-group"><label>Target Market / Tender</label><input name="Target_Market"></div><div class="form-group"><label>Target Harga</label><input name="Target_Price" type="number" min="0"></div></div><div class="form-row"><div class="form-group"><label>Target TKDN (%)</label><input name="Target_TKDN" type="number" min="0" max="100"></div><div class="form-group"><label>Target Launch</label><input name="Target_Date" type="date"></div></div><div class="form-group"><label>Spesifikasi / KAK *</label><textarea name="Requirement_Summary" required placeholder="Tulis kebutuhan utama, parameter wajib, dan batasan tender."></textarea></div><div class="form-group"><label>Lampiran KAK, Excel spesifikasi, atau PDF</label><input id="marketingProjectFile" type="file" accept=".pdf,.xlsx,.xls,.csv,.doc,.docx"><div class="text-muted" style="margin-top:4px;">File akan dikirim ke Google Drive melalui Apps Script; AI hanya mulai membaca setelah upload berhasil.</div></div><div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane"></i> Kirim ke R&D</button></div></form></div>`;
+        };
+        window.saveMarketingIntake = async function(event) {
+            event.preventDefault(); const record = Object.fromEntries(new FormData(event.target).entries()); const file = document.getElementById('marketingProjectFile')?.files?.[0];
+            try {
+                let filePayload = null;
+                if (file) filePayload = { name:file.name, type:file.type, base64:(await new Promise((resolve,reject)=>{ const r=new FileReader(); r.onload=()=>resolve(String(r.result).split(',')[1]); r.onerror=reject; r.readAsDataURL(file); })) };
+                const result = await window.rndApi('createMarketingIntake', { record, file:filePayload });
+                if (result.offline) { window.toast('Mode offline: intake belum diberi Product_ID resmi. Hubungkan Apps Script untuk menyimpan data.','warning'); return; }
+                window.toast(`Intake tersimpan. Product_ID: ${result.productId || 'menunggu persetujuan'}`,'success'); window.navigate('control-center');
+            } catch (err) { window.toast(`Intake gagal dikirim: ${err.message}`,'error'); }
+        };
+
+        const GATE_DEFINITIONS = [
+            { id:'marketing', label:'Gate 0', title:'Kebutuhan Produk Siap', owner:'Marketing', action:'Lengkapi Marketing Intake', target:'marketing-intake', checks:['Nama produk dan PIC Marketing','KAK / spesifikasi wajib','Target harga','Target TKDN','Target launch'] },
+            { id:'vendor', label:'Gate 1', title:'Vendor Pabrik Lolos', owner:'Tim Import', action:'Buka Vendor Factory Gate', target:'vendor-prequalification', checks:['Vendor adalah manufacturer / pabrik','Bukti pabrik tersedia','Part price list tersedia','BOM SKD tersedia'] },
+            { id:'documents', label:'Gate 2', title:'Dokumen Vendor Lengkap', owner:'Import & R&D', action:'Buka Vendor Document Request', target:'vendor-document-request', checks:['User manual / IFU','Datasheet dan drawing','BOM SKD dan harga per part','Sertifikat / test report yang diperlukan'] },
+            { id:'testing', label:'Gate 3', title:'Testing', owner:'R&D / QC', action:'Buka Testing', target:'testing', checks:['Test plan disetujui','Sampel tersedia','Laboratorium / BPFK ditetapkan bila diperlukan','Test result dan evidence tersedia'] },
+            { id:'cpb', label:'Gate 4', title:'Pengurusan CPB', owner:'Regulatory / Production', action:'Buka CPB', target:'cpb', checks:['Dokumen CPB disiapkan','Proses assembly dan QC terdokumentasi','Kesiapan fasilitas / produksi diverifikasi','CAPA ditutup bila ada temuan'] },
+            { id:'local-bom', label:'Gate 5', title:'BOM Supplier Lokal', owner:'R&D & Procurement', action:'Buka BOM Supplier Lokal', target:'local-supplier', checks:['Engineering BOM baseline tersimpan','Assembly BOM bertingkat disusun','Supplier lokal dan asal komponen diverifikasi','Perubahan BOM melalui change control'] },
+            { id:'tkdn', label:'Gate 6', title:'TKDN Siap Dibuktikan', owner:'R&D & Procurement', action:'Buka TKDN Optimization', target:'tkdn-optimization', checks:['Simulasi TKDN sudah dihitung','Gap TKDN memiliki action plan','Local sourcing diverifikasi','Evidence TKDN tersedia'] },
+            { id:'nie', label:'Gate 7', title:'NIE Siap Diajukan', owner:'Regulatory', action:'Buka NIE', target:'nie', checks:['Konfigurasi produk frozen','Manual, label, drawing dan BOM konsisten','Dossier regulasi lengkap','Human review disetujui'] }
+        ];
+
+        function gateBadge(status) {
+            const map = { DRAFT:'unknown', NEEDS_ACTION:'revision', WAITING_REVIEW:'pending', REVISION:'revision', APPROVED:'pass', BLOCKED:'fail', NOT_REQUIRED:'unknown' };
+            const labels = { DRAFT:'BELUM MULAI', NEEDS_ACTION:'PERLU DILENGKAPI', WAITING_REVIEW:'MENUNGGU REVIEW', REVISION:'REVISI DIPERLUKAN', APPROVED:'DISETUJUI', BLOCKED:'TERHAMBAT', NOT_REQUIRED:'TIDAK BERLAKU' };
+            const safe = map[status] ? status : 'DRAFT';
+            return `<span class="status-badge ${map[safe]}"><span class="dot"></span>${labels[safe]}</span>`;
+        }
+        function defaultGateData(product) {
+            const intake = (window.APP.module_marketing_intake || []).find(r => r.Product_ID === product?.id) || {};
+            const has = value => Boolean(value && String(value).trim());
+            const marketingChecks = [has(product?.name), has(intake.KAK_File_ID) || has(intake.Requirement_Summary), has(intake.Target_Price), has(intake.Target_TKDN) || has(product?.target_tkdn), has(intake.Target_Date) || has(product?.target_date)];
+            return {
+                marketing:{ status:marketingChecks.every(Boolean) ? 'WAITING_REVIEW' : 'NEEDS_ACTION', checks:marketingChecks },
+                vendor:{ status:'DRAFT', checks:[false,false,false,false] },
+                documents:{ status:'DRAFT', checks:[false,false,false,false] },
+                bom:{ status:'DRAFT', checks:[false,false,false,false] },
+                testing:{ status:'DRAFT', checks:[false,false,false,false] },
+                cpb:{ status:'DRAFT', checks:[false,false,false,false] },
+                'local-bom':{ status:'DRAFT', checks:[false,false,false,false] },
+                tkdn:{ status:'DRAFT', checks:[false,false,false,false] },
+                nie:{ status:'DRAFT', checks:[false,false,false,false] }
+            };
+        }
+        function controlCenterState(product) {
+            const remote = window.APP.controlCenter?.[product?.id];
+            return remote?.gates || defaultGateData(product);
+        }
+        window.renderControlCenter = function(container, selectedId) {
+            const products = window.APP.products || []; const product = products.find(p => p.id === selectedId) || products[0];
+            if (!product) { container.innerHTML = '<div class="card">Belum ada produk. Buat Marketing Project Intake terlebih dahulu.</div>'; return; }
+            const state = controlCenterState(product);
+            const currentIndex = Math.max(0, GATE_DEFINITIONS.findIndex(g => state[g.id]?.status !== 'APPROVED' && state[g.id]?.status !== 'NOT_REQUIRED'));
+            const current = GATE_DEFINITIONS[currentIndex]; const currentState = state[current.id] || { status:'DRAFT', checks:[] };
+            const missing = current.checks.filter((_, i) => !currentState.checks?.[i]);
+            const complete = current.checks.length - missing.length;
+            const progress = Math.round((GATE_DEFINITIONS.filter(g => state[g.id]?.status === 'APPROVED').length / GATE_DEFINITIONS.length) * 100);
+            container.innerHTML = `<div class="section-toolbar"><div class="left"><span class="chip"><i class="fas fa-tower-control"></i> Control Center</span></div><div class="right"><button class="btn btn-sm btn-ghost" onclick="loadControlCenter()"><i class="fas fa-rotate"></i> Refresh</button></div></div>
+                <div class="card" style="margin-bottom:16px;"><div class="form-row" style="align-items:end;"><div class="form-group" style="margin:0;"><label>Pilih Produk</label><select id="controlCenterProduct" onchange="renderControlCenterFromSelection()">${products.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === product.id ? 'selected' : ''}>${escapeHtml(p.id)} — ${escapeHtml(p.name)}</option>`).join('')}</select></div><div><div class="text-muted" style="font-size:11px;">Tahap saat ini</div><strong>${current.label} — ${current.title}</strong></div><div><div class="text-muted" style="font-size:11px;">PIC saat ini</div><strong>${current.owner}</strong></div><div><div class="text-muted" style="font-size:11px;">Progress gate</div><strong>${progress}%</strong></div></div></div>
+                <div class="card" style="margin-bottom:16px;border-left:4px solid var(--accent-blue);"><div class="card-header"><div><div class="text-muted" style="font-size:11px;">TINDAKAN BERIKUTNYA</div><h3 style="margin-top:3px;">${current.label} — ${current.title}</h3></div>${gateBadge(currentState.status)}</div><div class="grid-2"><div><div style="font-weight:600;margin-bottom:8px;">Checklist: ${complete} / ${current.checks.length} selesai</div>${current.checks.map((check,i) => `<div style="padding:7px 0;border-bottom:1px solid rgba(42,52,66,.45);"><i class="fas ${currentState.checks?.[i] ? 'fa-circle-check' : 'fa-circle-xmark'}" style="color:${currentState.checks?.[i] ? 'var(--accent-green)' : 'var(--accent-red)'};width:20px;"></i>${escapeHtml(check)}</div>`).join('')}</div><div style="background:var(--bg-input);border-radius:var(--radius-sm);padding:16px;"><div class="text-muted" style="font-size:11px;">MENGAPA BELUM BISA LANJUT?</div><div style="margin:8px 0 16px;">${missing.length ? missing.map(item=>`<div style="margin:6px 0;"><i class="fas fa-triangle-exclamation" style="color:var(--accent-yellow);margin-right:7px;"></i>${escapeHtml(item)}</div>`).join('') : 'Checklist lengkap; kirim untuk review.'}</div><div class="text-muted" style="font-size:11px;">PIC</div><strong>${current.owner}</strong><div style="margin-top:16px;"><button class="btn btn-primary" onclick="navigate('${current.target}')"><i class="fas fa-arrow-right"></i> ${current.action}</button></div></div></div></div>
+                <div class="card"><div class="card-header"><h3>Semua Tahap Produk</h3><span class="text-muted">Tahap sebelumnya harus disetujui sebelum tahap berikutnya dibuka</span></div>${GATE_DEFINITIONS.map((gate,index) => { const gs = state[gate.id] || {status:'DRAFT',checks:[]}; const done = (gs.checks || []).filter(Boolean).length; const locked = index > currentIndex && state[GATE_DEFINITIONS[index-1].id]?.status !== 'APPROVED'; return `<div style="display:flex;align-items:center;gap:14px;padding:12px 4px;border-top:1px solid rgba(42,52,66,.45);opacity:${locked ? '.55' : '1'};"><div style="min-width:58px;font-weight:700;color:var(--accent-blue);">${gate.label}</div><div style="flex:1;"><strong>${escapeHtml(gate.title)}</strong><div class="text-muted" style="font-size:12px;">PIC: ${escapeHtml(gate.owner)} · ${done}/${gate.checks.length} checklist</div></div>${gateBadge(locked ? 'DRAFT' : gs.status)}<button class="btn btn-sm btn-ghost" ${locked ? 'disabled' : ''} onclick="navigate('${gate.target}')">Buka</button></div>`; }).join('')}</div>`;
+        };
+        window.renderControlCenterFromSelection = function() { window.renderControlCenter(document.getElementById('appContainer'), document.getElementById('controlCenterProduct')?.value); };
+        window.loadControlCenter = async function() {
+            const productId = document.getElementById('controlCenterProduct')?.value || window.APP.products?.[0]?.id;
+            try { const result = await window.rndApi('getControlCenter', { productId }); if (!result.offline) { (window.APP.controlCenter ||= {})[productId] = result; } else window.toast('Mode offline: tampilkan checklist lokal, bukan status resmi.','warning'); window.renderControlCenter(document.getElementById('appContainer'), productId); } catch (err) { window.toast(`Control Center gagal dimuat: ${err.message}`,'error'); }
+        };
+
+        window.renderVendorDecisionWorkspace = function(container, rankingOnly = false) {
+            container.innerHTML = `<div class="section-toolbar"><div class="left"><span class="chip"><i class="fas fa-gemini-custom gemini-gradient"></i> Vendor AI Pre-Check</span></div></div>
+                <div class="card" style="margin-bottom:16px;border-left:3px solid var(--accent-yellow);"><strong>Hard gate sebelum ranking:</strong> vendor harus pabrik/manufacturer, mempunyai part price list, dan BOM SKD. Jika satu bukti tidak ada, statusnya UNKNOWN atau FAIL — bukan GO.</div>
+                <div class="card"><div class="form-row"><div class="form-group"><label>Product ID</label><select id="vendorAnalysisProduct"><option value="">-- pilih produk --</option>${productOptions()}</select></div><div class="form-group"><label>Mode analisis</label><input value="${rankingOnly ? 'Vendor Ranking & Recommendation' : 'Technical + Commercial Evaluation'}" disabled></div></div><button class="btn btn-primary" onclick="runVendorPrecheck('${rankingOnly ? 'RANKING' : 'EVALUATION'}')"><i class="fas fa-gemini-custom"></i> Jalankan Pre-Check</button></div>
+                <div id="vendorAnalysisResult" class="card" style="margin-top:16px;"><span class="text-muted">Pilih produk lalu jalankan analisis. Keputusan vendor tetap dilakukan oleh tim manusia.</span></div>`;
+        };
+        window.runVendorPrecheck = async function(mode) {
+            const productId = document.getElementById('vendorAnalysisProduct')?.value; const out = document.getElementById('vendorAnalysisResult');
+            if (!productId) return window.toast('Pilih Product_ID terlebih dahulu.','warning');
+            out.textContent = 'Memeriksa bukti vendor dan requirement…';
+            try {
+                const result = await window.rndApi('aiAnalyze', { function:'AI_VENDOR_' + mode, productId, requiredEvidence:['FACTORY_EVIDENCE','PART_PRICE_LIST','SKD_BOM'] });
+                if (result.offline) { out.textContent = 'UNKNOWN — Google Apps Script/Gemini belum terhubung. Sistem tidak membuat ranking atau rekomendasi tanpa bukti.'; return; }
+                const vendors = Array.isArray(result.vendors) ? result.vendors : [];
+                out.innerHTML = vendors.length ? `<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Vendor</th><th>Factory Gate</th><th>Technical</th><th>Price</th><th>TKDN</th><th>Recommendation</th><th>Reason</th></tr></thead><tbody>${vendors.map((v,i)=>`<tr><td>${escapeHtml(v.rank || i+1)}</td><td>${escapeHtml(v.name)}</td><td>${statusBadge(v.factoryGate || 'UNKNOWN')}</td><td>${escapeHtml(v.technicalScore ?? '—')}</td><td>${escapeHtml(v.priceScore ?? '—')}</td><td>${escapeHtml(v.tkdnScore ?? '—')}</td><td>${escapeHtml(v.recommendation || 'UNKNOWN')}</td><td>${escapeHtml(v.reason || 'Bukti tidak cukup')}</td></tr>`).join('')}</tbody></table></div>` : `<strong>${escapeHtml(result.status || 'UNKNOWN')}</strong> — ${escapeHtml(result.answer || 'Tidak ada bukti vendor yang cukup untuk dianalisis.')}`;
+            } catch (err) { out.textContent = `UNKNOWN — Analisis gagal: ${err.message}`; }
+        };
+
+        window.renderDataModule = async function(container, id) {
+            const mod = MODULES[id]; const store = moduleStore(id);
+            const data = window.APP[store] || [];
+            const rows = data.length ? data.map(row => `<tr>${mod.columns.map(c => `<td>${c === 'Status' ? statusBadge(row[c]) : escapeHtml(row[c] || '—')}</td>`).join('')}</tr>`).join('') :
+                `<tr><td colspan="${mod.columns.length}" class="text-muted text-center" style="padding:28px;">Belum ada data ${escapeHtml(mod.title)}. Tambahkan data atau hubungkan Google Sheets.</td></tr>`;
+            container.innerHTML = `<div class="section-toolbar"><div class="left"><span class="chip"><i class="fas ${mod.icon}"></i> ${escapeHtml(mod.sheet)}</span><span class="chip">Product_ID wajib</span></div><div class="right"><button class="btn btn-sm btn-ghost" onclick="loadModule('${id}')"><i class="fas fa-rotate"></i> Refresh</button><button class="btn btn-primary btn-sm" onclick="openModuleForm('${id}')"><i class="fas fa-plus"></i> Tambah Data</button></div></div>
+                <div class="card" style="margin-bottom:16px;"><div style="font-size:12px;color:var(--text-secondary);">${escapeHtml(mod.help || `${mod.title} disimpan pada sheet ${mod.sheet}. Semua hasil AI merupakan pre-check dan membutuhkan human review.`)}</div></div>
+                <div class="card"><div class="table-wrap"><table><thead><tr>${mod.columns.map(c => `<th>${escapeHtml(c.replaceAll('_',' '))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+        };
+
+        window.loadModule = async function(id) {
+            const mod = MODULES[id];
+            try {
+                const result = await window.rndApi('listRecords', { sheet:mod.sheet, module:id });
+                if (!result.offline) window.APP[moduleStore(id)] = result.records || [];
+                window.navigate(id);
+                if (result.offline) window.toast('Mode offline: Google Apps Script belum dikonfigurasi.','warning');
+            } catch (err) { window.toast(`Gagal memuat ${mod.title}: ${err.message}`,'error'); }
+        };
+
+        window.openModuleForm = function(id) {
+            const mod = MODULES[id];
+            const fields = mod.columns.filter(c => !/^(Status|Human_Review|AI_Log_ID)$/i.test(c));
+            const inputs = fields.map(c => c === 'Product_ID' ? `<div class="form-group"><label>Product ID *</label><select name="${c}" required><option value="">-- pilih produk --</option>${productOptions()}</select></div>` :
+                `<div class="form-group"><label>${escapeHtml(c.replaceAll('_',' '))}</label><input name="${c}" autocomplete="off" /></div>`).join('');
+            window.openModal(`Tambah ${mod.title}`, `<form onsubmit="saveModuleRecord(event,'${id}')"><div class="form-row">${inputs}</div><div class="form-group"><label>Status</label><select name="Status"><option>PENDING</option><option>PASS</option><option>CONDITIONAL</option><option>REVISION</option><option>UNKNOWN</option><option>FAIL</option><option>CONFLICT</option></select></div><div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" type="submit">Simpan</button></div></form>`);
+        };
+        window.saveModuleRecord = async function(event, id) {
+            event.preventDefault(); const mod = MODULES[id]; const record = Object.fromEntries(new FormData(event.target).entries());
+            if (!record.Product_ID) return window.toast('Product_ID wajib diisi.','warning');
+            try {
+                const result = await window.rndApi('createRecord', { sheet:mod.sheet, module:id, record });
+                if (result.offline) { (window.APP[moduleStore(id)] ||= []).push(record); window.toast('Tersimpan sementara di browser; hubungkan Apps Script untuk penyimpanan resmi.','warning'); }
+                else window.toast('Data berhasil disimpan ke Google Sheets.','success');
+                window.closeModal(); window.navigate(id);
+            } catch (err) { window.toast(`Data gagal disimpan: ${err.message}`,'error'); }
+        };
+
+        window.renderSafeAIAssistant = function(container) {
+            container.innerHTML = `<div class="section-toolbar"><div class="left"><span class="chip"><i class="fas fa-gemini-custom gemini-gradient"></i> Gemini via Google Apps Script</span></div></div>
+                <div class="card" style="margin-bottom:16px;border-left:3px solid var(--accent-yellow);"><strong>AI PRE-CHECK</strong><div class="text-muted" style="margin-top:5px;">${escapeHtml(RND_CONFIG.aiDisclaimer)}</div></div>
+                <div class="card"><div class="ai-chat-box" id="aiChatBox"><div class="msg ai"><span class="label">AI Assistant</span>Saya siap membantu. Jika bukti atau dokumen tidak tersedia, saya akan memberi status <strong>UNKNOWN</strong>.</div></div><div style="display:flex;gap:8px;"><input id="aiPrompt" style="flex:1;padding:10px 16px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);color:var(--text-primary);" placeholder="Contoh: Analisis risiko NIE untuk RND-2027-001" onkeydown="if(event.key==='Enter')sendAIMessage()"><button class="btn btn-primary" onclick="sendAIMessage()">Kirim</button></div></div>`;
+        };
+        window.sendAIMessage = async function() {
+            const input = document.getElementById('aiPrompt'); const prompt = input?.value.trim(); const box = document.getElementById('aiChatBox');
+            if (!prompt || !box) return;
+            const user = document.createElement('div'); user.className='msg user'; user.innerHTML='<span class="label">Anda</span>'; user.append(document.createTextNode(prompt)); box.append(user); input.value='';
+            const loading = document.createElement('div'); loading.className='msg ai'; loading.textContent='Memeriksa dokumen dan data…'; box.append(loading);
+            try {
+                const result = await window.rndApi('aiAnalyze', { prompt, function:'AI_ASSISTANT' }); loading.remove();
+                const answer = document.createElement('div'); answer.className='msg ai';
+                if (result.offline) answer.textContent='UNKNOWN — Gemini belum dapat dipanggil karena Google Apps Script belum dikonfigurasi. Tidak ada kesimpulan yang dibuat.';
+                else answer.textContent=`${result.status || 'UNKNOWN'} — ${result.answer || 'Tidak ada bukti yang cukup.'}`;
+                box.append(answer);
+            } catch (err) { loading.textContent=`UNKNOWN — Analisis tidak tersedia: ${err.message}`; }
+            box.scrollTop=box.scrollHeight;
+        };
+
+        window.navigate = function(viewId) {
+            window.currentView = viewId; window.renderSidebar();
+            const titles = Object.fromEntries(MENU.flatMap(([,items]) => items.map(([id,label]) => [id,label])));
+            document.getElementById('pageTitle').textContent = titles[viewId] || viewId;
+            const container = document.getElementById('appContainer');
+            if (viewId === 'marketing-intake') return window.renderMarketingIntake(container);
+            if (viewId === 'control-center') return window.renderControlCenter(container);
+            if (MODULES[viewId]) { window.renderDataModule(container, viewId); return; }
+            if (viewId === 'vendor-evaluation') return window.renderVendorDecisionWorkspace(container, false);
+            if (viewId === 'vendor-ranking') return window.renderVendorDecisionWorkspace(container, true);
+            const known = { dashboard:'renderDashboard', 'product-pipeline':'renderProductPipeline', 'product-master':'renderProductMaster', 'vendor-database':'renderVendorDatabase', tkdn:'renderTKDN', timeline:'renderTimeline', kpi:'renderReports', reports:'renderReports', settings:'renderSettings' };
+            if (viewId === 'ai-assistant') return window.renderSafeAIAssistant(container);
+            const fn = window[known[viewId]]; if (fn) return fn(container);
+            container.innerHTML='<div class="card">Modul tidak ditemukan.</div>';
+        };
+
+        // Corrects the original formula: Quality must use quality_score, not specification_score.
+        window.recalcEvaluationScores = function() {
+            const w = window.APP.settings.weights;
+            window.APP.evaluations.forEach(ev => {
+                ev.final_score = Math.round((ev.technical_score*w.technical + ev.quality_score*w.quality + ev.regulatory_score*w.regulatory + ev.price_score*w.price + ev.delivery_score*w.delivery + ev.tkdn_score*w.tkdn + ev.service_score*w.service + ev.documentation_score*w.documentation + ev.risk_score*w.risk + ev.ai_score*w.ai) / 100);
+            });
+            [...window.APP.evaluations].sort((a,b)=>b.final_score-a.final_score).forEach((ev,i)=>ev.rank=i+1);
+        };
+
+        // v4 boot runs after the legacy template boot and replaces its navigation safely.
+        window.recalcEvaluationScores();
+        window.navigate('dashboard');
+        window.RND_CONFIG = RND_CONFIG;
+    })();
+    </script>
+</body>
+</html>

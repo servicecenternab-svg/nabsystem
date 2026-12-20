@@ -1,0 +1,1127 @@
+// ================================================================
+// KONFIGURASI
+// ================================================================
+const SPREADSHEET_ID = "12e2aG6Rrf8LE9jg-djK6s7BVOOhSEIt_wAwJpZtsG4Q"
+
+// ================================================================
+// DO GET
+// Hanya untuk membuka aplikasi
+// Semua request data menggunakan doPost()
+// ================================================================
+function doGet(e) {
+
+  if (e && e.parameter && e.parameter.action) {
+
+    let result = {};
+
+    switch(e.parameter.action) {
+
+      case "getMasterFIR":
+        result = getMasterFIR();
+        break;
+
+
+      case "getVisualTemplate":
+        result = getVisualTemplate(e.parameter.firId);
+        break;
+
+
+      case "getElectricalTemplate":
+        result = getElectricalTemplate(e.parameter.firId);
+        break;
+
+
+      default:
+
+        result = {
+          success:false,
+          error:"Action tidak ditemukan"
+        };
+
+    }
+
+
+    return ContentService
+      .createTextOutput(
+        JSON.stringify(result)
+      )
+      .setMimeType(ContentService.MimeType.JSON);
+
+  }
+
+
+  return HtmlService
+    .createTemplateFromFile("MasterQC")
+    .evaluate()
+    .setTitle("MaterQC");
+
+}
+
+function doPost(e){
+
+  try {
+
+    const data = e.parameter;
+
+    const action = data.action;
+
+
+    let result={};
+
+
+    switch(action){
+
+
+      case "saveMasterFIR":
+        result = saveMasterFIR(data);
+        break;
+
+
+      case "getMasterFIR":
+        result = getMasterFIR();
+        break;
+
+
+      case "saveVisualTemplate":
+        result = saveVisualInspection(data);
+        break;
+
+
+      case "saveElectricalTemplate":
+        result = saveElectricalTemplate(data);
+        break;
+
+      case "savePerformanceTemplate":
+       result = savePerformanceTemplate(data);
+       break;
+
+
+      case "saveElectricalSafetyTest":
+        result = saveElectricalSafetyTest(data);
+        break;
+
+
+      case "getElectricalSafetyTest":
+        result = getElectricalSafetyTest();
+        break;
+
+
+      case "savePerformanceTest":
+        result = savePerformanceTest(data);
+        break;
+
+
+      case "getPerformanceTest":
+        result = getPerformanceTest();
+        break;
+
+      case "getVisualTemplate":
+        result = getVisualTemplate(data.firId);
+        break;
+
+      case "getElectricalTemplate":
+       result = getElectricalTemplate(data.firId);
+       break;
+
+      case "getFIRByNo":
+       result = getFIRByNo(data.firNo);
+       break;
+
+      case "getPerformanceTemplate":
+       result = getPerformanceTemplate(
+         data.product,
+         data.model
+
+        );
+       break;
+
+      case "getPerformanceTemplateBuilder":
+       result = getPerformanceTemplateBuilder(
+         data.product,
+         data.model
+        );
+       break;
+
+      case "savePerformanceHeader":
+       result = savePerformanceHeader(data);
+       break;
+
+      default:
+
+        result={
+          success:false,
+          error:"Action tidak ditemukan"
+        };
+
+    }
+
+
+    return ContentService
+    .createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
+
+
+  }catch(err){
+
+    return ContentService
+    .createTextOutput(
+      JSON.stringify({
+        success:false,
+        error:err.message
+      })
+    )
+    .setMimeType(ContentService.MimeType.JSON);
+
+  }
+
+}
+
+
+
+
+
+
+// ================================================================
+// FUNGSI MASTER FIR
+// ================================================================
+function getMasterFIR() {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName('MASTER_FIR');
+  if (!sheet) return { success: false, error: 'Sheet MASTER_FIR tidak ditemukan' };
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const rows = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = row[idx]; });
+    rows.push(obj);
+  }
+  return { success: true, data: rows };
+}
+
+function getFIRByNo(firNo) {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('MASTER_FIR');
+  if (!sheet) return { success: false, error: 'Sheet MASTER_FIR tidak ditemukan' };
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    if (row[headers.indexOf('FIR_ID')] === firNo) {
+      const obj = {};
+      headers.forEach((h, idx) => { obj[h] = row[idx]; });
+      return { success: true, data: obj };
+    }
+  }
+  return { success: false, error: 'FIR tidak ditemukan' };
+}
+
+function saveMasterFIR(params) {
+
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName('MASTER_FIR');
+
+  if (!sheet) {
+    return {
+      success:false,
+      error:'Sheet MASTER_FIR tidak ditemukan'
+    };
+  }
+
+
+  const row = [
+
+    params.firNo || '',
+    params.firName || '',
+    params.product || '',
+    params.model || '',
+    params.revision || '1',
+    params.status || 'ACTIVE',
+    params.createdBy || '',
+    params.createdDate || new Date(),
+    params.notes || ''
+
+  ];
+
+
+  sheet.appendRow(row);
+
+
+  return {
+    success:true,
+    message:'FIR berhasil disimpan'
+  };
+
+}
+
+function saveElectricalTemplate(params){
+
+  const ss =
+    SpreadsheetApp.openById(SPREADSHEET_ID);
+
+  const sheet =
+    ss.getSheetByName("ELECTRICAL_TEMPLATE");
+
+  if(!sheet){
+
+    return {
+      success:false,
+      error:"Sheet ELECTRICAL_TEMPLATE tidak ditemukan"
+    };
+
+  }
+
+  const items =
+    JSON.parse(params.items || "[]");
+
+  const firId =
+    params.firId || "";
+
+  const data =
+    sheet.getDataRange().getValues();
+
+  for(let i=data.length;i>=2;i--){
+
+    if(data[i-1][0] == firId){
+
+      sheet.deleteRow(i);
+
+    }
+
+  }
+
+  items.forEach((item,index)=>{
+
+    sheet.appendRow([
+      firId,
+      index + 1,
+      item.parameter || "",
+      item.spesifikasi || ""
+    ]);
+
+  });
+
+  return {
+    success:true
+  };
+
+}
+
+
+
+
+
+// ================================================================
+// FUNGSI VISUAL INSPECTION
+// ================================================================
+function getVisualInspection() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('VISUAL_TEMPLATE');
+  if (!sheet) return { success: false, error: 'Sheet VISUAL_TEMPLATE tidak ditemukan' };
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const rows = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = row[idx]; });
+    rows.push(obj);
+  }
+  return { success: true, data: rows };
+}
+
+function saveVisualInspection(params){
+
+  const ss =
+    SpreadsheetApp.openById(SPREADSHEET_ID);
+
+
+  const sheet =
+    ss.getSheetByName("VISUAL_TEMPLATE");
+
+
+  if(!sheet){
+    return {
+      success:false,
+      error:"Sheet VISUAL_TEMPLATE tidak ditemukan"
+    };
+  }
+
+
+  const firId =
+    params.firId;
+
+
+  const items =
+    JSON.parse(params.items || "[]");
+
+
+  if(!firId){
+    return {
+      success:false,
+      error:"FIR ID kosong"
+    };
+  }
+
+
+
+  // hapus template FIR lama
+  const data =
+    sheet.getDataRange().getValues();
+
+
+  for(let i=data.length;i>=2;i--){
+
+    if(data[i-1][0]==firId){
+
+      sheet.deleteRow(i);
+
+    }
+
+  }
+
+
+
+  // simpan baru
+
+  items.forEach((item,index)=>{
+
+
+    sheet.appendRow([
+
+      firId,
+
+      index+1,
+
+      item.parameter,
+
+      item.spesifikasi
+
+    ]);
+
+
+  });
+
+
+
+  return {
+
+    success:true,
+
+    message:"Visual template tersimpan"
+
+  };
+
+}
+
+// ================================================================
+// FUNGSI ELECTRICAL SAFETY TEST
+// ================================================================
+function getElectricalSafetyTest() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('hasilElectrical');
+  if (!sheet) return { success: false, error: 'Sheet hasilElectrical tidak ditemukan' };
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const rows = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = row[idx]; });
+    rows.push(obj);
+  }
+  return { success: true, data: rows };
+}
+
+function saveElectricalSafetyTest(params) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('hasilElectrical');
+  if (!sheet) return { success: false, error: 'Sheet hasilElectrical tidak ditemukan' };
+  const items = JSON.parse(params.items || '[]');
+  const firNo = params.firNo || '';
+  const tanggal = params.tanggal || '';
+  const catatan = params.catatan || '';
+  const hasil = params.hasil || 'PASS';
+  const id = new Date().getTime();
+  for (let item of items) {
+    const row = [
+      id,
+      firNo,
+      tanggal,
+      item.parameter || '',
+      item.spesifikasi || '',
+      item.hasil || '',
+      catatan
+    ];
+    sheet.appendRow(row);
+  }
+  return { success: true };
+}
+
+// ================================================================
+// FUNGSI PERFORMANCE
+// ================================================================
+function getPerformanceTemplate(product, model){
+
+  Logger.log("Product dari HTML = [" + product + "]");
+  Logger.log("Model dari HTML   = [" + model + "]");
+
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName("PERFORMANCE_TEMPLATE");
+
+  const data = sheet.getDataRange().getValues();
+
+  const rows=[];
+
+  for(let i=1;i<data.length;i++){
+
+    Logger.log(
+      "Sheet = [" +
+      data[i][1] +
+      "] [" +
+      data[i][2] +
+      "]"
+    );
+
+    if(
+      String(data[i][1]).trim() == String(product).trim() &&
+      String(data[i][2]).trim() == String(model).trim()
+    ){
+
+      Logger.log("MATCH");
+
+      rows.push({
+        PRODUCT:data[i][1],
+        MODEL:data[i][2],
+        TEST_GROUP:data[i][3],
+        ROW_NO:data[i][4],
+        COL1:data[i][5],
+        COL2:data[i][6],
+        COL3:data[i][7],
+        COL4:data[i][8],
+        COL5:data[i][9],
+        COL6:data[i][10],
+        COL7:data[i][11],
+        COL8:data[i][12],
+        COL9:data[i][13],
+        COL10:data[i][14],
+        COL11:data[i][15],
+        COL12:data[i][16],
+        COL13:data[i][17],
+        COL14:data[i][18],
+        COL15:data[i][19]
+      });
+
+    }
+
+  }
+
+  Logger.log(rows);
+
+  return {
+    success:true,
+    data:rows
+  };
+
+}
+
+function savePerformanceHeader(params) {
+
+  Logger.log("===== SAVE HEADER =====");
+  Logger.log(JSON.stringify(params));
+
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+
+  const sheet = ss.getSheetByName("PERFORMANCE_TEMPLATE");
+
+  if (!sheet) {
+
+    return {
+      success: false,
+      error: "Sheet PERFORMANCE_TEMPLATE tidak ditemukan"
+    };
+
+  }
+
+  const firId = String(params.firId || "").trim();
+  const product = String(params.product || "").trim();
+  const model = String(params.model || "").trim();
+  const testGroup = String(params.testGroup || "").trim();
+
+  const headers = JSON.parse(params.headers || "[]");
+
+  Logger.log(headers);
+
+
+
+
+  if (!firId) {
+    return {
+      success: false,
+      error: "FIR ID kosong"
+    };
+  }
+
+  //--------------------------------------------------
+  // Hapus seluruh template FIR lama
+  //--------------------------------------------------
+
+  const data = sheet.getDataRange().getValues();
+  for (let i = data.length; i >= 2; i--) {
+    if (
+      data[i - 1][0] == firId &&
+      data[i - 1][1] == product &&
+      data[i - 1][2] == model &&
+      data[i - 1][3] == testGroup &&
+      Number(data[i - 1][4]) > 0
+    ){
+      sheet.deleteRow(i);
+    }
+  }
+
+
+
+  //--------------------------------------------------
+  // Siapkan satu baris HEADER
+  //--------------------------------------------------
+
+  const row = [
+
+    firId,
+    product,
+    model,
+    testGroup,
+    0
+
+  ];
+
+  for (let i = 0; i < 15; i++) {
+
+    row.push(headers[i] || "");
+
+  }
+
+  Logger.log("SAVE PERFORMANCE FIR = "+firId);
+
+  sheet.appendRow(row);
+
+  Logger.log("HEADER BERHASIL DISIMPAN");
+
+  return {
+
+    success: true,
+    message: "Header Performance berhasil disimpan"
+
+  };
+
+}
+
+function getPerformanceTest() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('hasilPerformance');
+  if (!sheet) return { success: false, error: 'Sheet hasilPerformance tidak ditemukan' };
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  const rows = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = row[idx]; });
+    rows.push(obj);
+  }
+  return { success: true, data: rows };
+}
+
+function savePerformanceTest(params) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('hasilPerformance');
+  if (!sheet) return { success: false, error: 'Sheet hasilPerformance tidak ditemukan' };
+  const items = JSON.parse(params.items || '[]');
+  const firNo = params.firNo || '';
+  const tanggal = params.tanggal || '';
+  const hasil = params.hasil || 'PASS';
+  const catatan = params.catatan || '';
+  const id = new Date().getTime();
+  for (let item of items) {
+    const row = [
+      id,
+      firNo,
+      tanggal,
+      item.NO || '',
+      item.COL1_VALUE || '',
+      item.COL2_VALUE || '',
+      item.COL3_VALUE || '',
+      item.COL4_VALUE || '',
+      item.COL5_VALUE || '',
+      item.COL6_VALUE || '',
+      item.COL7_VALUE || '',
+      item.COL8_VALUE || '',
+      item.COL9_VALUE || '',
+      item.COL10_VALUE || '',
+      item.COL11_VALUE || '',
+      item.COL12_VALUE || '',
+      item.COL13_VALUE || '',
+      item.COL14_VALUE || '',
+      item.COL15_VALUE || '',
+      hasil,
+      catatan
+    ];
+    sheet.appendRow(row);
+  }
+  return { success: true };
+}
+
+function getFIRTemplate(firId){
+
+
+const ss =
+SpreadsheetApp.getActiveSpreadsheet();
+
+
+let response = {
+
+success:true,
+
+fir:{},
+
+visual:[],
+
+electrical:[],
+
+performance:[]
+
+};
+
+
+
+// =====================
+// MASTER FIR
+// =====================
+
+let sh =
+ss.getSheetByName("MASTER_FIR");
+
+
+let data =
+sh.getDataRange().getValues();
+
+
+let header=data[0];
+
+
+
+for(let i=1;i<data.length;i++){
+
+
+ if(data[i][0]==firId){
+
+
+   header.forEach((h,j)=>{
+
+    response.fir[h]=data[i][j];
+
+   });
+
+
+ }
+
+}
+
+
+
+if(Object.keys(response.fir).length==0){
+
+return {
+
+success:false,
+
+error:"FIR tidak ditemukan"
+
+};
+
+}
+
+
+
+
+// =====================
+// VISUAL
+// =====================
+
+
+sh =
+ss.getSheetByName("VISUAL_TEMPLATE");
+
+
+if(sh){
+
+
+data =
+sh.getDataRange().getValues();
+
+
+
+for(let i=1;i<data.length;i++){
+
+
+ if(data[i][0]==firId){
+
+
+ response.visual.push({
+
+ no:data[i][1],
+
+ parameter:data[i][2],
+
+ spesifikasi:data[i][3]
+
+ });
+
+
+ }
+
+}
+
+
+}
+
+
+
+
+// =====================
+// ELECTRICAL
+// =====================
+
+
+sh =
+ss.getSheetByName("ELECTRICAL_TEMPLATE");
+
+
+if(sh){
+
+
+data =
+sh.getDataRange().getValues();
+
+
+
+for(let i=1;i<data.length;i++){
+
+
+ if(data[i][0]==firId){
+
+
+ response.electrical.push({
+
+ no:data[i][1],
+
+ parameter:data[i][2],
+
+ spesifikasi:data[i][3]
+
+ });
+
+
+ }
+
+
+}
+
+
+}
+
+
+
+
+// =====================
+// PERFORMANCE
+// =====================
+
+
+sh =
+ss.getSheetByName("PERFORMANCE_TEMPLATE");
+
+
+if(sh){
+
+
+data =
+sh.getDataRange().getValues();
+
+
+let h=data[0];
+
+
+
+for(let i=1;i<data.length;i++){
+
+
+
+if(data[i][0]==firId){
+
+
+let obj={};
+
+
+
+h.forEach((x,j)=>{
+
+
+obj[x]=data[i][j];
+
+
+});
+
+
+
+response.performance.push(obj);
+
+
+
+}
+
+
+}
+
+
+}
+
+
+
+return response;
+
+
+}
+
+
+function getVisualTemplate(firId){
+
+  const ss =
+    SpreadsheetApp.openById(SPREADSHEET_ID);
+
+  const sheet =
+    ss.getSheetByName("VISUAL_TEMPLATE");
+
+  if(!sheet){
+
+    return {
+      success:false,
+      error:"Sheet VISUAL_TEMPLATE tidak ditemukan"
+    };
+
+  }
+
+  const data =
+    sheet.getDataRange().getValues();
+
+  const rows=[];
+
+  for(let i=1;i<data.length;i++){
+
+    if(data[i][0] == firId){
+
+      rows.push({
+        FIR_ID:data[i][0],
+        NO:data[i][1],
+        PARAMETER:data[i][2],
+        SPESIFIKASI:data[i][3]
+      });
+
+    }
+
+  }
+
+  return {
+    success:true,
+    data:rows
+  };
+
+}
+
+function getElectricalTemplate(firId){
+
+  const ss =
+    SpreadsheetApp.openById(SPREADSHEET_ID);
+
+  const sheet =
+    ss.getSheetByName("ELECTRICAL_TEMPLATE");
+
+  if(!sheet){
+
+    return {
+      success:false,
+      error:"Sheet ELECTRICAL_TEMPLATE tidak ditemukan"
+    };
+
+  }
+
+  const data =
+    sheet.getDataRange().getValues();
+
+  const rows=[];
+
+  for(let i=1;i<data.length;i++){
+
+    if(data[i][0] == firId){
+
+      rows.push({
+        FIR_ID:data[i][0],
+        NO:data[i][1],
+        PARAMETER:data[i][2],
+        SPESIFIKASI:data[i][3]
+      });
+
+    }
+
+  }
+
+  return {
+    success:true,
+    data:rows
+  };
+
+}
+
+function savePerformanceTemplate(params) {
+
+  Logger.log("===== SAVE PERFORMANCE =====");
+  Logger.log(params);
+
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+
+
+
+  const sheet = ss.getSheetByName("PERFORMANCE_TEMPLATE");
+
+  if (!sheet) {
+
+    return {
+      success: false,
+      error: "Sheet PERFORMANCE_TEMPLATE tidak ditemukan"
+    };
+
+  }
+
+  //------------------------------------
+  // Data dari HTML
+  //------------------------------------
+
+  const firId = params.firId || "";
+  const product = params.product || "";
+  const model = params.model || "";
+  const testGroup = params.testGroup || "";
+
+  const rows = JSON.parse(params.rows || "[]");
+
+  Logger.log("FIR ID = " + firId);
+  Logger.log("PRODUCT = " + product);
+  Logger.log("MODEL = " + model);
+  Logger.log("TEST GROUP = " + testGroup);
+  Logger.log("ROWS = ");
+  Logger.log(JSON.stringify(rows));
+
+  //------------------------------------
+  // Hapus template lama
+  //------------------------------------
+
+  const data = sheet.getDataRange().getValues();
+
+  for (let i = data.length; i >= 2; i--) {
+
+    if (
+      data[i - 1][0] == firId &&
+      data[i - 1][1] == product &&
+      data[i - 1][2] == model &&
+      data[i - 1][3] == testGroup
+    ) {
+
+      sheet.deleteRow(i);
+
+    }
+
+  }
+
+  //------------------------------------
+  // Simpan template baru
+  //------------------------------------
+
+  rows.forEach(function(row){
+
+    let newRow = [
+
+      firId,
+      product,
+      model,
+      testGroup,
+      row.ROW_NO
+
+    ];
+
+    // isi COL1 sampai COL15
+
+    for(let i=1;i<=15;i++){
+
+      newRow.push(
+        row["COL"+i] || ""
+      );
+
+    }
+
+    Logger.log("MENYIMPAN BARIS");
+    Logger.log(JSON.stringify(newRow));
+
+
+    sheet.appendRow(newRow);
+
+  });
+
+  return {
+
+    success:true,
+    message:"Template berhasil disimpan"
+
+  };
+
+}
+
+function getPerformanceTemplateBuilder(product, model){
+
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName("PERFORMANCE_TEMPLATE");
+
+  if (!sheet) {
+    return {
+      success:false,
+      error:"Sheet PERFORMANCE_TEMPLATE tidak ditemukan"
+    };
+  }
+
+  const data = sheet.getDataRange().getValues();
+
+  const rows = [];
+
+  for (let i = 1; i < data.length; i++) {
+
+    if (
+      String(data[i][1]).trim() == String(product).trim() &&
+      String(data[i][2]).trim() == String(model).trim()
+    ) {
+
+      const obj = {
+        PRODUCT: data[i][1],
+        MODEL: data[i][2],
+        TEST_GROUP: data[i][3],
+        ROW_NO: data[i][4]
+      };
+
+      for (let c = 1; c <= 15; c++) {
+        obj["COL" + c] = data[i][4 + c];
+      }
+
+      rows.push(obj);
+
+    }
+
+  }
+
+  return {
+    success:true,
+    data:rows
+  };
+
+}

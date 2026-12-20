@@ -1,0 +1,633 @@
+const API_URL = "https://script.google.com/macros/s/AKfycbx4yEr_GFmm4fDOmIX6ZfjdFGjm9inXPX7bxKYZFrKffMBNwYaCi3C-Y1cff7ArYfIcNQ/exec";
+
+
+
+// =======================================
+// TAB MENU QC
+// =======================================
+
+const tabHeaders =
+document.querySelectorAll(".tab-item");
+
+function showLoading(){
+  const overlay =
+  document.getElementById(
+    "loadingOverlay"
+  );
+
+  if(overlay){
+    overlay.style.display = 
+    "flex";
+  }
+}
+
+
+function hideLoading(){
+  const overlay = 
+  document.getElementById(
+    "loadingOverlay"
+  );
+
+  if(overlay){
+    overlay.style.display =
+    "none";
+  }
+}
+
+
+
+const panels = {
+
+
+
+  tabDashboard:
+  document.getElementById(
+    "tabDashboard"
+  ),
+
+  tabCustomer:
+  document.getElementById(
+    "tabCustomer"
+  ),
+
+  tabJadwal:
+  document.getElementById(
+    "tabJadwal"
+  ),
+
+  tabQC:
+  document.getElementById(
+    "tabQC"
+  ),
+
+  tabHistory:
+  document.getElementById(
+    "tabHistory"
+  )
+
+};
+
+async function loadRequestQC(){
+
+ showLoading();
+ const container = document.getElementById("requestQCContainer");
+ try{
+   const response = await fetch(`${API_URL}?action=getRequestQC`);
+   const result = await response.json();
+   console.log(result);
+
+   if(
+     !result.success ||
+     !result.data
+
+    ){
+     container.innerHTML = "Data tidak ditemukan";
+     return;
+   }
+   renderRequestQC(
+     result.data
+   );
+
+   hideLoading();
+
+
+  }
+
+  catch(error){
+    console.error(error);
+    container.innerHTML = "Gagal memuat data";
+
+    
+  }
+ 
+
+}
+
+function formatDateTime(dateString){
+  if(!dateString) return "";
+  const date = new Date(dateString);
+  if(isNaN(date.getTime())){
+    return dateString;
+  }
+
+  return date.toLocaleString(
+    "id-ID",
+    {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }
+  );
+}
+
+
+
+function renderRequestQC(data){
+
+  const container =
+    document.getElementById(
+      "requestQCContainer"
+    );
+
+  let html = `
+    <table class="service-table">
+
+      <thead>
+
+        <tr>
+
+          <th>No Service</th>
+          <th>Request Date</th>
+          <th>QC Count</th>
+          <th>Request By</th>
+          <th>Technician Note</th>
+          <th>Status</th>
+          <th>Created At</th>
+          <th>Aksi</th>
+
+        </tr>
+
+      </thead>
+
+      <tbody>
+  `;
+
+  data.forEach(row => {
+
+    html += `
+      <tr>
+
+        <td>${row.NO_SERVICE || ""}</td>
+        <td>${formatDateTime(row.REQUEST_DATE)}</td>
+        <td>${row.QC_COUNT || ""}</td>
+        <td>${row.REQUEST_BY || ""}</td>
+        <td>${row.TECHNICIAN_NOTE || ""}</td>
+        <td>${row.QC_STATUS || ""}</td>
+        <td>${formatDateTime(row.CREATED_AT)}</td>
+
+        <td>
+
+          <button
+            class="btn-secondary"
+            onclick="confirmQC('${row.NO_SERVICE}')"
+            ${row.QC_STATUS === 'ONSCHEDULE' ? 'disabled' : ''}
+            style="
+            ${row.QC_STATUS === 'ONSCHEDULE'
+              ? 'background:#999;cursor:not-allowed;'
+              : ''
+              }
+            "
+          > 
+           ${
+            row.QC_STATUS === 'ONSCHEDULE'
+            ? 'Terkonfirmasi'
+            : 'Konfirmasi'
+           }
+
+          </button>
+
+
+
+        </td>
+
+      </tr>
+    `;
+
+  });
+
+  html += `
+      </tbody>
+
+    </table>
+  `;
+
+  container.innerHTML =
+    html;
+
+}
+
+async function confirmQC(noService){
+
+  try{
+
+    const response = await fetch(
+      `${API_URL}?action=confirmQC&noService=${encodeURIComponent(noService)}`
+    );
+
+    const result = await response.json();
+
+    if(!result.success){
+      alert(result.error);
+      return;
+    }
+
+    fillCustomerData(
+      result.data
+    );
+
+    switchTab(
+      "tabCustomer"
+    );
+
+    loadRequestQC();
+
+  }
+  catch(err){
+
+    console.error(err);
+
+    alert(
+      "Gagal konfirmasi QC"
+    );
+
+  }
+
+}
+
+function fillCustomerData(data){
+
+  document.getElementById("qcNoServiceField").value = data.noService;
+
+  document.getElementById("qcNo").value =
+    data.noService || "";
+
+  document.getElementById(
+    "qcRequestDate"
+  ).value = formatTanggal(
+    data.requestDate
+  );
+
+  document.getElementById("qcCustomer").value =
+    data.customer || "";
+
+  document.getElementById("qcAlat").value =
+    data.alat || "";
+
+  document.getElementById("qcTipeAlat").value =
+    data.tipeAlat || data.tipe || "";
+
+  document.getElementById("qcSN").value =
+    data.sn || "";
+
+  document.getElementById("qcCount").value =
+    data.qcCount || "";
+
+  document.getElementById("qcRequestBy").value =
+    data.requestBy || "";
+
+  document.getElementById("qcTechnicianNote").value =
+    data.technicianNote || "";
+
+}
+
+// =======================================
+// SWITCH TAB
+// =======================================
+
+function switchTab(activeTabId){
+
+  Object.values(panels)
+  .forEach(panel => {
+
+    if(panel){
+
+      panel.classList.remove(
+        "active-panel"
+      );
+
+    }
+
+  });
+
+  tabHeaders.forEach(tab => {
+
+    tab.classList.remove(
+      "active"
+    );
+
+  });
+
+  if(panels[activeTabId]){
+
+    panels[activeTabId]
+    .classList.add(
+      "active-panel"
+    );
+
+  }
+
+  const activeHeader =
+  document.querySelector(
+    `.tab-item[data-tab="${activeTabId}"]`
+  );
+
+  if(activeHeader){
+
+    activeHeader.classList.add(
+      "active"
+    );
+
+  }
+
+}
+
+// =======================================
+// CLICK EVENT TAB
+// =======================================
+
+tabHeaders.forEach(tab => {
+
+  tab.addEventListener(
+    "click",
+    function(){
+
+      const tabId =
+      this.getAttribute(
+        "data-tab"
+      );
+
+      switchTab(tabId);
+
+    }
+  );
+
+});
+
+document.addEventListener(
+  "DOMContentLoaded",
+  () => {
+    loadRequestQC();
+    loadActiveQC();
+  }
+);
+
+function formatTanggal(dateString){
+
+  if(!dateString) return "";
+
+  const date =
+    new Date(dateString);
+
+  if(isNaN(date.getTime())){
+    return dateString;
+  }
+
+  return date.toLocaleDateString(
+    "id-ID",
+    {
+      day:"2-digit",
+      month:"2-digit",
+      year:"numeric"
+    }
+  );
+
+}
+
+async function saveQCSchedule(){
+
+  const noService =
+    document.getElementById(
+      "qcNoServiceField"
+    ).value;
+
+  const tanggalQC =
+    document.getElementById(
+      "jadwalTanggalQC"
+    ).value;
+
+  const petugasQC =
+    document.getElementById(
+      "jadwalPetugasQC"
+    ).value;
+
+  const catatan =
+    document.getElementById(
+      "jadwalCatatan"
+    ).value;
+
+  if(!noService){
+    alert("Pilih Request QC terlebih dahulu");
+    return;
+  }
+
+  if(!tanggalQC || !petugasQC){
+    alert(
+      "Tanggal QC dan Petugas QC wajib diisi"
+    );
+    return;
+  }
+
+  const response =
+    await fetch(API_URL,{
+      method:"POST",
+      mode:"no-cors",
+      headers:{
+        "Content-Type":
+        "text/plain;charset=utf-8"
+      },
+      body:JSON.stringify({
+        action:"saveQCSchedule",
+        noService,
+        tanggalQC,
+        petugasQC,
+        catatan
+      })
+    });
+
+  alert(
+    "Jadwal QC berhasil dikirim"
+  );
+
+  document.getElementById(
+    "jadwalTanggalQC"
+  ).value = "";
+
+  document.getElementById(
+    "jadwalPetugasQC"
+  ).value = "";
+
+  document.getElementById(
+    "jadwalCatatan"
+  ).value = "";
+
+  document.getElementById(
+   "qcNoServiceField"
+  ).value = "";
+
+  document.getElementById("qcNo").value = "";
+  document.getElementById("qcRequestDate").value = "";
+  document.getElementById("qcCustomer").value = "";
+  document.getElementById("qcAlat").value = "";
+  document.getElementById("qcTipeAlat").value = "";
+  document.getElementById("qcSN").value = "";
+  document.getElementById("qcCount").value = "";
+  document.getElementById("qcRequestBy").value = "";
+  document.getElementById("qcTechnicianNote").value = "";  
+
+  loadRequestQC();
+  loadActiveQC();
+
+  switchTab("tabDashboard");  
+
+}
+
+async function loadActiveQC(){
+
+
+ const container =
+ document.getElementById(
+ "activeQCContainer"
+ );
+
+ if(!container){
+  return;
+ }
+
+
+ try{
+
+
+ const response =
+ await fetch(
+  `${API_URL}?action=getActiveQC`
+  
+ );
+
+
+ const result =
+ await response.json();
+
+
+
+ if(
+ !result.success
+ ){
+
+ container.innerHTML =
+ "Tidak ada QC aktif";
+
+ return;
+
+ }
+
+
+ renderActiveQC(
+  result.data
+ );
+
+
+ }
+ catch(err){
+
+ console.error(err);
+
+ container.innerHTML =
+ "Gagal load QC";
+
+ }
+
+
+}
+
+function renderActiveQC(data){
+
+  const container =
+    document.getElementById(
+      "activeQCContainer"
+    );
+
+
+  let html = `
+
+    <table class="service-table">
+
+    <thead>
+
+      <tr>
+
+        <th>QC ID</th>
+        <th>No Service</th>
+        <th>Customer</th>
+        <th>Alat</th>
+        <th>Tanggal QC</th>
+        <th>Petugas</th>
+        <th>Status</th>
+
+      </tr>
+
+    </thead>
+
+
+    <tbody>
+
+  `;
+
+
+  data.forEach(row=>{
+
+
+    html += `
+
+      <tr>
+
+        <td>
+          ${row.QC_ID || ""}
+        </td>
+
+
+        <td>
+          ${row.NO_SERVICE || ""}
+        </td>
+
+
+        <td>
+          ${row.Customer || ""}
+        </td>
+
+
+        <td>
+          ${row.Alat || ""}
+        </td>
+
+
+        <td>
+          ${formatTanggal(
+            row.QC_SCHEDULE
+          )}
+        </td>
+
+
+        <td>
+          ${row.QC_STAFF || ""}
+        </td>
+
+
+        <td>
+          ${row.QC_STATUS || ""}
+        </td>
+
+
+      </tr>
+
+
+    `;
+
+
+  });
+
+
+  html += `
+
+    </tbody>
+
+    </table>
+
+  `;
+
+
+  container.innerHTML =
+    html;
+
+
+}
+

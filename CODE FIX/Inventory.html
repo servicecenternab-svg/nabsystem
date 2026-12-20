@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory Center · NAB QC Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #0B1120, #0F172A);
+      color: #E9EDF2;
+      padding: 1.5rem;
+      min-height: 100vh;
+    }
+    .dashboard-container { max-width: 1550px; margin: 0 auto; }
+
+    /* HEADER */
+    .header-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+      padding-bottom: 1rem;
+    }
+    .brand h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFFFFF, #94A3B8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .custom-logo {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    }
+    .tagline { font-size: .75rem; color: #7E8A98; margin-top: 4px; white-space: nowrap; }
+    .badge-status {
+      background: rgba(6, 182, 212, 0.12);
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: .8rem;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: #A5F3FC;
+    }
+
+    /* MAIN LAYOUT */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* SIDEBAR TABS */
+    .sidebar-tabs {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(2px);
+      border-radius: 24px;
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      box-shadow: 0 15px 30px -10px rgba(0,0,0,0.5);
+    }
+    .tab-item {
+      padding: 0.85rem 1rem;
+      font-weight: 600;
+      font-size: .9rem;
+      color: #94A3B8;
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: transparent;
+      border: none;
+      width: 100%;
+      text-align: left;
+    }
+    .tab-item i { font-size: 1.1rem; color: #64748B; width: 20px; text-align: center; }
+    .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
+    .tab-item.active {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+    }
+    .tab-item.active i { color: #FFFFFF; }
+
+    /* CONTENT CARD */
+    .card-elegant {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(2px);
+      border-radius: 24px;
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      box-shadow: 0 25px 40px -12px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+    .form-header {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .form-header i { font-size: 1.5rem; color: #3B82F6; }
+    .form-header h3 { font-weight: 600; font-size: 1.2rem; }
+
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active-panel { display: block; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:translateY(0); } }
+
+    .form-body { padding: 1.5rem; }
+
+    /* GRID & INPUTS */
+    .grid-pro {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .input-group label {
+      font-size: .7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #9CA3AF;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .input-group label i { font-size: .7rem; color: #3B82F6; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      background: #020617CC;
+      border: 1px solid #1E293B;
+      color: #F1F5F9;
+      border-radius: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: .85rem;
+      transition: all .2s;
+      outline: none;
+    }
+    input:disabled, textarea:disabled, select:disabled {
+      background: #090D16;
+      border-color: #0F172A;
+      color: #475569;
+      cursor: not-allowed;
+    }
+    textarea { resize: vertical; min-height: 50px; }
+    input:focus, select:focus, textarea:focus {
+      border-color: #3B82F6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+      background: #0F172A;
+    }
+    .full-width { grid-column: 1 / -1; }
+
+    /* BUTTONS */
+    .btn-secondary {
+      background: rgba(37,99,235,0.2);
+      border: 1px solid #3B82F6;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: .85rem;
+      color: #93C5FD;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: .2s;
+    }
+    .btn-secondary:hover { background: rgba(37,99,235,0.4); color: white; }
+    .btn-danger {
+      background: #dc2626; color: white; border: none; padding: 6px 10px;
+      border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.75rem;
+    }
+    .btn-danger:hover { background: #b91c1c; }
+
+    /* TABEL */
+    .service-table-container {
+      background: #0F172A;
+      border-radius: 16px;
+      border: 1px solid #1E293B;
+      margin-top: 0.5rem;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 380px;
+    }
+    .service-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .75rem;
+      white-space: nowrap;
+    }
+    .service-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #1E3A8A;
+      color: #93C5FD;
+      text-align: left;
+      padding: 10px 8px;
+      font-weight: 600;
+      border-bottom: 2px solid #1E293B;
+    }
+    .service-table td { padding: 8px; border-bottom: 1px solid #1E293B; }
+    .service-table tbody tr:hover { background: rgba(59,130,246,0.15); }
+    .text-center { text-align: center; }
+    .text-muted { color: #6b7280; }
+
+    /* DASHBOARD STATS */
+    .dashboard-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 18px;
+      padding: 1.2rem;
+      border: 1px solid rgba(59,130,246,0.3);
+    }
+    .stat-icon { font-size: 1.5rem; color: #3B82F6; margin-bottom: .4rem; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: white; }
+    .stat-label { font-size: .7rem; text-transform: uppercase; color: #9CA3AF; letter-spacing: 1px; }
+
+    #loadingOverlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      color: white;
+      font-size: 1.2rem;
+      backdrop-filter: blur(4px);
+    }
+    #loadingOverlay i { font-size: 2.5rem; color: #3B82F6; margin-right: 14px; }
+    .divider-light { height: 1px; background: radial-gradient(circle,#334155,transparent); margin: 1rem 0; }
+    .action-buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .msg-success { background: rgba(16,185,129,0.2); border: 1px solid #10B981; color: #6EE7B7; padding: 10px; border-radius: 8px; margin-top: 10px; }
+    .msg-error { background: rgba(239,68,68,0.2); border: 1px solid #EF4444; color: #FCA5A5; padding: 10px; border-radius: 8px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <header class="header-section">
+    <div class="brand">
+      <div class="brand-main">
+        <img src="logo-nab.png" alt="NAB Logo" class="custom-logo" />
+        <div class="title-wrapper">
+          <h1>Inventory Management Center</h1>
+          <div class="tagline">Pengelolaan Inbound · Outbound · Control Stok Real-time</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:15px;align-items:center;flex-wrap:wrap;">
+      <div class="badge-status"><i class="fas fa-user"></i> Admin Gudang</div>
+      <div class="badge-status"><i class="fas fa-warehouse"></i> Inventory Sheet</div>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- SIDEBAR TABS -->
+    <div class="sidebar-tabs" id="tabHeaders">
+      <button class="tab-item active" data-tab="tabDashboard"><i class="fas fa-chart-line"></i> Summary Stok</button>
+      <button class="tab-item" data-tab="tabInbound"><i class="fas fa-arrow-down"></i> Barang Masuk (IN)</button>
+      <button class="tab-item" data-tab="tabOutbound"><i class="fas fa-arrow-up"></i> Barang Keluar (OUT)</button>
+      <button class="tab-item" data-tab="tabTotalStok"><i class="fas fa-boxes"></i> Master Stok Item</button>
+    </div>
+
+    <div class="card-elegant">
+      <div class="form-header">
+        <i class="fas fa-cubes"></i>
+        <h3>Gudang & Control Material</h3>
+      </div>
+
+      <div class="form-body">
+
+        <!-- 1. DASHBOARD -->
+        <div id="tabDashboard" class="tab-panel active-panel">
+          <div class="dashboard-cards">
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-arrow-circle-down"></i></div>
+              <div class="stat-value" id="totalTransIn">0</div>
+              <div class="stat-label">Transaksi Masuk</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-arrow-circle-up"></i></div>
+              <div class="stat-value" id="totalTransOut">0</div>
+              <div class="stat-label">Transaksi Keluar</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-cubes"></i></div>
+              <div class="stat-value" id="totalUniqueItems">0</div>
+              <div class="stat-label">Total Jenis Item</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-exclamation-triangle" style="color:#EF4444;"></i></div>
+              <div class="stat-value" id="totalWarningStock">0</div>
+              <div class="stat-label">Stok Reorder / Habis</div>
+            </div>
+          </div>
+          <p style="color:#94A3B8; font-size:0.9rem;"><i class="fas fa-info-circle"></i> Data tersinkronisasi otomatis dengan Database Inventory Google Sheet.</p>
+          <div class="divider-light"></div>
+          <button class="btn-secondary" onclick="loadAllInventoryData()"><i class="fas fa-sync"></i> Synchronize All Data</button>
+        </div>
+
+        <!-- 2. TRANSAKSI MASUK (INBOUND) -->
+        <div id="tabInbound" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;display:flex;align-items:center;gap:10px;">
+            <i class="fas fa-arrow-down" style="color:#10B981;"></i> Input Barang Masuk (IN)
+          </h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="fas fa-id-card"></i> TRANSACTION_ID</label>
+              <input type="text" id="inTransId" placeholder="Auto Generate (IN-0001)" readonly />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar"></i> TANGGAL MASUK</label>
+              <input type="datetime-local" id="inTransDate" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-layer-group"></i> CATEGORY</label>
+              <select id="inCategory" onchange="filterItemOptions('IN')">
+                <option value="">-- Pilih Category --</option>
+                <option value="BAHAN BAKU">BAHAN BAKU</option>
+                <option value="PART">PART</option>
+                <option value="SUB-ASSEMBLY">SUB-ASSEMBLY (Child/Modul)</option>
+                <option value="SPAREPART">SPAREPART</option>
+                <option value="PACKAGING">PACKAGING</option>
+                <option value="AKSESORIS">AKSESORIS</option>
+                <option value="PRODUCT">PRODUCT (Finished Goods)</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-barcode"></i> PILIH ITEM / BARANG</label>
+              <select id="inItemCode" onchange="autoFillItemDetails('IN')">
+                <option value="">-- Pilih Category Terlebih Dahulu --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-list-ul"></i> LIST CATEGORY</label>
+              <input type="text" id="inListCategory" placeholder="Auto Fill" readonly />
+            </div>
+            <!-- UBAH MENJADI DROPDOWN MANUFACTURER -->
+            <div class="input-group">
+              <label><i class="fas fa-building"></i> MANUFACTURER</label>
+              <select id="inManufacturerName">
+                <option value="">-- Pilih Manufacturer --</option>
+              </select>
+              <input type="hidden" id="inManufacturerId" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-sort-numeric-up"></i> QTY MASUK</label>
+              <input type="number" id="inQty" min="1" value="1" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-weight-hanging"></i> SATUAN (UNIT)</label>
+              <input type="text" id="inUnit" placeholder="Auto Fill" readonly />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-truck-loading"></i> ASAL BARANG (SOURCE)</label>
+              <select id="inSourceType">
+                <option value="Supplier">Supplier / External</option>
+                <option value="Hasil Produksi BOM">Hasil Produksi / Perakitan BOM</option>
+                <option value="Retur">Retur / Return Material</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-file-invoice"></i> NO. PO / NOMOR REFF</label>
+              <input type="text" id="inRefNo" placeholder="PO-12345 / SJ-999 / WO-01" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> CATATAN</label>
+              <textarea id="inNotes" placeholder="Catatan transaksi masuk..." rows="2"></textarea>
+            </div>
+            <div class="input-group full-width">
+              <div class="action-buttons">
+                <button type="button" class="btn-secondary" onclick="saveInventoryIn()"><i class="fas fa-save"></i> Simpan Transaksi Masuk</button>
+                <button type="button" class="btn-secondary" onclick="resetInForm()"><i class="fas fa-undo"></i> Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-list" style="color:#10B981;margin-right:8px;"></i> Riwayat Barang Masuk (`INVENTORY_IN`)</h4>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>ID TRANS</th><th>TANGGAL</th><th>MANUFACTURER</th><th>CATEGORY</th><th>LIST CAT</th><th>ITEM CODE</th><th>ITEM NAME</th><th>QTY IN</th><th>UNIT</th><th>SOURCE</th><th>NO. REFF</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyIn"><tr><td colspan="12" class="text-center text-muted">Belum ada data transaksi masuk</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. TRANSAKSI KELUAR (OUTBOUND) -->
+        <div id="tabOutbound" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;display:flex;align-items:center;gap:10px;">
+            <i class="fas fa-arrow-up" style="color:#EF4444;"></i> Input Barang Keluar (OUT)
+          </h3>
+          <div class="grid-pro">
+            <div class="input-group">
+              <label><i class="fas fa-id-card"></i> TRANSACTION_ID</label>
+              <input type="text" id="outTransId" placeholder="Auto Generate (OUT-0001)" readonly />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-calendar"></i> TANGGAL KELUAR</label>
+              <input type="datetime-local" id="outTransDate" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-layer-group"></i> CATEGORY</label>
+              <select id="outCategory" onchange="filterItemOptions('OUT')">
+                <option value="">-- Pilih Category --</option>
+                <option value="BAHAN BAKU">BAHAN BAKU</option>
+                <option value="PART">PART</option>
+                <option value="SUB-ASSEMBLY">SUB-ASSEMBLY (Child/Modul)</option>
+                <option value="SPAREPART">SPAREPART</option>
+                <option value="PACKAGING">PACKAGING</option>
+                <option value="AKSESORIS">AKSESORIS</option>
+                <option value="PRODUCT">PRODUCT (Finished Goods)</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-barcode"></i> PILIH ITEM / BARANG</label>
+              <select id="outItemCode" onchange="autoFillItemDetails('OUT')">
+                <option value="">-- Pilih Category Terlebih Dahulu --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-cubes"></i> SISA STOK SAAT INI</label>
+              <input type="text" id="outCurrentStock" style="color:#6EE7B7;font-weight:bold;" placeholder="0" readonly />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-list-ul"></i> LIST CATEGORY</label>
+              <input type="text" id="outListCategory" placeholder="Auto Fill" readonly />
+            </div>
+            <!-- UBAH MENJADI DROPDOWN MANUFACTURER -->
+            <div class="input-group">
+              <label><i class="fas fa-building"></i> MANUFACTURER</label>
+              <select id="outManufacturerName">
+                <option value="">-- Pilih Manufacturer --</option>
+              </select>
+              <input type="hidden" id="outManufacturerId" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-sort-numeric-down"></i> QTY KELUAR</label>
+              <input type="number" id="outQty" min="1" value="1" />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-weight-hanging"></i> SATUAN (UNIT)</label>
+              <input type="text" id="outUnit" placeholder="Auto Fill" readonly />
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-dolly"></i> PERUNTUKAN (DESTINATION)</label>
+              <select id="outDestType">
+                <option value="Perakitan BOM">Perakitan BOM / Assembly</option>
+                <option value="Penjualan">Penjualan / Delivery Customer</option>
+                <option value="Internal Use">Penggunaan Internal</option>
+                <option value="Scrap">Rusak / Scrap</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fas fa-file-invoice"></i> NO. WORK ORDER / REFF</label>
+              <input type="text" id="outRefNo" placeholder="WO-BOM-001 / INV-99" oninput="upperCaseInput(this)" />
+            </div>
+            <div class="input-group full-width">
+              <label><i class="fas fa-sticky-note"></i> CATATAN</label>
+              <textarea id="outNotes" placeholder="Catatan transaksi keluar..." rows="2"></textarea>
+            </div>
+            <div class="input-group full-width">
+              <div class="action-buttons">
+                <button type="button" class="btn-secondary" onclick="saveInventoryOut()"><i class="fas fa-save"></i> Simpan Transaksi Keluar</button>
+                <button type="button" class="btn-secondary" onclick="resetOutForm()"><i class="fas fa-undo"></i> Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="divider-light"></div>
+          <h4 style="font-weight:600;color:#E9EDF2;margin-bottom:8px;font-size:.9rem;"><i class="fas fa-list" style="color:#EF4444;margin-right:8px;"></i> Riwayat Barang Keluar (`INVENTORY_OUT`)</h4>
+          <div class="service-table-container">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>ID TRANS</th><th>TANGGAL</th><th>MANUFACTURER</th><th>CATEGORY</th><th>LIST CAT</th><th>ITEM CODE</th><th>ITEM NAME</th><th>QTY OUT</th><th>UNIT</th><th>DESTINATION</th><th>NO. REFF</th><th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyOut"><tr><td colspan="12" class="text-center text-muted">Belum ada data transaksi keluar</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. TOTAL STOK REALTIME -->
+        <div id="tabTotalStok" class="tab-panel">
+          <h3 style="font-size:1.1rem;font-weight:600;color:#E9EDF2;margin-bottom:1rem;display:flex;align-items:center;gap:10px;">
+            <i class="fas fa-boxes" style="color:#3B82F6;"></i> Control Stok Real-time (`TOTAL_STOK`)
+          </h3>
+          <div class="service-table-container" style="max-height: 500px;">
+            <table class="service-table">
+              <thead>
+                <tr>
+                  <th>ITEM CODE</th><th>ITEM NAME</th><th>MANUFACTURER</th><th>CATEGORY</th><th>LIST CATEGORY</th><th>UNIT</th><th>TOTAL IN</th><th>TOTAL OUT</th><th>CURRENT STOCK</th><th>MIN STOCK</th><th>STATUS STOK</th><th>LAST UPDATED</th>
+                </tr>
+              </thead>
+              <tbody id="tableBodyStock"><tr><td colspan="12" class="text-center text-muted">Belum ada data stok kalkulasi</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="msgContainer"></div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay"><i class="fas fa-spinner fa-pulse"></i> Memuat Data Inventory...</div>
+
+<script src="inventory.js"></script>
+</body>
+</html>
