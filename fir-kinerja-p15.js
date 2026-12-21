@@ -2,7 +2,7 @@
 // FIR KINERJA — PATIENT MONITOR (PM P15)
 // ----------------------------------------------------------------
 // Karakteristik P15:
-//   • Kinerja ECG dan 17 baris Kinerja Unit sesuai dokumen C.13
+//   • Kinerja ECG dan 5 baris Kinerja Unit default; uji tambahan ditambahkan manual
 //   • Fungsi Unit: 26 item (auto-inject)
 //   • Keselamatan Listrik: 20 item (auto-inject — 10 standard + 10 patient-specific)
 //   • Cetak: 4 halaman sesuai susunan dokumen C.13
@@ -22,6 +22,10 @@
 //           karakter align sempurna.
 //   [P15-10] Lebar kolom PARAMETER = HASIL UJI = 260px (table-layout:fixed)
 //            → kotak sama lebar persis, mudah dibaca.
+//   [P15-11] Baris tambahan Kinerja Unit memakai dropdown dan mengisi
+//            parameter otomatis dari template saat jenis uji dipilih.
+//   [P15-12] Uji Kinerja Unit opsional tidak lagi ditampilkan otomatis; baris
+//            tambahan hanya dibuat melalui tombol Tambah Baris.
 // ================================================================
 console.log('%c[FIR KINERJA] Patient Monitor P15 handler loaded (v9.2.4)', 'background:#0EA5E9; color:#fff; padding:2px 6px; border-radius:3px;');
 
@@ -113,9 +117,9 @@ console.log('%c[FIR KINERJA] Patient Monitor P15 handler loaded (v9.2.4)', 'back
   ];
 
   // ==============================================================
-  // [P15-6] DEFAULT KINERJA UNIT — 17 baris
+  // [P15-6] TEMPLATE KINERJA UNIT — 5 baris default + pilihan baris tambahan
   // ==============================================================
-  const DEFAULT_P15_KINERJA_ITEMS = [
+  const P15_KINERJA_TEMPLATES = [
     {
       no: 1,
       cells: {
@@ -322,6 +326,23 @@ console.log('%c[FIR KINERJA] Patient Monitor P15 handler loaded (v9.2.4)', 'back
     }
   ];
 
+  const DEFAULT_P15_KINERJA_ITEMS = P15_KINERJA_TEMPLATES.slice(0, 5);
+
+  const P15_SELECTABLE_KINERJA_NAMES = [
+    'Kinerja IBP x2',
+    'Kinerja CO2',
+    'Kinerja C.O',
+    'Kinerja ICG',
+    'Kinerja CO2',
+    'Kinerja AG',
+    'Kinerja DM',
+    'Kinerja BIS',
+    'Kinerja EEG',
+    'Kinerja RM',
+    'Kinerja rSO2',
+    'Kinerja NMT'
+  ];
+
   function getP15KinerjaItems(f) {
     const perf = f.PERFORMANCE_DATA || f.PERFORMANCE_TESTS || f.performance_data || {};
     const items = Array.isArray(perf.items || perf.ITEMS) ? (perf.items || perf.ITEMS).slice() : [];
@@ -384,7 +405,7 @@ console.log('%c[FIR KINERJA] Patient Monitor P15 handler loaded (v9.2.4)', 'back
     const needsDefault = itemCount === 0 || allEmpty;
 
     if (needsDefault) {
-      console.log('[P15] Kinerja Unit kosong/placeholder — apply ECG + 17 performance defaults');
+      console.log('[P15] Kinerja Unit kosong/placeholder — apply ECG + 5 performance defaults');
       pd.items = [
         JSON.parse(JSON.stringify(DEFAULT_P15_ECG_ITEM)),
         ...JSON.parse(JSON.stringify(DEFAULT_P15_KINERJA_ITEMS))
@@ -411,9 +432,14 @@ console.log('%c[FIR KINERJA] Patient Monitor P15 handler loaded (v9.2.4)', 'back
       return `
       <tr>
         <td style="text-align:center;">${idx + 1}</td>
-        <td><input type="text" value="${escapeHtml(c.test_name || '')}" placeholder="Nama uji kinerja..."
+        <td>${idx >= 6
+          ? `<select onchange="firOnP15PerfChange(${idx}, 'test_name', this.value)" style="${inputStyle}">
+              <option value="" ${c.test_name ? '' : 'selected'}>-- Pilih --</option>
+              ${P15_SELECTABLE_KINERJA_NAMES.map(name => `<option value="${escapeHtml(name)}" ${name === c.test_name ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
+            </select>`
+          : `<input type="text" value="${escapeHtml(c.test_name || '')}" placeholder="Nama uji kinerja..."
               oninput="firOnP15PerfChange(${idx}, 'test_name', this.value)"
-              style="${inputStyle}" /></td>
+              style="${inputStyle}" />`}</td>
         <td><textarea rows="${rowsL}"
               oninput="firOnP15PerfChange(${idx}, 'parameter', this.value)"
               placeholder="Parameter kiri..."
@@ -467,6 +493,28 @@ console.log('%c[FIR KINERJA] Patient Monitor P15 handler loaded (v9.2.4)', 'back
         </div>`}
     `;
   }
+
+  window.firOnP15PerfChange = function (idx, key, val) {
+    if (!currentFirData || !currentFirData.PERFORMANCE_DATA || !currentFirData.PERFORMANCE_DATA.items[idx]) return;
+    const item = currentFirData.PERFORMANCE_DATA.items[idx];
+    if (!item.cells) item.cells = {};
+    item.cells[key] = val;
+
+    if (key === 'test_name' && P15_SELECTABLE_KINERJA_NAMES.includes(val)) {
+      const template = P15_KINERJA_TEMPLATES.find(defaultItem =>
+        defaultItem.cells.test_name === val
+      );
+      if (template) {
+        item.cells.parameter = template.cells.parameter;
+        item.cells.hasil = '';
+        item.cells.parameter_2 = template.cells.parameter_2;
+        item.cells.hasil_2 = '';
+        item.cells.keterangan = 'Lulus';
+        item.keterangan = 'Lulus';
+        renderFirModal({ SN_PRODUKSI: currentFirData.SN_PRODUKSI });
+      }
+    }
+  };
 
   // ==============================================================
   // PRINT: Kinerja Table
@@ -674,13 +722,6 @@ console.log('%c[FIR KINERJA] Patient Monitor P15 handler loaded (v9.2.4)', 'back
 // ================================================================
 // EVENT HANDLERS khusus P15
 // ================================================================
-window.firOnP15PerfChange = function (idx, key, val) {
-  if (!currentFirData || !currentFirData.PERFORMANCE_DATA || !currentFirData.PERFORMANCE_DATA.items[idx]) return;
-  const item = currentFirData.PERFORMANCE_DATA.items[idx];
-  if (!item.cells) item.cells = {};
-  item.cells[key] = val;
-};
-
 window.firAddP15KinerjaRow = function () {
   if (!currentFirData.PERFORMANCE_DATA) currentFirData.PERFORMANCE_DATA = { layout: 'simple', columns: [], items: [] };
   if (!Array.isArray(currentFirData.PERFORMANCE_DATA.items)) currentFirData.PERFORMANCE_DATA.items = [];

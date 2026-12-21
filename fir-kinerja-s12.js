@@ -3,17 +3,19 @@
 // ----------------------------------------------------------------
 // File ini UNIFIED — menggantikan fir-kinerja-p15.js.
 // Menangani DUA model sekaligus, deteksi via currentFirData.MODEL:
-//   • PM P15 → Kinerja ECG + 17 baris, Fungsi Unit 26 item
+//   • PM P15 → Kinerja ECG + 5 baris default; uji tambahan ditambahkan manual
 //   • PM S12 → Kinerja sesuai tabel C.13, Fungsi Unit 19 item
 // Keduanya: Keselamatan Listrik 20 item (sama). Cetak P15 mengikuti 4 halaman C.13.
 //
 // Changelog:
 //   [S12-1] File baru — unified P15 + S12 (ganti fir-kinerja-p15.js)
 //   [S12-2] Deteksi model via isS12Model() di renderKinerjaTable & auto-inject
-//   [S12-3] S12 Kinerja Unit: 9 baris (Aritmia s/d DM — sesuai C.13 S12)
+//   [S12-3] S12 Kinerja Unit defaults follow C.13; optional modules are added on demand.
 //   [S12-4] S12 Fungsi Unit: 19 item (tanpa ICG/AG/BIS/EEG/RM/rSO2/NMT)
 //   [S12-5] CSS override v9.2.4 tetap diterapkan untuk table-layout:fixed
 //   [S12-6] Template cetak P15 diperbarui sesuai dokumen FIR C.13 terbaru.
+//   [S12-7] P15: uji tambahan ditambahkan dari dropdown, bukan ditampilkan default.
+//   [S12-8] S12: uji IBP/CO2/C.O/DM ditambahkan melalui dropdown.
 // ================================================================
 console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)', 'background:#0EA5E9; color:#fff; padding:2px 6px; border-radius:3px;');
 
@@ -164,9 +166,9 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
   ];
 
   // ==============================================================
-  // P15 — Kinerja 17 baris (Aritmia s/d NMT)
+  // P15 — Template kinerja: 5 default + template pilihan untuk baris tambahan
   // ==============================================================
-  const DEFAULT_P15_KINERJA_ITEMS = [
+  const P15_KINERJA_TEMPLATES = [
     {
       no: 1,
       cells: {
@@ -230,6 +232,39 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
     { no: 17, cells: { test_name: 'Kinerja NMT',         parameter: 'Active',             hasil: '', parameter_2: 'Tidak Ada Noise',         hasil_2: '', keterangan: '' }, keterangan: 'Lulus' }
   ];
 
+  const DEFAULT_P15_KINERJA_ITEMS = P15_KINERJA_TEMPLATES.slice(0, 5);
+  const P15_SELECTABLE_KINERJA_NAMES = [
+    'Kinerja IBP x2',
+    'Kinerja CO2',
+    'Kinerja C.O',
+    'Kinerja ICG',
+    'Kinerja CO2',
+    'Kinerja AG',
+    'Kinerja DM',
+    'Kinerja BIS',
+    'Kinerja EEG',
+    'Kinerja RM',
+    'Kinerja rSO2',
+    'Kinerja NMT'
+  ];
+
+  function removeUnusedP15OptionalRows(items) {
+    return items.filter((item, index) => {
+      if (index < 6) return true;
+
+      const cells = (item && item.cells) || {};
+      const hasData = [cells.test_name, cells.parameter, cells.parameter_2, cells.hasil, cells.hasil_2]
+        .some(value => String(value || '').trim());
+      if (!hasData && !String(cells.keterangan || '').trim()) return false;
+
+      const isUnusedOptionalTest = P15_SELECTABLE_KINERJA_NAMES.includes(cells.test_name)
+        && !String(cells.hasil || '').trim()
+        && !String(cells.hasil_2 || '').trim()
+        && !String(cells.keterangan || '').trim();
+      return !isUnusedOptionalTest;
+    });
+  }
+
   const DEFAULT_P15_ECG_ITEM = {
     no: 1,
     cells: {
@@ -270,7 +305,7 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
       String((item.cells || {}).test_name || '').trim().toUpperCase() === 'KINERJA ECG'
     );
     if (!hasEcg) items.unshift(JSON.parse(JSON.stringify(DEFAULT_P15_ECG_ITEM)));
-    return items;
+    return removeUnusedP15OptionalRows(items);
   }
 
   // ==============================================================
@@ -290,6 +325,71 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
         show_status: Boolean(showStatus)
       }
     };
+  }
+
+  const S12_OPTIONAL_KINERJA_NAMES = [
+    'Kinerja IBP x2',
+    'Kinerja CO2',
+    'Kinerja C.O',
+    'Kinerja DM'
+  ];
+
+  const S12_OPTIONAL_KINERJA_TEMPLATES = {
+    'Kinerja IBP x2': [
+      s12KinerjaRow(6, 'section', 'Kinerja IBP x2', 'Tekanan Statik', 'Tekanan Dinamik'),
+      s12KinerjaRow(6, 'detail', '', '-10mmHg ± 0.2mmHg', '255/195mmHg ± 5.1/3.9mmHg', true),
+      s12KinerjaRow(6, 'detail', '', '100mmHg ± 2mmHg', '120/80mmHg ± 2.4/1.6mmHg', true),
+      s12KinerjaRow(6, 'detail', '', '300mmHg ± 6mmHg', '25/10mmHg ± 0.5/0.2mmHg', true)
+    ],
+    'Kinerja CO2': [
+      s12KinerjaRow(6, 'normal', 'Kinerja CO2', '5% CO2 ± 0.3%', '38 mmHg ± 2mmHg', true)
+    ],
+    'Kinerja C.O': [
+      s12KinerjaRow(6, 'section', 'Kinerja C.O', 'C.O.', 'TB'),
+      s12KinerjaRow(6, 'detail', '', '2.5L/min ± 0.125L/min', '23.05°C ± 0.1 °C', true),
+      s12KinerjaRow(6, 'detail', '', '5.0L/min ± 0.25L/min', '37.00°C ± 0.1 °C', true),
+      s12KinerjaRow(6, 'detail', '', '10.0 L/min ± 0.5L/min', '43.00°C ± 0.1 °C', true)
+    ],
+    'Kinerja DM': [
+      s12KinerjaRow(6, 'normal', 'Kinerja DM', 'Drop/min error ± 2%', 'Flow error ± 2%', true)
+    ]
+  };
+
+  function makeS12OptionalPlaceholder(no) {
+    const row = s12KinerjaRow(no, 'section', '');
+    row.cells.selectable_test = true;
+    return row;
+  }
+
+  function removeUnusedS12OptionalGroups(items) {
+    const kept = [];
+    for (let index = 0; index < items.length;) {
+      const item = items[index];
+      const cells = (item && item.cells) || {};
+      const isOptionalGroup = S12_OPTIONAL_KINERJA_NAMES.includes(cells.test_name)
+        && (cells.row_type === 'section' || cells.row_type === 'normal');
+
+      if (!isOptionalGroup || cells.selectable_test) {
+        kept.push(item);
+        index++;
+        continue;
+      }
+
+      let end = index + 1;
+      while (end < items.length && String(items[end].no) === String(item.no)) end++;
+      const group = items.slice(index, end);
+      const hasResultsOrStatus = group.some(row => {
+        const rowCells = (row && row.cells) || {};
+        return Boolean(
+          String(rowCells.hasil || '').trim()
+          || String(rowCells.hasil_2 || '').trim()
+          || String(rowCells.keterangan || '').trim()
+        );
+      });
+      if (hasResultsOrStatus) kept.push(...group);
+      index = end;
+    }
+    return kept;
   }
 
   const DEFAULT_S12_KINERJA_ITEMS = [
@@ -313,17 +413,7 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
     s12KinerjaRow(2, 'normal', 'Kinerja SpO2', '90% ± 1%', '99% ± 1%', true),
     s12KinerjaRow(3, 'normal', 'Kinerja Temperatur', '37 °C ± 0.5 °C', '40 °C ± 0.5 °C', true),
     s12KinerjaRow(4, 'normal', 'Kinerja NIBP', '120/80 ± 5%', '140/90 ± 5%', true),
-    s12KinerjaRow(5, 'normal', 'Kinerja BPM', '80 bpm ±1 bpm', '100 bpm ±1 bpm', true),
-    s12KinerjaRow(6, 'section', 'Kinerja IBP x2', 'Tekanan Statik', 'Tekanan Dinamik'),
-    s12KinerjaRow(6, 'detail', '', '-10mmHg ± 0.2mmHg', '255/195mmHg ± 5.1/3.9mmHg', true),
-    s12KinerjaRow(6, 'detail', '', '100mmHg ± 2mmHg', '120/80mmHg ± 2.4/1.6mmHg', true),
-    s12KinerjaRow(6, 'detail', '', '300mmHg ± 6mmHg', '25/10mmHg ± 0.5/0.2mmHg', true),
-    s12KinerjaRow(7, 'normal', 'Kinerja CO2', '5% CO2 ± 0.3%', '38 mmHg ± 2mmHg', true),
-    s12KinerjaRow(8, 'section', 'Kinerja C.O', 'C.O.', 'TB'),
-    s12KinerjaRow(8, 'detail', '', '2.5L/min ± 0.125L/min', '23.05°C ± 0.1 °C', true),
-    s12KinerjaRow(8, 'detail', '', '5.0L/min ± 0.25L/min', '37.00°C ± 0.1 °C', true),
-    s12KinerjaRow(8, 'detail', '', '10.0 L/min ± 0.5L/min', '43.00°C ± 0.1 °C', true),
-    s12KinerjaRow(9, 'normal', 'Kinerja DM', 'Drop/min error ± 2%', 'Flow error ± 2%', true)
+    s12KinerjaRow(5, 'normal', 'Kinerja BPM', '80 bpm ±1 bpm', '100 bpm ±1 bpm', true)
   ];
 
   function normalizeS12KinerjaItems(items) {
@@ -340,18 +430,10 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
     };
     const lines = value => String(value || '').split(/\r?\n/);
     const alarm = getLegacy('Kinerja Alarm Aritmia');
-    const ibp = getLegacy('Kinerja IBP x2');
-    const cardiacOutput = getLegacy('Kinerja C.O');
     const alarmLeft = lines(alarm?.cells?.hasil);
     const alarmRight = lines(alarm?.cells?.hasil_2);
-    const ibpLeft = lines(ibp?.cells?.hasil);
-    const ibpRight = lines(ibp?.cells?.hasil_2);
-    const outputLeft = lines(cardiacOutput?.cells?.hasil);
-    const outputRight = lines(cardiacOutput?.cells?.hasil_2);
     let activeGroup = '';
     let alarmIndex = 0;
-    let ibpIndex = 0;
-    let outputIndex = 0;
 
     migrated.forEach(item => {
       const cells = item.cells;
@@ -367,21 +449,6 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
         }
         return;
       }
-      if (activeGroup === 'Kinerja IBP x2' && cells.row_type === 'detail') {
-        cells.hasil = ibpLeft[ibpIndex] || '';
-        cells.hasil_2 = ibpRight[ibpIndex] || '';
-        copyStatus(item, ibp);
-        ibpIndex++;
-        return;
-      }
-      if (activeGroup === 'Kinerja C.O' && cells.row_type === 'detail') {
-        cells.hasil = outputLeft[outputIndex] || '';
-        cells.hasil_2 = outputRight[outputIndex] || '';
-        copyStatus(item, cardiacOutput);
-        outputIndex++;
-        return;
-      }
-
       if (cells.row_type === 'normal') {
         const source = getLegacy(cells.test_name);
         if (source) {
@@ -390,6 +457,36 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
           copyStatus(item, source);
         }
       }
+    });
+
+    S12_OPTIONAL_KINERJA_NAMES.forEach(name => {
+      const source = getLegacy(name);
+      if (!source) return;
+      const sourceCells = source.cells || {};
+      if (!String(sourceCells.hasil || '').trim()
+          && !String(sourceCells.hasil_2 || '').trim()
+          && !String(sourceCells.keterangan || '').trim()) return;
+
+      const group = S12_OPTIONAL_KINERJA_TEMPLATES[name]
+        .map(row => ({ ...row, cells: { ...row.cells } }));
+      const groupNo = migrated.reduce((max, row) => Math.max(max, Number(row.no) || 0), 0) + 1;
+      group.forEach(row => { row.no = groupNo; });
+      group[0].cells.selectable_test = true;
+
+      if (group.length > 1) {
+        const leftResults = lines(sourceCells.hasil);
+        const rightResults = lines(sourceCells.hasil_2);
+        group.slice(1).forEach((row, index) => {
+          row.cells.hasil = leftResults[index] || '';
+          row.cells.hasil_2 = rightResults[index] || '';
+          row.cells.keterangan = sourceCells.keterangan || '';
+        });
+      } else {
+        group[0].cells.hasil = sourceCells.hasil || '';
+        group[0].cells.hasil_2 = sourceCells.hasil_2 || '';
+        group[0].cells.keterangan = sourceCells.keterangan || '';
+      }
+      migrated.push(...group);
     });
 
     return migrated;
@@ -452,6 +549,13 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
       const cells = item.cells || {};
       const isSection = cells.row_type === 'section';
       const isDataRow = !isSection;
+      const testName = cells.selectable_test
+        ? `<select ${isView ? 'disabled' : ''} onchange="firOnPMChange(${index}, 'test_name', this.value)"
+              style="width:100%; padding:5px 4px; border:1px solid #475569; border-radius:4px; background:#020617; color:#F1F5F9;">
+             <option value="" ${cells.test_name ? '' : 'selected'}>-- Pilih --</option>
+             ${S12_OPTIONAL_KINERJA_NAMES.map(name => `<option value="${escapeHtml(name)}" ${name === cells.test_name ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
+           </select>`
+        : escapeHtml(cells.test_name || '');
       const status = cells.show_status
         ? `<select ${isView ? 'disabled' : ''} onchange="firOnPMChange(${index}, 'keterangan', this.value)"
               style="width:100%; padding:5px 4px; border:1px solid #475569; border-radius:4px; background:#020617; color:#F1F5F9;">
@@ -461,7 +565,7 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
 
       return `<tr class="${isSection ? 'pm-s12-section-row' : ''}">
         ${rowSpans[index] ? `<td rowspan="${rowSpans[index]}" style="text-align:center;">${escapeHtml(item.no)}</td>` : ''}
-        <td>${escapeHtml(cells.test_name || '')}</td>
+        <td>${testName}</td>
         <td>${escapeHtml(cells.parameter || '')}</td>
         <td>${isDataRow ? resultInput(index, 'hasil', cells.hasil) : ''}</td>
         <td>${escapeHtml(cells.parameter_2 || '')}</td>
@@ -485,7 +589,13 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
           </tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
-      </div>`;
+      </div>
+      ${isView ? '' : `
+        <div style="margin-top:8px;">
+          <button class="btn-success" style="padding:5px 12px; font-size:0.78rem;" onclick="firAddPMKinerjaRow()">
+            <i class="fas fa-plus"></i> Tambah Baris Kinerja Unit
+          </button>
+        </div>`}`;
   }
 
   // ==============================================================
@@ -527,12 +637,14 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
     }
 
     if (isS12) {
-      ensureS12RrParameter(pd.items);
+      pd.items = removeUnusedS12OptionalGroups(ensureS12RrParameter(pd.items));
       data.PERFORMANCE_DATA = pd;
       const isView = (typeof currentFirMode !== 'undefined' && currentFirMode === 'VIEW');
       return renderS12KinerjaTable(pd.items, isView);
     }
 
+    pd.items = removeUnusedP15OptionalRows(pd.items);
+    data.PERFORMANCE_DATA = pd;
     const isView = (typeof currentFirMode !== 'undefined' && currentFirMode === 'VIEW');
 
     const rowsHtml = pd.items.map((it, idx) => {
@@ -544,9 +656,14 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
       return `
       <tr>
         <td style="text-align:center;">${idx + 1}</td>
-        <td><input type="text" value="${escapeHtml(c.test_name || '')}" placeholder="Nama uji kinerja..."
+        <td>${idx >= 6 || P15_SELECTABLE_KINERJA_NAMES.includes(c.test_name)
+          ? `<select onchange="firOnPMChange(${idx}, 'test_name', this.value)" style="${inputStyle}">
+              <option value="" ${c.test_name ? '' : 'selected'}>-- Pilih --</option>
+              ${P15_SELECTABLE_KINERJA_NAMES.map(name => `<option value="${escapeHtml(name)}" ${name === c.test_name ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
+            </select>`
+          : `<input type="text" value="${escapeHtml(c.test_name || '')}" placeholder="Nama uji kinerja..."
               oninput="firOnPMChange(${idx}, 'test_name', this.value)"
-              style="${inputStyle}" /></td>
+              style="${inputStyle}" />`}</td>
         <td class="pm-cell-param"><textarea rows="${rowsL}"
               oninput="firOnPMChange(${idx}, 'parameter', this.value)"
               placeholder="Parameter kiri..."
@@ -601,6 +718,67 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
     `;
   }
 
+  window.firOnPMChange = function (idx, key, val) {
+    if (!currentFirData || !currentFirData.PERFORMANCE_DATA || !currentFirData.PERFORMANCE_DATA.items[idx]) return;
+    const item = currentFirData.PERFORMANCE_DATA.items[idx];
+    if (!item.cells) item.cells = {};
+    item.cells[key] = val;
+
+    if (key === 'test_name' && isS12Model(currentFirData) && item.cells.selectable_test) {
+      const items = currentFirData.PERFORMANCE_DATA.items;
+      const groupNo = item.no;
+      let end = idx + 1;
+      while (end < items.length && String(items[end].no) === String(groupNo)) end++;
+
+      const selectedTemplate = S12_OPTIONAL_KINERJA_TEMPLATES[val];
+      const replacement = selectedTemplate
+        ? selectedTemplate.map(row => ({ ...row, no: groupNo, cells: { ...row.cells } }))
+        : [makeS12OptionalPlaceholder(groupNo)];
+      if (selectedTemplate) replacement[0].cells.selectable_test = true;
+      items.splice(idx, end - idx, ...replacement);
+      renderFirModal({ SN_PRODUKSI: currentFirData.SN_PRODUKSI });
+      return;
+    }
+
+    if (key === 'test_name' && P15_SELECTABLE_KINERJA_NAMES.includes(val) && !isS12Model(currentFirData)) {
+      const template = P15_KINERJA_TEMPLATES.find(candidate =>
+        candidate.cells.test_name === val
+      );
+      if (template) {
+        item.cells.parameter = template.cells.parameter;
+        item.cells.hasil = '';
+        item.cells.parameter_2 = template.cells.parameter_2;
+        item.cells.hasil_2 = '';
+        item.cells.keterangan = 'Lulus';
+        item.keterangan = 'Lulus';
+        renderFirModal({ SN_PRODUKSI: currentFirData.SN_PRODUKSI });
+      }
+    }
+  };
+
+  window.firAddPMKinerjaRow = function () {
+    if (!currentFirData.PERFORMANCE_DATA) {
+      currentFirData.PERFORMANCE_DATA = { layout: 'simple', columns: [], items: [] };
+    }
+    if (!Array.isArray(currentFirData.PERFORMANCE_DATA.items)) {
+      currentFirData.PERFORMANCE_DATA.items = [];
+    }
+
+    const items = currentFirData.PERFORMANCE_DATA.items;
+    if (isS12Model(currentFirData)) {
+      const maxNo = items.reduce((max, row) => Math.max(max, Number(row.no) || 0), 0);
+      items.push(makeS12OptionalPlaceholder(maxNo + 1));
+    } else {
+      const idx = items.length;
+      items.push({
+        no: idx + 1,
+        cells: { test_name: '', parameter: '', hasil: '', parameter_2: '', hasil_2: '', keterangan: 'Lulus' },
+        keterangan: 'Lulus'
+      });
+    }
+    renderFirModal({ SN_PRODUKSI: currentFirData.SN_PRODUKSI });
+  };
+
   // ==============================================================
   // PRINT: Kinerja Table (model-agnostic)
   // ==============================================================
@@ -614,7 +792,9 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
     };
 
     if (isS12Model(f)) {
-      items = ensureS12RrParameter(normalizeS12KinerjaItems(items));
+      items = removeUnusedS12OptionalGroups(
+        ensureS12RrParameter(normalizeS12KinerjaItems(items))
+      );
       const rowSpans = getS12NumberRowSpans(items);
       const rowsHtml = items.map((item, index) => {
         const cells = item.cells || {};
@@ -842,26 +1022,6 @@ console.log('%c[FIR KINERJA] Patient Monitor (P15+S12) handler loaded (v9.3.1)',
 // ================================================================
 // EVENT HANDLERS
 // ================================================================
-window.firOnPMChange = function (idx, key, val) {
-  if (!currentFirData || !currentFirData.PERFORMANCE_DATA || !currentFirData.PERFORMANCE_DATA.items[idx]) return;
-  const item = currentFirData.PERFORMANCE_DATA.items[idx];
-  if (!item.cells) item.cells = {};
-  item.cells[key] = val;
-};
-
-window.firAddPMKinerjaRow = function () {
-  if (!currentFirData.PERFORMANCE_DATA) currentFirData.PERFORMANCE_DATA = { layout: 'simple', columns: [], items: [] };
-  if (!Array.isArray(currentFirData.PERFORMANCE_DATA.items)) currentFirData.PERFORMANCE_DATA.items = [];
-
-  const idx = currentFirData.PERFORMANCE_DATA.items.length;
-  currentFirData.PERFORMANCE_DATA.items.push({
-    no: idx + 1,
-    cells: { test_name: '', parameter: '', hasil: '', parameter_2: '', hasil_2: '', keterangan: 'Lulus' },
-    keterangan: 'Lulus'
-  });
-  renderFirModal({ SN_PRODUKSI: currentFirData.SN_PRODUKSI });
-};
-
 window.firRemovePMKinerjaRow = function (idx) {
   if (!currentFirData.PERFORMANCE_DATA || !Array.isArray(currentFirData.PERFORMANCE_DATA.items)) return;
   if (!confirm('Hapus baris ini?')) return;

@@ -2012,7 +2012,7 @@ function renderRequestService(data) {
   }
   let html = `<table class="service-table"><thead><tr>
     <th>Request ID</th><th>Tanggal</th><th>Nama Alat</th><th>Tipe</th><th>Serial Number</th>
-    <th>Kerusakan</th><th>Instansi</th><th>Pemohon</th><th>Status</th><th>Aksi</th>
+    <th>Kerusakan</th><th>Divisi / Sumber</th><th>Instansi</th><th>Pemohon</th><th>Status</th><th>Aksi</th>
   </tr></thead><tbody>`;
   data.forEach((row) => {
     const statusUpper = (row.status || "").trim().toUpperCase();
@@ -2025,6 +2025,7 @@ function renderRequestService(data) {
       <td>${escapeHtml(row.tipe)}</td>
       <td>${escapeHtml(row.serial_number)}</td>
       <td>${escapeHtml(row.kerusakan)}</td>
+      <td>${escapeHtml(row.divisi)}</td>
       <td>${escapeHtml(row.instansi)}</td>
       <td>${escapeHtml(row.nama_pemohon)}</td>
       <td>${isConfirmed ? "CONFIRMED" : escapeHtml(row.status || "PENDING")}</td>

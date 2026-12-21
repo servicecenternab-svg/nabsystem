@@ -653,6 +653,53 @@ function filterPJTProductDropdown() {
     });
 }
 
+function getPjtProductId(productName, model, manufacturerId) {
+  const normalizedName = String(productName || '').trim().toUpperCase();
+  const normalizedModel = String(model || '').trim().toUpperCase();
+  const normalizedManufacturer = String(manufacturerId || '').trim();
+  const match = masterProductList.find(product =>
+    String(product.PRODUCT_NAME || '').trim().toUpperCase() === normalizedName
+    && (!normalizedModel || String(product.MODEL || '').trim().toUpperCase() === normalizedModel)
+    && (!normalizedManufacturer || String(product.MANUFACTURER_ID || '').trim() === normalizedManufacturer)
+  );
+  return match ? match.PRODUCT_ID : null;
+}
+
+async function generatePrdCode(productId) {
+  if (!productId) throw new Error('PRODUCT_ID wajib ada untuk generate kode PRD');
+  const year = new Date().getFullYear();
+  const productCode = String(productId).padStart(3, '0');
+  const prefix = `PRD ${productCode} ${year}/`;
+  const { data, error } = await sb.from('production_request')
+    .select('req_id')
+    .like('req_id', prefix + '%');
+  if (error) throw error;
+
+  const maxSequence = (data || []).reduce((max, row) => {
+    const match = String(row.req_id || '').match(/^PRD \d{3} \d{4}\/(\d+)$/);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+  const sequence = maxSequence + 1;
+  return `${prefix}${String(sequence).padStart(3, '0')}`;
+}
+
+async function insertProductionRequestWithPrdCode(payload, productId) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const prdCode = await generatePrdCode(productId);
+    const result = await sb.from('production_request')
+      .insert({ ...payload, req_id: prdCode })
+      .select('req_id')
+      .single();
+    if (!result.error) return result.data.req_id;
+    lastError = result.error;
+    const duplicate = result.error.code === '23505'
+      || /duplicate|already exists|unique/i.test(String(result.error.message || ''));
+    if (!duplicate) throw result.error;
+  }
+  throw lastError || new Error('Gagal membuat kode PRD');
+}
+
 function filterProductDropdownByManuf(manufId, targetSelectId) {
   const prodSel = document.getElementById(targetSelectId);
   if (!prodSel) return;
@@ -681,23 +728,29 @@ function filterDemoProductDropdown() {
 // DATA LAYER — PRODUCTION
 // ================================================================
 async function sbGetProductionRequests() {
-  const [rq, st, es, mr] = await Promise.all([
+  const [rq, st, es, mr, prp] = await Promise.all([
     sb.from('production_request').select('*').order('created_date', { ascending: false }),
     sb.from('production_status').select('*'),
     sb.from('production_estimation').select('*'),
-    sb.from('production_material_request').select('req_id, req_type, status, qty_requested, qty_available, checked_at')
+    sb.from('production_material_request').select('req_id, req_type, status, qty_requested, qty_available, checked_at'),
+    sb.from('production_prp').select('req_id, prp_code')
   ]);
-  throwIf(rq.error); throwIf(st.error); throwIf(es.error); throwIf(mr.error);
+  throwIf(rq.error); throwIf(st.error); throwIf(es.error); throwIf(mr.error); throwIf(prp.error);
 
   const reqs  = (rq.data || []).map(toUpper);
   const stats = (st.data || []).map(toUpper);
   const ests  = (es.data || []).map(toUpper);
   const materialRequests = mr.data || [];
+  const prps = (prp.data || []).map(toUpper);
 
   return reqs.map(r => {
     const reqId = String(r.REQ_ID || '').trim();
     const matchedStat = stats.find(s => String(s.REQ_ID || '').trim() === reqId);
     const matchedEst  = ests.find(e => String(e.REQ_ID || '').trim() === reqId);
+    const prpCodes = prps
+      .filter(p => String(p.REQ_ID || '').trim() === reqId)
+      .map(p => p.PRP_CODE)
+      .filter(Boolean);
 
     let modelValue = r.MODEL || null;
     if (!modelValue && r.PRODUCT_NAME) {
@@ -713,6 +766,7 @@ async function sbGetProductionRequests() {
     return {
       REQ_ID: r.REQ_ID || '', PROJECT_NAME: r.PROJECT_NAME || '', COMPANY_NAME: r.COMPANY_NAME || '',
       MANUFACTURER_NAME: r.MANUFACTURER_NAME || '', PRODUCT_NAME: productNameClean, MODEL: modelValue,
+      PRP_CODE: prpCodes.join(', ') || '-',
       QTY: Number(r.QTY || 0), DELIVERY_TARGET: r.DELIVERY_TARGET || '', NOTES: r.NOTES || '',
       STATUS: r.STATUS || 'Pending Review',
       MATERIAL_STATUS: deriveProductionMaterialStatus(reqId, materialRequests),
@@ -772,6 +826,12 @@ async function handleSaveRequestPJT(event) {
     }
 
     if (!productName) { showMessage('Pilih Product terlebih dahulu!', 'error'); hideLoading(); return; }
+    const productId = getPjtProductId(productName, modelValue, manufIdSelected);
+    if (!productId) {
+      showMessage('Product ID tidak ditemukan untuk product/model yang dipilih.', 'error');
+      hideLoading();
+      return;
+    }
 
     const custId = document.getElementById('pjtCompanyName').value;
     const custObj = getCustomerById(custId);
@@ -795,9 +855,7 @@ async function handleSaveRequestPJT(event) {
       created_by:        currentSession.username || 'PJT_SALES'
     };
 
-    const ins = await sb.from('production_request').insert(payload).select('req_id').single();
-    if (ins.error) throw new Error(ins.error.message);
-    const newReqId = ins.data.req_id;
+    const newReqId = await insertProductionRequestWithPrdCode(payload, productId);
 
     const insStat = await sb.from('production_status').insert({ req_id: newReqId, material_status: 'PENDING_CHECK' });
     if (insStat.error) throw new Error(insStat.error.message);
@@ -1168,7 +1226,7 @@ function renderDashboardTable() {
   tbDash.innerHTML = "";
 
   if (productionRequests.length === 0) {
-    tbDash.innerHTML = `<tr><td colspan="9" class="text-center text-muted">Belum ada request production</td></tr>`;
+    tbDash.innerHTML = `<tr><td colspan="10" class="text-center text-muted">Belum ada request production</td></tr>`;
     return;
   }
 
@@ -1178,6 +1236,7 @@ function renderDashboardTable() {
     tr.onclick = function () { loadDashboardDetailBox(r.REQ_ID); };
     tr.innerHTML = `
       <td><strong>${escapeHtml(r.REQ_ID) || '-'}</strong></td>
+      <td>${escapeHtml(r.PRP_CODE) || '-'}</td>
       <td>${escapeHtml(r.PROJECT_NAME) || '-'}</td>
       <td>${escapeHtml(r.COMPANY_NAME) || '-'}</td>
       <td>${escapeHtml(r.PRODUCT_NAME) || '-'}</td>

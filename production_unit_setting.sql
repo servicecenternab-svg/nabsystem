@@ -61,6 +61,24 @@ ALTER TABLE public.production_unit_setting
 ALTER TABLE public.production_unit_setting
   ADD COLUMN IF NOT EXISTS infusion_pump_postproduction_qc_checked_at timestamptz;
 
+ALTER TABLE public.production_unit_setting
+  ADD COLUMN IF NOT EXISTS sp_s300_postproduction_qc_checks jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE public.production_unit_setting
+  ADD COLUMN IF NOT EXISTS sp_s300_postproduction_qc_checked_by text;
+
+ALTER TABLE public.production_unit_setting
+  ADD COLUMN IF NOT EXISTS sp_s300_postproduction_qc_checked_at timestamptz;
+
+ALTER TABLE public.production_unit_setting
+  ADD COLUMN IF NOT EXISTS sp_s300_setting_checks jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE public.production_unit_setting
+  ADD COLUMN IF NOT EXISTS sp_s300_setting_checked_by text;
+
+ALTER TABLE public.production_unit_setting
+  ADD COLUMN IF NOT EXISTS sp_s300_setting_checked_at timestamptz;
+
 CREATE INDEX IF NOT EXISTS idx_production_unit_setting_req_id
   ON public.production_unit_setting (req_id);
 

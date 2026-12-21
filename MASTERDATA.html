@@ -65,11 +65,12 @@
     }
     .tab-item.active i { color: #FFFFFF; }
     .tab-item.btn-exit {
-      background: rgba(220, 38, 38, 0.12); color: #FCA5A5;
-      border: 1px solid rgba(239, 68, 68, 0.35); margin-top: 0.5rem;
+      background: #DC2626; color: #FFFFFF;
+      border: 1px solid #EF4444; margin-top: 6rem;
+      padding: .85rem 1rem; font-size: .9rem; font-weight: 600;
     }
-    .tab-item.btn-exit i { color: #EF4444; }
-    .tab-item.btn-exit:hover { background: rgba(220, 38, 38, 0.28); color: #FFFFFF; border-color: #EF4444; }
+    .tab-item.btn-exit i { color: #FFFFFF; }
+    .tab-item.btn-exit:hover { background: #B91C1C; color: #FFFFFF; border-color: #EF4444; }
     .sidebar-divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(239,68,68,0.35), transparent); margin: 0.65rem 0.25rem; }
     .card-elegant {
       background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(2px); border-radius: 24px;
@@ -170,6 +171,7 @@
         gap: 0.4rem; border-radius: 16px; position: sticky; top: 0; z-index: 50;
       }
       .tab-item { width: auto; flex-shrink: 0; white-space: nowrap; padding: 0.55rem 0.9rem; font-size: 0.78rem; border-radius: 30px; }
+      .tab-item.btn-exit { margin-top: 0; margin-left: 6rem; padding: .55rem .9rem; font-size: .78rem; border-radius: 30px; }
     }
   </style>
 </head>
@@ -204,7 +206,7 @@
       <button class="tab-item" data-tab="tabCustomer"><i class="fas fa-users"></i> Customer</button>
       <div class="sidebar-divider"></div>
       <button type="button" class="tab-item btn-exit" onclick="confirmExit()">
-        <i class="fas fa-sign-out-alt"></i> Keluar ke Menu Utama
+        <i class="fas fa-arrow-left"></i> Kembali Ke Menu Utama
       </button>
     </div>
 
@@ -809,8 +811,8 @@
 
 <script>
   function confirmExit() {
-    if (confirm('Keluar dari Master Data Center dan kembali ke Menu Utama?')) {
-      window.location.href = 'index.html';
+    if (confirm('Kembali ke Menu Utama?')) {
+      window.location.href = 'Mainmenu.html';
     }
   }
   window.confirmExit = confirmExit;

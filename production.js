@@ -210,6 +210,7 @@ let currentExecReq = null;
 let currentChecklistSnId = null;
 let currentChecklistItems = [];
 let cachedIpcData = null;
+let currentProductionServiceRequest = null;
 
 let cacheProductionOrders = [];
 let cacheOrderItems = {};
@@ -228,6 +229,7 @@ let cacheSprReadiness = {};
 let currentPreProdDetailId = null;
 let currentPreProdSopItems = [];
 let currentPreProdChecklistState = {};
+let currentIpcSerialDetailId = null;
 
 // [V20-1][V20-2] State Dokumentasi
 let currentDocPreProd = 'perintah';
@@ -365,6 +367,12 @@ function setupSidebarNavigation() {
       const targetPanel = document.getElementById(targetId);
       if (targetPanel) targetPanel.classList.add('active-panel');
       this.classList.add('active');
+      document.querySelectorAll('.tab-group').forEach(group => group.classList.remove('active-group'));
+      const activeGroup = this.closest('.tab-group');
+      if (activeGroup) activeGroup.classList.add('active-group');
+      if (window.innerWidth <= 1024 && activeGroup) {
+        activeGroup.classList.add('collapsed');
+      }
       document.getElementById('panelTitle').textContent = this.textContent.trim();
 
       if (targetId === 'tabL1FinalAsm') { const sel = document.getElementById('l1FinalAsmReqSelect'); if (sel && sel.value) loadL1FinalAsmList(); }
@@ -374,6 +382,7 @@ function setupSidebarNavigation() {
       if (targetId === 'tabQCInspection') { const sel = document.getElementById('qcReqSelect'); if (sel && sel.value) loadProductionQcTab(); }
       if (targetId === 'tabQcApproval' && typeof window.loadProductionQcApprovalQueue === 'function') { window.loadProductionQcApprovalQueue(); }
       if (targetId === 'tabFinishGood') { loadFinishGoodList(); }
+      if (targetId === 'tabProductionErrors') { loadProductionErrors(); }
       if (targetId === 'tabStockProduction') { loadStockProduction(); }
       if (targetId === 'tabKpiProduction') { loadKpiProduction(); }
       if (targetId === 'tabSuratPerintahPRP') { loadSuratPerintahPRPList(); }
@@ -389,17 +398,34 @@ function setupSidebarNavigation() {
 function toggleTabGroup(groupName) {
   const group = document.querySelector(`.tab-group[data-group="${groupName}"]`);
   if (!group) return;
-  group.classList.toggle('collapsed');
+  document.querySelectorAll('.tab-group').forEach(item => {
+    item.classList.toggle('active-group', item === group);
+  });
+  if (window.innerWidth <= 1024 && group.classList.contains('collapsed')) {
+    document.querySelectorAll('.tab-group').forEach(item => item.classList.add('collapsed'));
+    group.classList.remove('collapsed');
+  } else {
+    group.classList.toggle('collapsed');
+  }
 
   try {
     const state = JSON.parse(localStorage.getItem('sidebarGroupState') || '{}');
-    state[groupName] = group.classList.contains('collapsed') ? 'collapsed' : 'expanded';
+    document.querySelectorAll('.tab-group').forEach(item => {
+      state[item.dataset.group] = item.classList.contains('collapsed') ? 'collapsed' : 'expanded';
+    });
     localStorage.setItem('sidebarGroupState', JSON.stringify(state));
   } catch (e) { /* localStorage blocked */ }
 }
 
 // [V19-1] Restore group state dari localStorage
 function restoreSidebarState() {
+  const groups = document.querySelectorAll('.tab-group');
+  if (window.innerWidth <= 1024) {
+    groups.forEach(group => group.classList.add('collapsed'));
+    const activeGroup = document.querySelector('.tab-item.active')?.closest('.tab-group');
+    if (activeGroup) activeGroup.classList.add('active-group');
+    return;
+  }
   try {
     const state = JSON.parse(localStorage.getItem('sidebarGroupState') || '{}');
     Object.keys(state).forEach(groupName => {
@@ -408,6 +434,8 @@ function restoreSidebarState() {
       if (state[groupName] === 'collapsed') group.classList.add('collapsed');
       else group.classList.remove('collapsed');
     });
+    const activeGroup = document.querySelector('.tab-item.active')?.closest('.tab-group');
+    if (activeGroup) activeGroup.classList.add('active-group');
   } catch (e) { /* noop */ }
 }
 
@@ -720,30 +748,61 @@ async function renderDocPreProdIpc(reqId, container) {
 }
 
 async function renderDocPreProdHasil(reqId, container) {
-  const { data: returns, error } = await sb.from('production_l1_return').select('*').eq('req_id', reqId).order('assembly_finished_at', { ascending: false });
-  if (error) throw error;
-  if (!returns || returns.length === 0) {
-    container.innerHTML = `<div class="text-center text-muted" style="padding:2rem;">Belum ada hasil rakit untuk REQ ${reqId}.</div>`;
+  const { data: prps } = await sb.from('production_prp').select('*').eq('req_id', reqId);
+  const isPmS12 = (prps || []).some(prp => isPmS12Preproduction(prp));
+  const isPmP15 = (prps || []).some(prp => isPmP15Preproduction(prp));
+  const isIpS500 = (prps || []).some(prp => isIpS500Preproduction(prp));
+  const isSpS300 = (prps || []).some(prp => isSpS300Preproduction(prp));
+  const printButton = isPmS12
+    ? `<button type="button" class="btn-success" onclick="printHasilPreProductionPmS12FromReq('${escapeHtml(reqId)}')"><i class="fas fa-print"></i> Cetak Hasil Preproduksi PM S12</button>`
+    : isPmP15
+      ? `<button type="button" class="btn-success" onclick="printHasilPreProductionPmP15FromReq('${escapeHtml(reqId)}')"><i class="fas fa-print"></i> Cetak Hasil Preproduksi PM P15</button>`
+      : isIpS500
+        ? `<button type="button" class="btn-success" onclick="printHasilPreProductionIpS500FromReq('${escapeHtml(reqId)}')"><i class="fas fa-print"></i> Cetak Hasil Preproduksi IP S500</button>`
+        : isSpS300
+          ? `<button type="button" class="btn-success" onclick="printHasilPreProductionSpS300FromReq('${escapeHtml(reqId)}')"><i class="fas fa-print"></i> Cetak Hasil Preproduksi SP S300</button>`
+          : '';
+  const headerHtml = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:0.8rem;">
+    <h5 style="color:#A5F3FC;margin:0;"><i class="fas fa-check-circle"></i> Hasil Preproduksi — ${escapeHtml(reqId)}</h5>${printButton}
+  </div>`;
+  const prpIds = (prps || []).map(prp => prp.prp_id).filter(Boolean);
+  if (prpIds.length === 0) {
+    container.innerHTML = `${headerHtml}<div class="text-center text-muted" style="padding:2rem;">Belum ada PRP untuk REQ ${escapeHtml(reqId)}.</div>`;
     return;
   }
-  let html = `<h5 style="color:#A5F3FC;margin-bottom:0.8rem;"><i class="fas fa-check-circle"></i> Hasil Preproduksi — ${reqId}</h5>`;
+  const { data: details, error } = await sb.from('production_prp_detail')
+    .select('detail_id, prp_id, l2_item_code, l2_item_name, qty_target, qty_completed, status_l2, l1_sn_list, updated_date')
+    .in('prp_id', prpIds)
+    .eq('is_single_part', false)
+    .eq('status_l2', 'DONE')
+    .order('created_date', { ascending: true });
+  if (error) throw error;
+  if (!details || details.length === 0) {
+    container.innerHTML = `${headerHtml}<div class="text-center text-muted" style="padding:2rem;">Belum ada item yang berstatus Sudah dikirim.</div>`;
+    return;
+  }
+  let html = headerHtml;
   html += `<div class="service-table-container"><table class="service-table"><thead><tr>
-    <th>RETURN ID</th><th>ITEM CODE</th><th>ITEM NAME</th><th>QTY DIRAKIT</th><th>QTY ACCEPTED</th><th>PERAKIT</th><th>STATUS</th><th>TGL SELESAI</th>
+    <th>PRP CODE</th><th>ITEM CODE</th><th>ITEM NAME</th><th>QTY TARGET</th><th>SERIAL NUMBER</th><th>JUMLAH SN</th><th>STATUS</th><th>UPDATE</th>
   </tr></thead><tbody>`;
-  returns.forEach(r => {
-    const statusBadge = r.status === 'PENDING_INVENTORY' ? '<span style="color:#FCD34D;">⏳ PENDING ACC</span>' :
-                        r.status === 'SENT_BACK' ? '<span style="color:#10B981;">✅ SENT BACK</span>' :
-                        `<span class="badge-status">${r.status || '-'}</span>`;
-    const finishAt = r.assembly_finished_at ? new Date(r.assembly_finished_at).toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '-';
+  details.forEach(d => {
+    const prp = (prps || []).find(p => p.prp_id === d.prp_id);
+    const serials = parseIpcComponentSerialList(d.l1_sn_list);
+    const serialHtml = serials.length > 0
+      ? serials.map(sn => escapeHtml(sn)).join('<br/>')
+      : '<span style="color:#64748B;">Belum input SN IPC</span>';
+    const updatedAt = d.updated_date
+      ? new Date(d.updated_date).toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
+      : '-';
     html += `<tr>
-      <td>${escapeHtml(r.return_id) || '-'}</td>
-      <td><strong style="color:#93C5FD;">${escapeHtml(r.l1_item_code) || '-'}</strong></td>
-      <td>${escapeHtml(r.l1_item_name) || '-'}</td>
-      <td style="color:#FCD34D;font-weight:600;">${r.qty_assembled || 0}</td>
-      <td style="color:#6EE7B7;font-weight:600;">${r.qty_accepted || 0}</td>
-      <td>${escapeHtml(r.assembler_name) || '-'}</td>
-      <td>${statusBadge}</td>
-      <td style="font-size:0.7rem;">${finishAt}</td>
+      <td><strong style="color:#FCD34D;">${escapeHtml(prp?.prp_code || '-')}</strong></td>
+      <td><strong style="color:#93C5FD;">${escapeHtml(d.l2_item_code) || '-'}</strong></td>
+      <td>${escapeHtml(d.l2_item_name) || '-'}</td>
+      <td style="color:#FCD34D;font-weight:600;">${d.qty_target || 0}</td>
+      <td style="font-family:'Courier New',monospace;font-size:0.72rem;">${serialHtml}</td>
+      <td style="color:#6EE7B7;font-weight:600;">${serials.length}/${d.qty_target || 0}</td>
+      <td><span style="color:#10B981;font-weight:600;">✅ Sudah dikirim</span></td>
+      <td style="font-size:0.7rem;">${updatedAt}</td>
     </tr>`;
   });
   html += `</tbody></table></div>`;
@@ -838,13 +897,20 @@ async function renderDocProdMrs(reqId, container) {
 }
 
 async function renderDocProdDpb(reqId, container) {
-  const { data: reqs, error } = await sb.from('production_material_request').select('*').eq('req_id', reqId).order('requested_at', { ascending: false });
+  const { data: reqs, error } = await sb.from('production_material_request')
+    .select('*').eq('req_id', reqId).eq('req_type', 'LV2').order('requested_at', { ascending: false });
   if (error) throw error;
   if (!reqs || reqs.length === 0) {
     container.innerHTML = `<div class="text-center text-muted" style="padding:2rem;">Belum ada Daftar Permintaan Barang untuk REQ ${reqId}.</div>`;
     return;
   }
-  let html = `<h5 style="color:#A5F3FC;margin-bottom:0.8rem;"><i class="fas fa-paper-plane"></i> Daftar Permintaan Barang Produksi — ${reqId}</h5>`;
+  const orderIds = [...new Set((reqs || []).map(r => String(r.order_id || '').trim()).filter(Boolean))];
+  const printActions = orderIds.length
+    ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0.8rem;">${orderIds.map(id =>
+        `<button class="btn-success" onclick="printDaftarPermintaanBarangProduksi('${escapeHtml(id)}')"><i class="fas fa-print"></i> Print DPB</button>`
+      ).join('')}</div>`
+    : '';
+  let html = `<h5 style="color:#A5F3FC;margin-bottom:0.8rem;"><i class="fas fa-paper-plane"></i> Daftar Permintaan Barang Produksi — ${reqId}</h5>${printActions}`;
   html += `<div class="service-table-container"><table class="service-table"><thead><tr>
     <th>REQ ID</th><th>ITEM CODE</th><th>ITEM NAME</th><th>QTY REQ</th><th>QTY SENT</th><th>STATUS</th><th>CHECKED BY</th><th>CHECKED AT</th>
   </tr></thead><tbody>`;
@@ -1072,6 +1138,40 @@ const PRODUCTION_INFUSION_PUMP_POSTPRODUCTION_SOFTWARE_CHECKS = [
   { key: 'amount_volume', label: 'Amount & Drug', description: 'Menu > Maintenance > Conc Config (diganti dengan Amount and Volume).' }
 ];
 
+const PRODUCTION_SP_S300_POSTPRODUCTION_HARDWARE_CHECKS = [
+  { key: 'fixer_function', label: 'Fixer function', description: 'Pasang pada pole clamp, pastikan alat terkunci kokoh.' },
+  { key: 'handle', label: 'Handle', description: 'Cek fisik handle, pastikan tidak retak dan nyaman digenggam.' },
+  { key: 'rubber_pad_bottom_base', label: 'Rubber pad Bottom Base', description: 'Periksa bagian bawah unit. Pastikan karet dasar terpasang (10).' },
+  { key: 'ac_indicator', label: 'AC Indicator', description: 'Hubungkan kabel power, pastikan lampu indikator AC menyala dan indikator AC muncul pada LCD (pojok kanan atas).' },
+  { key: 'battery_indicator', label: 'Battery Indicator', description: 'Lepas kabel power, pastikan lampu indikator baterai aktif/mengisi (hijau saat pengisian, kuning saat digunakan tanpa kabel power) dan indikator baterai muncul pada LCD (pojok kanan atas).' },
+  { key: 'logo', label: 'Logo', description: 'Pastikan logonya sudah sesuai (SMW).' },
+  { key: 'button_on_off', label: 'Button On/Off', description: 'Tekan tombol, pastikan alat menyala/mati dengan responsif.' },
+  { key: 'speaker', label: 'Speaker', description: 'Bunyikan alarm, pastikan suara terdengar jelas.' },
+  { key: 'alarm_light_indicator', label: 'Alarm Light Indicator', description: 'Saat unit nyala, pastikan lampu indikator menyala/berkedip (merah, oranye, biru).' },
+  { key: 'touchscreen', label: 'Touchscreen', description: 'Sentuh seluruh area layar, pastikan fungsi input akurat.' },
+  { key: 'door_button', label: 'Door Button', description: 'Tekan tombol pintu, pastikan mekanisme kunci terbuka lancar.' },
+  { key: 'rubber_pad_inside_door', label: 'Rubber pad Inside Door', description: 'Buka pintu unit. Pastikan karet pintu terpasang (6).' },
+  { key: 'stop_button', label: 'Stop Button', description: 'Prime, lalu tekan saat alat bekerja. Pastikan proses berhenti instan.' }
+];
+
+const PRODUCTION_SP_S300_POSTPRODUCTION_SOFTWARE_CHECKS = [
+  { key: 'software_version_latest', label: 'Versi Software Terbaru', description: 'Menu > System > Version > Internal Version. Pastikan sudah yang terbaru.' },
+  { key: 'serial_number', label: 'Serial Number', description: 'Menu > System > Information > Sequence No. Pastikan sesuai dengan casing.' },
+  { key: 'alarm', label: 'Alarm', description: 'Menu > System > Alarm. Pastikan Occlusion Warning (On) dan CMS Disconnect (On).' },
+  { key: 'brightness', label: 'Brightness', description: 'Menu > System > Brightness. Pastikan AC (8) dan Battery (5).' },
+  { key: 'wifi', label: 'WIFI', description: 'Menu > System > Communication > Wifi Setup. Cek Wifi.' },
+  { key: 'patient', label: 'Patient', description: 'Menu > Patient. Coba add patient.' },
+  { key: 'password_setup', label: 'Password Setup', description: 'Menu > Maintenance. Pastikan ada Logo Mata di teks bar.' },
+  { key: 'remove_password', label: 'Hilangin Password', description: 'Menu > Maintenance > Manufacture > Research Debug > Debug (ON).' },
+  { key: 'pressure_unit', label: 'Pressure Unit', description: 'Periksa Pressure Grafik sampai P15 dengan satuan Psi.' },
+  { key: 'date_time', label: 'Date & Time', description: 'Menu > Maintenance > Time & Language > Date (Current Date) & Time (Current time). Pastikan sesuai dengan waktu di tampilan utama unit (pojok kanan atas).' },
+  { key: 'nurse_call', label: 'Nurse Call', description: 'Menu > Maintenance > Nurse Call > Call Switch (On).' },
+  { key: 'alarm_volume_minimum', label: 'Alarm Volume Minimum', description: 'Menu > Maintenance > Alarm > Alarm Minimum Volume (1).' },
+  { key: 'parameter_switch', label: 'Parameter Switch', description: 'Menu > Maintenance > Parameter Switch. Pastikan semua On.' },
+  { key: 'amount_drug', label: 'Amount & Drug', description: 'Menu > Maintenance > Conc Config (diganti dengan Amount and Volume).' },
+  { key: 'standard_brand', label: 'Standar Brand', description: 'Menu > Maintenance > Brand Management > Common Brand. Pastikan standar brand muncul semua (11) (3 Slide).' }
+];
+
 function isProductionEcgProduct(productName) {
   const normalizedName = String(productName || '').trim().replace(/\s+/g, ' ').toUpperCase();
   return ['ELECTROCARDIOGRAPH', 'ELECTROCARDIOGRAPHY', 'ECG'].includes(normalizedName);
@@ -1079,6 +1179,14 @@ function isProductionEcgProduct(productName) {
 
 function isProductionInfusionPumpProduct(productName) {
   return String(productName || '').toUpperCase().includes('INFUSION PUMP');
+}
+
+function isProductionSpS300PostProductionQc(productName, modelType) {
+  const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase().replace(/^NAB\s+/, '');
+  const product = normalize(productName);
+  const model = normalize(modelType);
+  return product.includes('SYRINGE PUMP')
+    && (product.includes('S300') || model.includes('S300') || /\b(ADT|PRO)\b/.test(model));
 }
 
 function isProductionInfusionPumpSettingComplete(value) {
@@ -1098,6 +1206,24 @@ function isProductionInfusionPumpPostProductionQcComplete(value) {
   ];
   return Boolean(String(qc.software_version || '').trim())
     && areProductionSettingChecksComplete(checks, allChecks);
+}
+
+function isProductionSpS300PostProductionQcComplete(value) {
+  const qc = parseProductionSettingChecks(value);
+  const checks = parseProductionSettingChecks(qc.checks);
+  const allChecks = [
+    ...PRODUCTION_SP_S300_POSTPRODUCTION_HARDWARE_CHECKS,
+    ...PRODUCTION_SP_S300_POSTPRODUCTION_SOFTWARE_CHECKS
+  ];
+  return Boolean(String(qc.software_version || '').trim())
+    && areProductionSettingChecksComplete(checks, allChecks);
+}
+
+function isProductionSpS300SettingComplete(value) {
+  const setting = parseProductionSettingChecks(value);
+  const checks = parseProductionSettingChecks(setting.checks);
+  return Boolean(String(setting.software_version || '').trim())
+    && areProductionSettingChecksComplete(checks, PRODUCTION_INFUSION_PUMP_SOFTWARE_CHECKS);
 }
 
 function getProductionUnitQcCheckConfig(productName) {
@@ -1128,6 +1254,8 @@ let currentProductionUnitSetting = null;
 let currentProductionUnitQcCheck = null;
 let currentProductionInfusionPumpSetting = null;
 let currentProductionInfusionPumpPostProductionQc = null;
+let currentProductionSpS300PostProductionQc = null;
+let currentProductionSpS300Setting = null;
 
 function isMissingProductionUnitSettingTable(error) {
   const message = String(error?.message || error);
@@ -1147,18 +1275,96 @@ function areProductionSettingChecksComplete(value, checklist) {
   return checklist.every(item => checks[item.key] === true);
 }
 
+function isProductionAssemblyChecklistComplete(value) {
+  const checklist = parseProductionSettingChecks(value);
+  const items = Array.isArray(checklist.items) ? checklist.items : [];
+  return items.length > 0 && items.every(item =>
+    item.is_required === false
+    || item.result === 'SESUAI'
+    || item.result === 'TIDAK_SESUAI'
+    || item.is_checked === true
+    || (item.is_checked === false && item.touched === true)
+  );
+}
+
+function isProductionUnitSettingComplete(record, productName) {
+  if (!record) return false;
+  if (isProductionInfusionPumpProduct(productName)) {
+    return isProductionInfusionPumpSettingComplete(record.infusion_pump_checks);
+  }
+  if (isProductionSpS300PostProductionQc(productName, currentExecReq?.MODEL)) {
+    return isProductionSpS300SettingComplete(record.sp_s300_setting_checks);
+  }
+  if (isProductionEcgProduct(productName)) {
+    return areProductionSettingChecksComplete(record.software_checks, PRODUCTION_ECG_FACTORY_SETTING_CHECKS);
+  }
+  if (String(productName || '').toUpperCase().includes('PATIENT MONITOR')) {
+    return areProductionSettingChecksComplete(record.software_checks, PRODUCTION_UNIT_SETTING_CHECKS.software)
+      && areProductionSettingChecksComplete(record.parameter_checks, PRODUCTION_UNIT_SETTING_CHECKS.parameter);
+  }
+  return false;
+}
+
 function isProductionUnitQcCheckComplete(record, productName) {
   const config = getProductionUnitQcCheckConfig(productName);
   return Boolean(config && areProductionSettingChecksComplete(record?.[config.checksColumn], config.checks));
 }
 
-function refreshProductionQcButtonAvailability(snId) {
+function refreshLiveAssemblyActionAvailability(snId) {
   const button = document.getElementById(`btnQc_${snId}`);
-  if (!button) return;
-  const isReady = button.dataset.assemblyFinished === 'true'
-    && button.dataset.qcRequested !== 'true';
-  button.disabled = !isReady;
-  button.classList.toggle('btn-disabled', !isReady);
+  const startButton = document.getElementById(`btnStart_${snId}`);
+  if (!button || !startButton) return;
+
+  const started = startButton.dataset.assemblyStarted === 'true';
+  const finished = startButton.dataset.assemblyFinished === 'true';
+  const checklistButton = document.getElementById(`btnChecklist_${snId}`);
+  const checklistComplete = checklistButton?.dataset.checklistComplete === 'true';
+  const assemblerInput = document.getElementById(`assemblerInput_${snId}`);
+  const settingButtons = [
+    document.getElementById(`btnSetting_${snId}`),
+    document.getElementById(`btnInfusionSetting_${snId}`),
+    document.getElementById(`btnSpS300Setting_${snId}`)
+  ].filter(Boolean);
+  const settingComplete = settingButtons.length > 0
+    && settingButtons.every(item => item.dataset.settingSaved === 'true'
+      || item.dataset.infusionSettingSaved === 'true'
+      || item.dataset.spS300SettingSaved === 'true');
+  const qcChecklistButtons = [
+    document.getElementById(`btnInfusionPostProductionQc_${snId}`),
+    document.getElementById(`btnSpS300PostProductionQc_${snId}`),
+    document.getElementById(`btnUnitQcCheck_${snId}`)
+  ].filter(Boolean);
+  const qcChecklistsComplete = qcChecklistButtons.length > 0
+    && qcChecklistButtons.every(item => item.dataset.infusionPostProductionQcSaved === 'true'
+      || item.dataset.spS300PostproductionQcSaved === 'true'
+      || item.dataset.qcCheckSaved === 'true');
+  const finishedAndChecklistComplete = finished && checklistComplete;
+
+  const updateDisabled = (element, disabled) => {
+    if (!element) return;
+    element.disabled = disabled;
+    element.classList.toggle('btn-disabled', disabled);
+  };
+  updateDisabled(startButton, started || finished || !String(assemblerInput?.value || '').trim());
+  updateDisabled(document.getElementById(`btnPause_${snId}`), !started || finished);
+  updateDisabled(checklistButton, !started && !finished);
+  updateDisabled(document.getElementById(`btnFinish_${snId}`), !started || finished || !checklistComplete);
+  settingButtons.forEach(item => updateDisabled(item, !finishedAndChecklistComplete));
+  qcChecklistButtons.forEach(item => updateDisabled(item, !finishedAndChecklistComplete || !settingComplete));
+
+  const requestQcReady = finishedAndChecklistComplete
+    && settingComplete
+    && qcChecklistsComplete
+    && button.dataset.qcRequested !== 'true'
+    && button.dataset.qcRequestPending !== 'true';
+  updateDisabled(button, !requestQcReady);
+
+  const serviceButton = document.getElementById(`btnProductionService_${snId}`);
+  updateDisabled(serviceButton, !finishedAndChecklistComplete || serviceButton?.dataset.serviceRequested === 'true');
+}
+
+function refreshProductionQcButtonAvailability(snId) {
+  refreshLiveAssemblyActionAvailability(snId);
 }
 
 function isMissingProductionQcCheckColumns(error) {
@@ -1214,6 +1420,9 @@ async function renderDocProdSetting(reqId, container, selectedSnId = null) {
     const selected = selectedSnId !== null && String(unit.sn_id) === String(selectedSnId) ? ' selected' : '';
     return `<option value="${escapeHtml(String(unit.sn_id))}"${selected}>${escapeHtml(label)}</option>`;
   }).join('');
+  const serviceRequestButton = container.id === 'productionUnitSettingModalContent'
+    ? '<button class="btn-danger" type="button" onclick="requestProductionServiceFromSetting()"><i class="fas fa-exclamation-triangle"></i> Request Service</button>'
+    : '';
 
   container.innerHTML = `
     <h5 style="color:#A5F3FC;margin-bottom:0.8rem;"><i class="fas fa-sliders-h"></i> ${isFactorySetting ? 'Factory Setting Unit ECG' : 'Setting Unit Patient Monitor'} — ${escapeHtml(reqId)}</h5>
@@ -1245,7 +1454,8 @@ async function renderDocProdSetting(reqId, container, selectedSnId = null) {
             <div style="display:grid;gap:6px;">${PRODUCTION_UNIT_SETTING_CHECKS.parameter.map(item => renderCheckbox('parameter', item)).join('')}</div>
           </section>
         </div>`}
-    <div class="production-setting-actions">
+    <div class="production-setting-actions" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      ${serviceRequestButton}
       <button class="btn-success" type="button" onclick="saveProductionUnitSetting()"><i class="fas fa-save"></i> Simpan Setting Unit</button>
     </div>`;
   renderProductionUnitSettingForm();
@@ -1272,6 +1482,196 @@ function renderProductionUnitSettingForm() {
   });
 }
 
+function requestProductionServiceFromSetting() {
+  const snId = currentProductionInfusionPumpSetting?.snId
+    || currentProductionUnitSetting?.container.querySelector('#productionSettingSnSelect')?.value;
+  if (!snId) {
+    showMessage('Pilih unit pada popup Setting terlebih dahulu.', 'error');
+    return;
+  }
+  openProductionServiceRequest(snId, 'SETTING');
+}
+
+function requestProductionServiceFromPostProductionQc() {
+  const snId = currentProductionInfusionPumpPostProductionQc?.snId;
+  if (!snId) {
+    showMessage('Pilih unit pada popup QC Post Production terlebih dahulu.', 'error');
+    return;
+  }
+  openProductionServiceRequest(snId, 'POST_PRODUCTION_QC');
+}
+
+async function openSpS300SettingForSn(snId) {
+  if (!requireAccess()) return;
+  const settingButton = document.getElementById(`btnSpS300Setting_${snId}`);
+  if (!settingButton || settingButton.disabled) return;
+  const req = currentExecReq;
+  if (!req || !isProductionSpS300PostProductionQc(req.PRODUCT_NAME, req.MODEL)) {
+    showMessage('Setting ini hanya tersedia untuk Syringe Pump SP S300 Pro/ADT.', 'error');
+    return;
+  }
+  const modal = document.getElementById('spS300SettingModal');
+  const content = document.getElementById('spS300SettingContent');
+  if (!modal || !content) {
+    showMessage('Popup Setting Syringe Pump SP S300 tidak ditemukan.', 'error');
+    return;
+  }
+
+  currentProductionSpS300Setting = null;
+  modal.style.display = 'flex';
+  content.innerHTML = '<div class="text-center text-muted" style="padding:2rem;">Memuat checklist Setting...</div>';
+  const saveButton = document.getElementById('btnSaveSpS300Setting');
+  if (saveButton) saveButton.disabled = true;
+  showLoading();
+  try {
+    const [{ data: unit, error: unitError }, { data: setting, error: settingError }] = await Promise.all([
+      sb.from('production_serial_number').select('sn_id, req_id, sn_produksi').eq('sn_id', String(snId)).single(),
+      sb.from('production_unit_setting')
+        .select('sn_id, performed_by, sp_s300_setting_checks, sp_s300_setting_checked_by, sp_s300_setting_checked_at')
+        .eq('sn_id', String(snId))
+        .maybeSingle()
+    ]);
+    if (unitError) throw unitError;
+    if (settingError) {
+      if (isMissingProductionUnitSettingTable(settingError)) {
+        throw new Error('Tabel Setting unit belum tersedia. Jalankan production_unit_setting.sql di Supabase SQL Editor.');
+      }
+      if (isMissingSpS300SettingColumns(settingError)) {
+        throw new Error('Kolom Setting SP S300 belum tersedia. Jalankan pembaruan production_unit_setting.sql di Supabase SQL Editor.');
+      }
+      throw settingError;
+    }
+
+    const savedSetting = parseProductionSettingChecks(setting?.sp_s300_setting_checks);
+    const savedChecks = parseProductionSettingChecks(savedSetting.checks);
+    const items = PRODUCTION_INFUSION_PUMP_SOFTWARE_CHECKS.map((item, index) => `
+      <label style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:rgba(15,23,42,0.65);border:1px solid #334155;border-radius:10px;font-size:0.83rem;color:#E2E8F0;line-height:1.5;">
+        <input type="checkbox" data-sp-s300-setting-check-key="${item.key}" ${savedChecks[item.key] === true ? 'checked' : ''} style="width:20px;height:20px;margin-top:2px;flex-shrink:0;" />
+        <span><strong style="color:#F1F5F9;">${index + 1}. ${escapeHtml(item.label)}</strong><br/><span style="color:#94A3B8;">${escapeHtml(item.description)}</span></span>
+      </label>`).join('');
+    const operator = currentSession.full_name || currentSession.username || '';
+    currentProductionSpS300Setting = {
+      snId: String(unit.sn_id),
+      reqId: String(unit.req_id || req.REQ_ID),
+      snProduksi: unit.sn_produksi || '-',
+      settingRecord: setting || {}
+    };
+    content.innerHTML = `
+      <div style="background:rgba(30,58,138,0.25);border:1px solid #3B82F6;padding:0.8rem;border-radius:10px;margin-bottom:1rem;font-size:0.85rem;">
+        <strong>REQ:</strong> ${escapeHtml(unit.req_id || req.REQ_ID)} &nbsp; <strong>SN Produksi:</strong> <span style="color:#6EE7B7;">${escapeHtml(unit.sn_produksi || '-')}</span>
+      </div>
+      <div class="input-group" style="margin-bottom:1rem;">
+        <label for="spS300SettingOperator"><i class="fas fa-user-check"></i> PETUGAS SETTING</label>
+        <input id="spS300SettingOperator" type="text" value="${escapeHtml(operator)}" readonly aria-readonly="true" title="Otomatis mengikuti akun yang sedang login" />
+      </div>
+      <section>
+        <h4 style="color:#6EE7B7;margin:0 0 0.7rem;">Software Setting</h4>
+        <div class="input-group" style="margin-bottom:0.8rem;">
+          <label for="spS300SettingSoftwareVersion">Versi Software Terbaru</label>
+          <input id="spS300SettingSoftwareVersion" type="text" value="${escapeHtml(savedSetting.software_version || '')}" placeholder="Isi Internal Version terbaru" />
+        </div>
+        <div style="display:grid;gap:8px;">${items}</div>
+      </section>
+      <small style="display:block;color:#94A3B8;margin-top:0.8rem;">Lengkapi versi software dan seluruh 13 checklist Software Setting sebelum menyimpan.</small>`;
+    if (saveButton) saveButton.disabled = false;
+  } catch (e) {
+    console.error('[SP S300 Setting] open error:', e);
+    content.innerHTML = `<div class="text-center" style="padding:1.5rem;color:#FCA5A5;">Gagal memuat checklist: ${escapeHtml(e.message || e)}</div>`;
+    showMessage(`Gagal membuka Setting SP S300: ${e.message || e}`, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function saveSpS300Setting() {
+  if (!requireAccess()) return;
+  const state = currentProductionSpS300Setting;
+  const content = document.getElementById('spS300SettingContent');
+  if (!state || !content) {
+    showMessage('Pilih unit Syringe Pump SP S300 terlebih dahulu.', 'error');
+    return;
+  }
+  const checkedBy = String(currentSession.full_name || currentSession.username || '').trim();
+  if (!checkedBy) {
+    showMessage('Nama petugas tidak ditemukan pada sesi login. Silakan login ulang.', 'error');
+    return;
+  }
+  const inputs = [...content.querySelectorAll('input[data-sp-s300-setting-check-key]')];
+  const softwareVersion = String(content.querySelector('#spS300SettingSoftwareVersion')?.value || '').trim();
+  if (inputs.length !== PRODUCTION_INFUSION_PUMP_SOFTWARE_CHECKS.length
+    || inputs.some(input => !input.checked) || !softwareVersion) {
+    showMessage('Isi versi software dan lengkapi semua 13 checklist Software Setting sebelum menyimpan.', 'error');
+    return;
+  }
+
+  const checks = {};
+  inputs.forEach(input => {
+    checks[input.getAttribute('data-sp-s300-setting-check-key')] = input.checked;
+  });
+  const checkedAt = nowIso();
+  const saveButton = document.getElementById('btnSaveSpS300Setting');
+  if (saveButton) saveButton.disabled = true;
+  showLoading();
+  try {
+    const existing = state.settingRecord;
+    const { error } = await sb.from('production_unit_setting')
+      .upsert({
+        req_id: state.reqId,
+        sn_id: state.snId,
+        sn_produksi: state.snProduksi,
+        performed_by: String(existing.performed_by || checkedBy).trim(),
+        sp_s300_setting_checks: { software_version: softwareVersion, checks },
+        sp_s300_setting_checked_by: checkedBy,
+        sp_s300_setting_checked_at: checkedAt,
+        sp_s300_postproduction_qc_checks: {},
+        sp_s300_postproduction_qc_checked_by: null,
+        sp_s300_postproduction_qc_checked_at: null,
+        updated_at: checkedAt
+      }, { onConflict: 'sn_id' });
+    if (error) {
+      if (isMissingProductionUnitSettingTable(error)) {
+        throw new Error('Tabel Setting unit belum tersedia. Jalankan production_unit_setting.sql di Supabase SQL Editor.');
+      }
+      if (isMissingSpS300SettingColumns(error)) {
+        throw new Error('Kolom Setting SP S300 belum tersedia. Jalankan pembaruan production_unit_setting.sql di Supabase SQL Editor.');
+      }
+      if (isMissingSpS300PostProductionQcColumns(error)) {
+        throw new Error('Kolom QC Post Production SP S300 belum tersedia. Jalankan pembaruan production_unit_setting.sql di Supabase SQL Editor.');
+      }
+      throw error;
+    }
+
+    const button = document.getElementById(`btnSpS300Setting_${state.snId}`);
+    const qcButton = document.getElementById(`btnSpS300PostProductionQc_${state.snId}`);
+    if (button) {
+      const complete = isProductionSpS300SettingComplete({ software_version: softwareVersion, checks });
+      button.dataset.spS300SettingSaved = String(complete);
+      button.className = `${complete ? 'btn-success' : 'btn-primary'}`;
+      button.innerHTML = `<i class="fas ${complete ? 'fa-check-double' : 'fa-sliders-h'}"></i> Setting${complete ? ' (Selesai)' : ''}`;
+    }
+    if (qcButton) {
+      qcButton.dataset.spS300PostproductionQcSaved = 'false';
+      qcButton.className = 'btn-primary';
+      qcButton.innerHTML = '<i class="fas fa-clipboard-check"></i> QC Post Production';
+    }
+    refreshLiveAssemblyActionAvailability(state.snId);
+    showMessage(`Software Setting SP S300 ${state.snProduksi} berhasil disimpan.`);
+    closeSpS300SettingModal();
+  } catch (e) {
+    console.error('[SP S300 Setting] save error:', e);
+    showMessage(`Gagal menyimpan Setting SP S300: ${e.message || e}`, 'error');
+  } finally {
+    if (saveButton) saveButton.disabled = false;
+    hideLoading();
+  }
+}
+
+function closeSpS300SettingModal() {
+  const modal = document.getElementById('spS300SettingModal');
+  if (modal) modal.style.display = 'none';
+  currentProductionSpS300Setting = null;
+}
+
 async function saveProductionUnitSetting() {
   if (!requireAccess()) return;
   const state = currentProductionUnitSetting;
@@ -1285,6 +1685,13 @@ async function saveProductionUnitSetting() {
   const settingInputs = [...state.container.querySelectorAll('input[data-setting-group]')];
   if (state.settingType === 'factory' && settingInputs.some(input => !input.checked)) {
     showMessage('Lengkapi semua 5 checklist Factory Setting sebelum menyimpan.', 'error');
+    return;
+  }
+  const patientMonitorSettingCount = PRODUCTION_UNIT_SETTING_CHECKS.software.length
+    + PRODUCTION_UNIT_SETTING_CHECKS.parameter.length;
+  if (state.settingType === 'patient-monitor'
+    && (settingInputs.length !== patientMonitorSettingCount || settingInputs.some(input => !input.checked))) {
+    showMessage(`Lengkapi semua ${patientMonitorSettingCount} checklist Setting Patient Monitor sebelum menyimpan.`, 'error');
     return;
   }
   const softwareChecks = {}, parameterChecks = {};
@@ -1317,19 +1724,22 @@ async function saveProductionUnitSetting() {
     const { error } = await sb.from('production_unit_setting').upsert(payload, { onConflict: 'sn_id' });
     if (error) throw error;
     state.recordsBySn[snId] = payload;
+    const settingComplete = isProductionUnitSettingComplete(payload, currentExecReq?.PRODUCT_NAME);
     const settingButton = document.getElementById(`btnSetting_${snId}`);
     const qcCheckButton = document.getElementById(`btnUnitQcCheck_${snId}`);
     const qcButton = document.getElementById(`btnQc_${snId}`);
-    if (settingButton) settingButton.dataset.settingSaved = 'true';
+    if (settingButton) {
+      settingButton.dataset.settingSaved = String(settingComplete);
+      settingButton.className = `${settingComplete ? 'btn-success' : 'btn-primary'}`;
+      settingButton.innerHTML = `<i class="fas ${settingComplete ? 'fa-check-double' : 'fa-sliders-h'}"></i> Setting${settingComplete ? ' (Selesai)' : ''}`;
+    }
     if (qcCheckButton) {
-      qcCheckButton.disabled = false;
-      qcCheckButton.classList.remove('btn-disabled');
-      qcCheckButton.dataset.settingSaved = 'true';
+      qcCheckButton.dataset.settingSaved = String(settingComplete);
       qcCheckButton.dataset.qcCheckSaved = 'false';
       qcCheckButton.className = 'btn-primary';
       qcCheckButton.innerHTML = '<i class="fas fa-clipboard-check"></i> QC Check';
     }
-    if (qcButton) qcButton.dataset.settingSaved = 'true';
+    if (qcButton) qcButton.dataset.settingSaved = String(settingComplete);
     refreshProductionQcButtonAvailability(snId);
     showMessage(`Setting unit ${unit.sn_produksi || unit.unit_no} berhasil disimpan.`);
   } catch (e) {
@@ -1343,6 +1753,8 @@ async function saveProductionUnitSetting() {
 
 function openProductionUnitSettingForSn(snId) {
   if (!requireAccess()) return;
+  const settingButton = document.getElementById(`btnSetting_${snId}`);
+  if (!settingButton || settingButton.disabled) return;
   const reqId = currentExecReq && currentExecReq.REQ_ID;
   const productName = currentExecReq && currentExecReq.PRODUCT_NAME;
   if (!reqId || (!String(productName || '').toUpperCase().includes('PATIENT MONITOR') && !isProductionEcgProduct(productName))) {
@@ -1393,8 +1805,20 @@ function isMissingInfusionPumpPostProductionQcColumns(error) {
   return /infusion_pump_postproduction_qc_(checks|checked_by|checked_at).*(schema cache|does not exist|column)|column .*infusion_pump_postproduction_qc_(checks|checked_by|checked_at)/i.test(message);
 }
 
+function isMissingSpS300PostProductionQcColumns(error) {
+  const message = String(error?.message || error);
+  return /sp_s300_postproduction_qc_(checks|checked_by|checked_at).*(schema cache|does not exist|column)|column .*sp_s300_postproduction_qc_(checks|checked_by|checked_at)/i.test(message);
+}
+
+function isMissingSpS300SettingColumns(error) {
+  const message = String(error?.message || error);
+  return /sp_s300_setting_(checks|checked_by|checked_at).*(schema cache|does not exist|column)|column .*sp_s300_setting_(checks|checked_by|checked_at)/i.test(message);
+}
+
 async function openInfusionPumpSettingForSn(snId) {
   if (!requireAccess()) return;
+  const settingButton = document.getElementById(`btnInfusionSetting_${snId}`);
+  if (!settingButton || settingButton.disabled) return;
   const req = currentExecReq;
   if (!req || !isProductionInfusionPumpProduct(req.PRODUCT_NAME)) {
     showMessage('Checklist Setting ini hanya tersedia untuk Infusion Pump.', 'error');
@@ -1568,6 +1992,8 @@ function closeInfusionPumpSettingModal() {
 
 async function openInfusionPumpPostProductionQcForSn(snId) {
   if (!requireAccess()) return;
+  const qcButton = document.getElementById(`btnInfusionPostProductionQc_${snId}`);
+  if (!qcButton || qcButton.disabled) return;
   const req = currentExecReq;
   if (!req || !isProductionInfusionPumpProduct(req.PRODUCT_NAME)) {
     showMessage('QC Post Production hanya tersedia untuk Infusion Pump.', 'error');
@@ -1733,6 +2159,171 @@ function closeInfusionPumpPostProductionQcModal() {
   currentProductionInfusionPumpPostProductionQc = null;
 }
 
+async function openSpS300PostProductionQcForSn(snId) {
+  if (!requireAccess()) return;
+  const qcButton = document.getElementById(`btnSpS300PostProductionQc_${snId}`);
+  if (!qcButton || qcButton.disabled) return;
+  const req = currentExecReq;
+  if (!req || !isProductionSpS300PostProductionQc(req.PRODUCT_NAME, req.MODEL)) {
+    showMessage('QC Post Production ini hanya tersedia untuk Syringe Pump SP S300 Pro/ADT.', 'error');
+    return;
+  }
+  const modal = document.getElementById('spS300PostProductionQcModal');
+  const content = document.getElementById('spS300PostProductionQcContent');
+  if (!modal || !content) {
+    showMessage('Popup QC Post Production Syringe Pump SP S300 tidak ditemukan.', 'error');
+    return;
+  }
+
+  currentProductionSpS300PostProductionQc = null;
+  modal.style.display = 'flex';
+  content.innerHTML = '<div class="text-center text-muted" style="padding:2rem;">Memuat checklist QC Post Production...</div>';
+  const saveButton = document.getElementById('btnSaveSpS300PostProductionQc');
+  if (saveButton) saveButton.disabled = true;
+  showLoading();
+  try {
+    const [{ data: unit, error: unitError }, { data: setting, error: settingError }] = await Promise.all([
+      sb.from('production_serial_number').select('sn_id, req_id, sn_produksi').eq('sn_id', String(snId)).single(),
+      sb.from('production_unit_setting')
+        .select('sn_id, performed_by, sp_s300_postproduction_qc_checks, sp_s300_postproduction_qc_checked_by, sp_s300_postproduction_qc_checked_at')
+        .eq('sn_id', String(snId))
+        .maybeSingle()
+    ]);
+    if (unitError) throw unitError;
+    if (settingError) {
+      if (isMissingProductionUnitSettingTable(settingError)) {
+        throw new Error('Tabel Setting unit belum tersedia. Jalankan production_unit_setting.sql di Supabase SQL Editor.');
+      }
+      if (isMissingSpS300PostProductionQcColumns(settingError)) {
+        throw new Error('Kolom QC Post Production SP S300 belum tersedia. Jalankan pembaruan production_unit_setting.sql di Supabase SQL Editor.');
+      }
+      throw settingError;
+    }
+
+    const savedQc = parseProductionSettingChecks(setting?.sp_s300_postproduction_qc_checks);
+    const savedChecks = parseProductionSettingChecks(savedQc.checks);
+    const renderItems = (items) => items.map((item, index) => `
+      <label style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:rgba(15,23,42,0.65);border:1px solid #334155;border-radius:10px;font-size:0.83rem;color:#E2E8F0;line-height:1.5;">
+        <input type="checkbox" data-sp-s300-postproduction-check-key="${item.key}" ${savedChecks[item.key] === true ? 'checked' : ''} style="width:20px;height:20px;margin-top:2px;flex-shrink:0;" />
+        <span><strong style="color:#F1F5F9;">${index + 1}. ${escapeHtml(item.label)}</strong><br/><span style="color:#94A3B8;">${escapeHtml(item.description)}</span></span>
+      </label>`).join('');
+    const operator = currentSession.full_name || currentSession.username || '';
+    currentProductionSpS300PostProductionQc = {
+      snId: String(unit.sn_id),
+      reqId: String(unit.req_id || req.REQ_ID),
+      snProduksi: unit.sn_produksi || '-',
+      settingRecord: setting || {}
+    };
+    content.innerHTML = `
+      <div style="background:rgba(30,58,138,0.25);border:1px solid #3B82F6;padding:0.8rem;border-radius:10px;margin-bottom:1rem;font-size:0.85rem;">
+        <strong>REQ:</strong> ${escapeHtml(unit.req_id || req.REQ_ID)} &nbsp; <strong>SN Produksi:</strong> <span style="color:#6EE7B7;">${escapeHtml(unit.sn_produksi || '-')}</span>
+      </div>
+      <div class="input-group" style="margin-bottom:1rem;">
+        <label for="spS300PostProductionQcOperator"><i class="fas fa-user-check"></i> PETUGAS QC</label>
+        <input id="spS300PostProductionQcOperator" type="text" value="${escapeHtml(operator)}" readonly aria-readonly="true" title="Otomatis mengikuti akun yang sedang login" />
+      </div>
+      <section style="margin-bottom:1rem;">
+        <h4 style="color:#6EE7B7;margin:0 0 0.7rem;">Hardware</h4>
+        <div style="display:grid;gap:8px;">${renderItems(PRODUCTION_SP_S300_POSTPRODUCTION_HARDWARE_CHECKS)}</div>
+      </section>
+      <section>
+        <h4 style="color:#6EE7B7;margin:0 0 0.7rem;">Software</h4>
+        <div class="input-group" style="margin-bottom:0.8rem;">
+          <label for="spS300PostProductionSoftwareVersion">Versi Software Terbaru</label>
+          <input id="spS300PostProductionSoftwareVersion" type="text" value="${escapeHtml(savedQc.software_version || '')}" placeholder="Isi Internal Version terbaru" />
+        </div>
+        <div style="display:grid;gap:8px;">${renderItems(PRODUCTION_SP_S300_POSTPRODUCTION_SOFTWARE_CHECKS)}</div>
+      </section>
+      <small style="display:block;color:#94A3B8;margin-top:0.8rem;">Lengkapi versi software dan seluruh checklist Hardware serta Software sebelum menyimpan.</small>`;
+    if (saveButton) saveButton.disabled = false;
+  } catch (e) {
+    console.error('[SP S300 QC Post Production] open error:', e);
+    content.innerHTML = `<div class="text-center" style="padding:1.5rem;color:#FCA5A5;">Gagal memuat checklist: ${escapeHtml(e.message || e)}</div>`;
+    showMessage(`Gagal membuka QC Post Production SP S300: ${e.message || e}`, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function saveSpS300PostProductionQc() {
+  if (!requireAccess()) return;
+  const state = currentProductionSpS300PostProductionQc;
+  const content = document.getElementById('spS300PostProductionQcContent');
+  if (!state || !content) {
+    showMessage('Pilih unit Syringe Pump SP S300 terlebih dahulu.', 'error');
+    return;
+  }
+  const checkedBy = String(currentSession.full_name || currentSession.username || '').trim();
+  if (!checkedBy) {
+    showMessage('Nama petugas tidak ditemukan pada sesi login. Silakan login ulang.', 'error');
+    return;
+  }
+  const inputs = [...content.querySelectorAll('input[data-sp-s300-postproduction-check-key]')];
+  const allChecks = [
+    ...PRODUCTION_SP_S300_POSTPRODUCTION_HARDWARE_CHECKS,
+    ...PRODUCTION_SP_S300_POSTPRODUCTION_SOFTWARE_CHECKS
+  ];
+  const softwareVersion = String(content.querySelector('#spS300PostProductionSoftwareVersion')?.value || '').trim();
+  if (inputs.length !== allChecks.length || inputs.some(input => !input.checked) || !softwareVersion) {
+    showMessage(`Isi versi software dan lengkapi semua ${allChecks.length} checklist QC Post Production sebelum menyimpan.`, 'error');
+    return;
+  }
+
+  const checks = {};
+  inputs.forEach(input => {
+    checks[input.getAttribute('data-sp-s300-postproduction-check-key')] = input.checked;
+  });
+  const checkedAt = nowIso();
+  const saveButton = document.getElementById('btnSaveSpS300PostProductionQc');
+  if (saveButton) saveButton.disabled = true;
+  showLoading();
+  try {
+    const existing = state.settingRecord;
+    const { error } = await sb.from('production_unit_setting')
+      .upsert({
+        req_id: state.reqId,
+        sn_id: state.snId,
+        sn_produksi: state.snProduksi,
+        performed_by: String(existing.performed_by || checkedBy).trim(),
+        sp_s300_postproduction_qc_checks: { software_version: softwareVersion, checks },
+        sp_s300_postproduction_qc_checked_by: checkedBy,
+        sp_s300_postproduction_qc_checked_at: checkedAt,
+        updated_at: checkedAt
+      }, { onConflict: 'sn_id' });
+    if (error) {
+      if (isMissingProductionUnitSettingTable(error)) {
+        throw new Error('Tabel Setting unit belum tersedia. Jalankan production_unit_setting.sql di Supabase SQL Editor.');
+      }
+      if (isMissingSpS300PostProductionQcColumns(error)) {
+        throw new Error('Kolom QC Post Production SP S300 belum tersedia. Jalankan pembaruan production_unit_setting.sql di Supabase SQL Editor.');
+      }
+      throw error;
+    }
+
+    const button = document.getElementById(`btnSpS300PostProductionQc_${state.snId}`);
+    if (button) {
+      button.dataset.spS300PostproductionQcSaved = 'true';
+      button.className = 'btn-success';
+      button.innerHTML = '<i class="fas fa-check-double"></i> QC Post Production (Selesai)';
+    }
+    refreshLiveAssemblyActionAvailability(state.snId);
+    showMessage(`QC Post Production SP S300 ${state.snProduksi} berhasil disimpan.`);
+    closeSpS300PostProductionQcModal();
+  } catch (e) {
+    console.error('[SP S300 QC Post Production] save error:', e);
+    showMessage(`Gagal menyimpan QC Post Production SP S300: ${e.message || e}`, 'error');
+  } finally {
+    if (saveButton) saveButton.disabled = false;
+    hideLoading();
+  }
+}
+
+function closeSpS300PostProductionQcModal() {
+  const modal = document.getElementById('spS300PostProductionQcModal');
+  if (modal) modal.style.display = 'none';
+  currentProductionSpS300PostProductionQc = null;
+}
+
 function renderProductionUnitQcCheck(record) {
   const content = document.getElementById('productionUnitQcCheckContent');
   const state = currentProductionUnitQcCheck;
@@ -1760,6 +2351,8 @@ function renderProductionUnitQcCheck(record) {
 
 async function openProductionUnitQcCheckForSn(snId) {
   if (!requireAccess()) return;
+  const qcCheckButton = document.getElementById(`btnUnitQcCheck_${snId}`);
+  if (!qcCheckButton || qcCheckButton.disabled) return;
   const reqId = currentExecReq && currentExecReq.REQ_ID;
   const productName = currentExecReq && currentExecReq.PRODUCT_NAME;
   const config = getProductionUnitQcCheckConfig(productName);
@@ -2053,27 +2646,45 @@ function filterPJTProductDropdown() {
 // DATA LAYER — production requests
 // ================================================================
 async function sbGetProductionRequests() {
-  const [rq, st, es, mr] = await Promise.all([
+  const [rq, st, es, mr, prp] = await Promise.all([
     sb.from('production_request').select('*').order('created_date', { ascending: false }),
     sb.from('production_status').select('*'),
     sb.from('production_estimation').select('*'),
-    sb.from('production_material_request').select('req_id, req_type, status, qty_requested, qty_available, checked_at')
+    sb.from('production_material_request').select('req_id, prp_id, req_type, status, qty_requested, qty_available, checked_at'),
+    sb.from('production_prp').select('prp_id, req_id, prp_code, product_name, model_type')
   ]);
-  throwIf(rq.error); throwIf(st.error); throwIf(es.error); throwIf(mr.error);
+  throwIf(rq.error); throwIf(st.error); throwIf(es.error); throwIf(mr.error); throwIf(prp.error);
 
   const reqs  = (rq.data || []).map(toUpper);
   const stats = (st.data || []).map(toUpper);
   const ests  = (es.data || []).map(toUpper);
   const materialRequests = mr.data || [];
+  const prps = (prp.data || []).map(toUpper);
 
   return reqs.map(r => {
     const reqId = String(r.REQ_ID || '').trim();
     const matchedStat = stats.find(s => String(s.REQ_ID || '').trim() === reqId);
     const matchedEst  = ests.find(e => String(e.REQ_ID || '').trim() === reqId);
+    const requestPrpIds = new Set(materialRequests
+      .filter(m => String(m.req_id || '').trim() === reqId)
+      .map(m => String(m.prp_id || '').trim())
+      .filter(Boolean));
+    const matchedPrps = prps.filter(p =>
+      String(p.REQ_ID || '').trim() === reqId || requestPrpIds.has(String(p.PRP_ID || '').trim())
+    );
+    const prpCodes = matchedPrps
+      .map(p => p.PRP_CODE || p.PRP_ID)
+      .filter(Boolean);
+    const prpProducts = [...new Set(matchedPrps.map(p => String(p.PRODUCT_NAME || '').trim()).filter(Boolean))];
+    const models = [...new Set(matchedPrps.map(p => String(p.MODEL_TYPE || '').trim()).filter(Boolean))];
+    const requestProduct = String(r.PRODUCT_NAME || '').trim();
 
     return {
       REQ_ID: r.REQ_ID || '', PROJECT_NAME: r.PROJECT_NAME || '', COMPANY_NAME: r.COMPANY_NAME || '',
-      MANUFACTURER_NAME: r.MANUFACTURER_NAME || '', PRODUCT_NAME: r.PRODUCT_NAME || '',
+      MANUFACTURER_NAME: r.MANUFACTURER_NAME || '',
+      PRODUCT_NAME: requestProduct && requestProduct !== '-' ? requestProduct : (prpProducts[0] || ''),
+      MODEL: models.join(' / '),
+      PRP_CODE: prpCodes.join(', ') || '-',
       QTY: Number(r.QTY || 0), DELIVERY_TARGET: r.DELIVERY_TARGET || '', NOTES: r.NOTES || '',
       STATUS: r.STATUS || 'Pending Review',
       MATERIAL_STATUS: deriveProductionMaterialStatus(reqId, materialRequests),
@@ -2633,13 +3244,16 @@ async function loadMaterialDataForReq() {
 // ================================================================
 // SERIAL NUMBERING (UPDATED v2.1)
 // ================================================================
-async function findExistingProductionSerialNumbers(snList) {
+async function findExistingProductionSerialNumbers(snList, excludedSnIds = []) {
   const found = [];
+  const excludedIds = new Set(excludedSnIds.map(id => String(id)));
   for (const tbl of ['production_serial_number', 'production_finish_good']) {
-    const { data, error } = await sb.from(tbl).select('sn_produksi').in('sn_produksi', snList);
+    const { data, error } = await sb.from(tbl).select('sn_id, sn_produksi').in('sn_produksi', snList);
     if (error) throw error;
     (data || []).forEach(row => {
-      if (row.sn_produksi) found.push(String(row.sn_produksi).trim().toUpperCase());
+      if (row.sn_produksi && !excludedIds.has(String(row.sn_id))) {
+        found.push(String(row.sn_produksi).trim().toUpperCase());
+      }
     });
   }
   return [...new Set(found)];
@@ -2808,15 +3422,128 @@ async function saveBatchSerialNumbersToDatabase() {
 
   showLoading();
   try {
+    const stagedSnList = stagedSerialNumbers.map(s => String(s.SN_PRODUKSI).trim().toUpperCase());
+    const seenSn = new Set();
+    const duplicateInBatch = [...new Set(stagedSnList.filter(sn => {
+      if (seenSn.has(sn)) return true;
+      seenSn.add(sn);
+      return false;
+    }))];
+    if (duplicateInBatch.length) {
+      showMessage(`❌ SN duplikat di dalam file/batch: ${duplicateInBatch.slice(0, 5).join(', ')}. Periksa file sebelum menyimpan.`, 'error');
+      return;
+    }
+
+    const { data: existingUnits, error: existingUnitsError } = await sb.from('production_serial_number')
+      .select('*').eq('req_id', reqId).order('unit_no', { ascending: true });
+    throwIf(existingUnitsError);
+    const existingByUnitNo = new Map((existingUnits || []).map(unit => [Number(unit.unit_no), unit]));
+    const isCorrection = existingByUnitNo.size > 0;
+    if (isCorrection && stagedSerialNumbers.length !== existingByUnitNo.size) {
+      showMessage(`❌ Request ini sudah memiliki ${existingByUnitNo.size} unit. Jumlah SN pada file (${stagedSerialNumbers.length}) harus sama agar koreksi dapat dipasangkan dengan unit yang benar.`, 'error');
+      return;
+    }
+
+    const corrections = isCorrection ? stagedSerialNumbers.map((item, index) => {
+      const unitNo = Number(item.UNIT_NO || index + 1);
+      const existing = existingByUnitNo.get(unitNo);
+      if (!existing) throw new Error(`Unit No ${unitNo} tidak ditemukan pada request ini; koreksi dibatalkan.`);
+      return {
+        snId: String(existing.sn_id),
+        unitNo,
+        existing,
+        snPabrikan: String(item.SN_PABRIKAN || '-').trim(),
+        snProduksi: String(item.SN_PRODUKSI).trim().toUpperCase(),
+        snCustomer: String(item.SN_CUSTOMER || '-').trim()
+      };
+    }) : [];
+
+    const excludedSnIds = corrections.map(item => item.snId);
     // Cek bahan Lv2 dari gudang sudah diserahterimakan (peringatan, bukan blokir)
     const lv2 = await sb.from('production_material_request').select('handover_no').eq('req_type', 'LV2').eq('req_id', reqId);
     if (!lv2.error && !(lv2.data || []).some(r => r.handover_no)) {
       if (!confirm('Belum ada Bahan Baku Lv2 yang diserahterimakan gudang untuk request ini. Tetap simpan SN?')) return;
     }
-    // Cek SN kembar terhadap SN produksi & stok FG di inventory
-    const snList = stagedSerialNumbers.map(s => String(s.SN_PRODUKSI).trim().toUpperCase());
-    const dupMsgs = await findExistingProductionSerialNumbers(snList);
-    if (dupMsgs.length > 0) { showMessage(`❌ SN sudah terpakai: ${dupMsgs.slice(0, 5).join(', ')}. Klik Auto-Generate lagi untuk lanjut urutan terbaru.`, 'error'); return; }
+    // Abaikan SN lama milik unit yang sedang dikoreksi, tetapi tetap blokir pemakaian di unit lain.
+    const dupMsgs = await findExistingProductionSerialNumbers(stagedSnList, excludedSnIds);
+    if (dupMsgs.length > 0) {
+      showMessage(`❌ SN sudah terpakai pada unit lain atau Finish Good: ${dupMsgs.slice(0, 5).join(', ')}. Pastikan SN baru benar-benar unik.`, 'error');
+      return;
+    }
+
+    if (isCorrection) {
+      const changedCorrections = corrections.filter(item =>
+        String(item.existing.sn_pabrikan || '-').trim() !== item.snPabrikan ||
+        String(item.existing.sn_produksi || '').trim().toUpperCase() !== item.snProduksi ||
+        String(item.existing.sn_customer || '-').trim() !== item.snCustomer
+      );
+      if (!changedCorrections.length) {
+        showMessage('Tidak ada perubahan SN untuk disimpan.', 'warning');
+        return;
+      }
+
+      const activeUnits = changedCorrections.filter(item => {
+        const unit = item.existing;
+        const hasAssembler = unit.assembler_name && String(unit.assembler_name).trim() !== '-';
+        const currentStage = String(unit.current_stage || '').trim().toLowerCase();
+        const hasChecklist = unit.checklist_result && typeof unit.checklist_result === 'object' &&
+          Object.keys(unit.checklist_result).length > 0;
+        const hasStartedStage = currentStage && currentStage !== 'ready assembly';
+        return unit.start_prod_time || unit.end_prod_time || hasAssembler || hasChecklist || hasStartedStage;
+      });
+
+      const changedIds = changedCorrections.map(item => item.snId);
+      const dependentChecks = await Promise.all([
+        sb.from('production_fir').select('sn_id').in('sn_id', changedIds).limit(1),
+        sb.from('production_finish_good').select('sn_id').in('sn_id', changedIds).limit(1),
+        sb.from('production_unit_setting').select('sn_id').in('sn_id', changedIds).limit(1),
+        sb.from('qc_requests').select('sn_id').in('sn_id', changedIds).limit(1)
+      ]);
+      const dependentError = dependentChecks.find(result => result.error);
+      if (dependentError) throw dependentError.error;
+      const hasDependentHistory = dependentChecks.some(result => (result.data || []).length > 0);
+      if (activeUnits.length || hasDependentHistory) {
+        const unitList = activeUnits.map(item => item.unitNo).join(', ');
+        const warning = [
+          activeUnits.length ? `Unit No ${unitList} sudah memiliki aktivitas produksi` : '',
+          hasDependentHistory ? 'terdapat catatan QC/FIR/Setting/Finish Good terkait' : ''
+        ].filter(Boolean).join(' dan ');
+        const confirmed = confirm(
+          `⚠️ ${warning}.\n\nSN baru akan diselaraskan ke data unit dan catatan terkait (checklist, QC/FIR, Setting, Finish Good, serta request/service produksi). ` +
+          'Waktu, operator, hasil pemeriksaan, dan aktivitas historis tetap dipertahankan.\n\n' +
+          'Lanjutkan koreksi dan sinkronisasi semua catatan?'
+        );
+        if (!confirmed) {
+          showMessage('Koreksi SN dibatalkan.', 'warning');
+          return;
+        }
+      }
+
+      const { data: correctedCount, error: correctionError } = await sb.rpc('correct_production_unit_serial_numbers', {
+        p_req_id: reqId,
+        p_corrections: changedCorrections.map(item => ({
+          sn_id: item.snId,
+          unit_no: item.unitNo,
+          sn_pabrikan: item.snPabrikan,
+          sn_produksi: item.snProduksi,
+          sn_customer: item.snCustomer
+        }))
+      });
+      if (correctionError) {
+        if (/correct_production_unit_serial_numbers|PGRST202|schema cache/i.test(correctionError.message || '')) {
+          throw new Error('Fitur sinkronisasi belum aktif. Jalankan file correct_production_unit_serial_numbers.sql di Supabase SQL Editor, lalu muat ulang aplikasi.');
+        }
+        throw correctionError;
+      }
+      if (Number(correctedCount) !== changedCorrections.length) {
+        throw new Error(`Jumlah unit yang diperbarui tidak sesuai. Diharapkan ${changedCorrections.length}, hasil ${correctedCount}. Periksa riwayat unit.`);
+      }
+
+      showMessage(`✅ SN dan semua catatan terkait berhasil diselaraskan untuk ${changedCorrections.length} unit.`, 'success');
+      await loadExistingSerialNumbersForReq();
+      return;
+    }
+
     const rows = stagedSerialNumbers.map((item, i) => ({
       req_id: reqId, wo_id: `WO-${reqId}`,
       unit_no: item.UNIT_NO || (i + 1),
@@ -2845,6 +3572,30 @@ function formatStopwatchTime(secondsTotal) {
 // ================================================================
 // LIVE ASSEMBLY EXECUTION
 // ================================================================
+let cacheProductionAssemblerNames = [];
+
+async function loadProductionAssemblerNames() {
+  const { data, error } = await sb.from('master_employee')
+    .select('nama_lengkap')
+    .order('nama_lengkap', { ascending: true });
+  if (error) throw error;
+
+  cacheProductionAssemblerNames = [...new Set(
+    (data || [])
+      .map(employee => String(employee.nama_lengkap || '').trim())
+      .filter(Boolean)
+  )];
+}
+
+function renderProductionAssemblerOptions(selectedName) {
+  const names = [...cacheProductionAssemblerNames];
+  if (selectedName && !names.includes(selectedName)) names.unshift(selectedName);
+
+  return `<option value="">-- Pilih Nama Perakit --</option>${names.map(name =>
+    `<option value="${escapeHtml(name)}" ${name === selectedName ? 'selected' : ''}>${escapeHtml(name)}</option>`
+  ).join('')}`;
+}
+
 function getFinishedAssemblyDurationDisplay(unit) {
   const savedMinutes = Number(unit.PROD_DURATION_MIN);
   if (unit.PROD_DURATION_MIN !== null && unit.PROD_DURATION_MIN !== undefined
@@ -2866,29 +3617,46 @@ function getFinishedAssemblyDurationDisplay(unit) {
 async function loadLiveAssemblyUnits() {
   const reqId = document.getElementById('execReqSelect').value;
   const container = document.getElementById('unitExecContainer');
+  const requestInfo = document.getElementById('execReqProductInfo');
   if (!reqId) {
     currentExecReq = null;
+    if (requestInfo) {
+      requestInfo.style.display = 'none';
+      requestInfo.innerHTML = '';
+    }
     container.innerHTML = `<div class="text-center text-muted">Pilih request terlebih dahulu...</div>`;
     const panel = document.getElementById('operatorSummaryPanel');
     if (panel) panel.style.display = 'none';
     return;
   }
   currentExecReq = productionRequests.find(r => String(r.REQ_ID).trim() === String(reqId).trim()) || null;
+  if (requestInfo) {
+    requestInfo.innerHTML = `<strong>Nama Produk:</strong> ${escapeHtml(currentExecReq?.PRODUCT_NAME || '-')} &nbsp; <strong>Tipe / Model:</strong> ${escapeHtml(currentExecReq?.MODEL || '-')}`;
+    requestInfo.style.display = 'block';
+  }
   Object.keys(liveTimers).forEach(snId => { if (liveTimers[snId] && liveTimers[snId].interval) clearInterval(liveTimers[snId].interval); });
   liveTimers = {};
 
   showLoading();
   try {
+    try {
+      await loadProductionAssemblerNames();
+    } catch (error) {
+      showMessage('Gagal memuat Daftar Employee untuk Nama Perakit: ' + escapeHtml(error.message), 'error');
+    }
+
     const isPatientMonitor = String(currentExecReq?.PRODUCT_NAME || '').toUpperCase().includes('PATIENT MONITOR');
     const isEcg = isProductionEcgProduct(currentExecReq?.PRODUCT_NAME);
     const isInfusionPump = isProductionInfusionPumpProduct(currentExecReq?.PRODUCT_NAME);
+    const isSpS300PostProductionQc = isProductionSpS300PostProductionQc(currentExecReq?.PRODUCT_NAME, currentExecReq?.MODEL);
     const supportsSetting = isPatientMonitor || isEcg;
-    const settingSnIds = new Set();
     const completedSettingSnIds = new Set();
     const completedQcCheckSnIds = new Set();
     const completedInfusionPumpSettingSnIds = new Set();
     const completedInfusionPumpPostProductionQcSnIds = new Set();
-    if (supportsSetting || isInfusionPump) {
+    const completedSpS300SettingSnIds = new Set();
+    const completedSpS300PostProductionQcSnIds = new Set();
+    if (supportsSetting || isInfusionPump || isSpS300PostProductionQc) {
       const { data: settingRecords, error: settingError } = await sb.from('production_unit_setting')
         .select('*')
         .eq('req_id', reqId);
@@ -2902,10 +3670,7 @@ async function loadLiveAssemblyUnits() {
         }
       } else {
         (settingRecords || []).forEach(record => {
-          settingSnIds.add(String(record.sn_id));
-          const settingIsComplete = isEcg
-            ? areProductionSettingChecksComplete(record.software_checks, PRODUCTION_ECG_FACTORY_SETTING_CHECKS)
-            : true;
+          const settingIsComplete = isProductionUnitSettingComplete(record, currentExecReq?.PRODUCT_NAME);
           if (settingIsComplete) {
             completedSettingSnIds.add(String(record.sn_id));
             if (isProductionUnitQcCheckComplete(record, currentExecReq?.PRODUCT_NAME)) {
@@ -2918,24 +3683,45 @@ async function loadLiveAssemblyUnits() {
           if (isInfusionPump && isProductionInfusionPumpPostProductionQcComplete(record.infusion_pump_postproduction_qc_checks)) {
             completedInfusionPumpPostProductionQcSnIds.add(String(record.sn_id));
           }
+          if (isSpS300PostProductionQc && isProductionSpS300PostProductionQcComplete(record.sp_s300_postproduction_qc_checks)) {
+            completedSpS300PostProductionQcSnIds.add(String(record.sn_id));
+          }
+          if (isSpS300PostProductionQc && isProductionSpS300SettingComplete(record.sp_s300_setting_checks)) {
+            completedSpS300SettingSnIds.add(String(record.sn_id));
+          }
         });
       }
     }
     const { data, error } = await sb.from('production_serial_number').select('*').eq('req_id', reqId).order('unit_no', { ascending: true });
     throwIf(error);
+    const serviceRequestSnIds = new Set();
+    const serviceSerialNumbers = [...new Set((data || []).map(unit =>
+      String(unit.sn_produksi || unit.sn_pabrikan || unit.sn_id || '').trim()
+    ).filter(Boolean))];
+    if (serviceSerialNumbers.length) {
+      const { data: serviceRequests, error: serviceRequestError } = await sb.from('request')
+        .select('serial_number')
+        .eq('instansi', `Request Production: ${reqId}`)
+        .in('serial_number', serviceSerialNumbers);
+      throwIf(serviceRequestError);
+      (serviceRequests || []).forEach(request => serviceRequestSnIds.add(String(request.serial_number)));
+    }
     container.innerHTML = "";
     if (data && data.length > 0) {
       data.map(toUpper).forEach((u) => {
         const isStarted  = u.START_PROD_TIME && u.START_PROD_TIME !== '-';
         const isFinished = u.END_PROD_TIME && u.END_PROD_TIME !== '-';
         const isQcRequested = u.STATUS_QC === 'REQUESTED' || u.STATUS_QC === 'PASSED';
-        const hasSavedSetting = isEcg
-          ? completedSettingSnIds.has(String(u.SN_ID))
-          : settingSnIds.has(String(u.SN_ID));
+        const hasSavedSetting = completedSettingSnIds.has(String(u.SN_ID));
         const hasCompletedQcCheck = completedQcCheckSnIds.has(String(u.SN_ID));
         const hasCompletedInfusionPumpSetting = completedInfusionPumpSettingSnIds.has(String(u.SN_ID));
         const hasCompletedInfusionPumpPostProductionQc = completedInfusionPumpPostProductionQcSnIds.has(String(u.SN_ID));
+        const hasCompletedSpS300Setting = completedSpS300SettingSnIds.has(String(u.SN_ID));
+        const hasCompletedSpS300PostProductionQc = completedSpS300PostProductionQcSnIds.has(String(u.SN_ID));
         const isPaused = u.IS_PAUSED === true;
+        const checklistComplete = isProductionAssemblyChecklistComplete(u.CHECKLIST_RESULT);
+        const serviceSerialNumber = String(u.SN_PRODUKSI || u.SN_PABRIKAN || u.SN_ID || '').trim();
+        const hasServiceRequest = serviceRequestSnIds.has(serviceSerialNumber);
 
         let durationDisplay = '-';
         if (isFinished) durationDisplay = getFinishedAssemblyDurationDisplay(u);
@@ -2943,24 +3729,27 @@ async function loadLiveAssemblyUnits() {
 
         const pauseBtnLabel = isPaused ? `<i class="fas fa-play"></i> Resume` : `<i class="fas fa-pause"></i> Pause`;
         const pauseBtnClass = isPaused ? 'btn-primary' : 'btn-warning';
-        const checklistDone = u.CHECKLIST_RESULT && typeof u.CHECKLIST_RESULT === 'object';
-        const checklistLabel = checklistDone ? `<i class="fas fa-check-double"></i> Catatan Produksi (Selesai)` : `<i class="fas fa-clipboard-check"></i> Catatan Produksi`;
-        const checklistClass = checklistDone ? 'btn-success' : 'btn-primary';
+        const checklistLabel = checklistComplete ? `<i class="fas fa-check-double"></i> Catatan Produksi (Selesai)` : `<i class="fas fa-clipboard-check"></i> Catatan Produksi`;
+        const checklistClass = checklistComplete ? 'btn-success' : 'btn-primary';
         const hasAssemblerName = u.ASSEMBLER_NAME && u.ASSEMBLER_NAME !== '-';
         const settingButton = supportsSetting
-          ? `<button id="btnSetting_${u.SN_ID}" class="btn-primary ${!isFinished ? 'btn-disabled' : ''}" ${!isFinished ? 'disabled' : ''} data-setting-saved="${hasSavedSetting}" onclick="openProductionUnitSettingForSn('${u.SN_ID}')"><i class="fas fa-sliders-h"></i> Setting</button>`
+          ? `<button id="btnSetting_${u.SN_ID}" class="${hasSavedSetting ? 'btn-success' : 'btn-primary'} ${!isFinished ? 'btn-disabled' : ''}" ${!isFinished ? 'disabled' : ''} data-setting-saved="${hasSavedSetting}" onclick="openProductionUnitSettingForSn('${u.SN_ID}')"><i class="fas ${hasSavedSetting ? 'fa-check-double' : 'fa-sliders-h'}"></i> Setting${hasSavedSetting ? ' (Selesai)' : ''}</button>`
           : '';
         const qcCheckButton = supportsSetting
-          ? `<button id="btnUnitQcCheck_${u.SN_ID}" class="${hasCompletedQcCheck ? 'btn-success' : 'btn-primary'} ${!hasSavedSetting ? 'btn-disabled' : ''}" ${!hasSavedSetting ? 'disabled' : ''} data-setting-saved="${hasSavedSetting}" data-qc-check-saved="${hasCompletedQcCheck}" onclick="openProductionUnitQcCheckForSn('${u.SN_ID}')"><i class="fas ${hasCompletedQcCheck ? 'fa-check-double' : 'fa-clipboard-check'}"></i> QC Check${hasCompletedQcCheck ? ' (Selesai)' : ''}</button>`
+          ? `<button id="btnUnitQcCheck_${u.SN_ID}" class="${hasCompletedQcCheck ? 'btn-success' : 'btn-primary'} btn-disabled" disabled data-setting-saved="${hasSavedSetting}" data-qc-check-saved="${hasCompletedQcCheck}" onclick="openProductionUnitQcCheckForSn('${u.SN_ID}')"><i class="fas ${hasCompletedQcCheck ? 'fa-check-double' : 'fa-clipboard-check'}"></i> QC Check${hasCompletedQcCheck ? ' (Selesai)' : ''}</button>`
           : '';
         const infusionPumpSettingButton = isInfusionPump
           ? `<button id="btnInfusionSetting_${u.SN_ID}" class="${hasCompletedInfusionPumpSetting ? 'btn-success' : 'btn-primary'} ${!isFinished ? 'btn-disabled' : ''}" ${!isFinished ? 'disabled' : ''} data-infusion-setting-saved="${hasCompletedInfusionPumpSetting}" onclick="openInfusionPumpSettingForSn('${u.SN_ID}')"><i class="fas ${hasCompletedInfusionPumpSetting ? 'fa-check-double' : 'fa-sliders-h'}"></i> Setting${hasCompletedInfusionPumpSetting ? ' (Selesai)' : ''}</button>`
           : '';
         const infusionPumpPostProductionQcButton = isInfusionPump
-          ? `<button id="btnInfusionPostProductionQc_${u.SN_ID}" class="${hasCompletedInfusionPumpPostProductionQc ? 'btn-success' : 'btn-primary'}" data-infusion-postproduction-qc-saved="${hasCompletedInfusionPumpPostProductionQc}" onclick="openInfusionPumpPostProductionQcForSn('${u.SN_ID}')"><i class="fas ${hasCompletedInfusionPumpPostProductionQc ? 'fa-check-double' : 'fa-clipboard-check'}"></i> QC Post Production${hasCompletedInfusionPumpPostProductionQc ? ' (Selesai)' : ''}</button>`
+          ? `<button id="btnInfusionPostProductionQc_${u.SN_ID}" class="${hasCompletedInfusionPumpPostProductionQc ? 'btn-success' : 'btn-primary'} btn-disabled" disabled data-infusion-post-production-qc-saved="${hasCompletedInfusionPumpPostProductionQc}" onclick="openInfusionPumpPostProductionQcForSn('${u.SN_ID}')"><i class="fas ${hasCompletedInfusionPumpPostProductionQc ? 'fa-check-double' : 'fa-clipboard-check'}"></i> QC Post Production${hasCompletedInfusionPumpPostProductionQc ? ' (Selesai)' : ''}</button>`
           : '';
-        const requestQcDisabled = !isFinished || isQcRequested;
-
+        const spS300PostProductionQcButton = isSpS300PostProductionQc
+          ? `<button id="btnSpS300PostProductionQc_${u.SN_ID}" class="${hasCompletedSpS300PostProductionQc ? 'btn-success' : 'btn-primary'} btn-disabled" disabled data-sp-s300-postproduction-qc-saved="${hasCompletedSpS300PostProductionQc}" onclick="openSpS300PostProductionQcForSn('${u.SN_ID}')"><i class="fas ${hasCompletedSpS300PostProductionQc ? 'fa-check-double' : 'fa-clipboard-check'}"></i> QC Post Production${hasCompletedSpS300PostProductionQc ? ' (Selesai)' : ''}</button>`
+          : '';
+        const spS300SettingButton = isSpS300PostProductionQc
+          ? `<button id="btnSpS300Setting_${u.SN_ID}" class="${hasCompletedSpS300Setting ? 'btn-success' : 'btn-primary'} ${!isFinished ? 'btn-disabled' : ''}" ${!isFinished ? 'disabled' : ''} data-sp-s300-setting-saved="${hasCompletedSpS300Setting}" onclick="openSpS300SettingForSn('${u.SN_ID}')"><i class="fas ${hasCompletedSpS300Setting ? 'fa-check-double' : 'fa-sliders-h'}"></i> Setting${hasCompletedSpS300Setting ? ' (Selesai)' : ''}</button>`
+          : '';
         const card = document.createElement('div');
         card.className = "unit-exec-card";
         if (isPaused) card.style.borderColor = '#FCD34D';
@@ -2977,7 +3766,9 @@ async function loadLiveAssemblyUnits() {
             <div><small style="color:#94A3B8;">SN PRODUKSI:</small><br/><strong style="color:#6EE7B7;">${escapeHtml(u.SN_PRODUKSI) || '-'}</strong></div>
             <div>
               <small style="color:#94A3B8;">NAMA PERAKIT:</small><br/>
-              <input type="text" id="assemblerInput_${u.SN_ID}" value="${escapeHtml(hasAssemblerName ? u.ASSEMBLER_NAME : '')}" placeholder="Isi Nama Perakitan" ${isStarted && hasAssemblerName ? 'disabled' : ''} style="padding:4px 8px;font-size:0.8rem;background:#020617;border-radius:6px;border:1px solid #1E293B;" />
+              <select id="assemblerInput_${u.SN_ID}" ${isStarted || isFinished ? 'disabled' : ''} style="padding:4px 8px;font-size:0.8rem;background:#020617;border-radius:6px;border:1px solid #1E293B;">
+                ${renderProductionAssemblerOptions(hasAssemblerName ? u.ASSEMBLER_NAME : '')}
+              </select>
             </div>
             <div>
               <small style="color:#94A3B8;">DURASI PERAKITAN:</small><br/>
@@ -2986,18 +3777,24 @@ async function loadLiveAssemblyUnits() {
             </div>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button id="btnStart_${u.SN_ID}" class="btn-primary ${isStarted ? 'btn-disabled' : ''}" ${isStarted ? 'disabled' : ''} onclick="startUnitProduction('${u.SN_ID}')"><i class="fas fa-play"></i> Start Production</button>
-            <button id="btnPause_${u.SN_ID}" class="${pauseBtnClass} ${(!isStarted || isFinished) ? 'btn-disabled' : ''}" ${(!isStarted || isFinished) ? 'disabled' : ''} onclick="togglePauseUnit('${u.SN_ID}')">${pauseBtnLabel}</button>
-            <button id="btnChecklist_${u.SN_ID}" class="${checklistClass}" onclick="openChecklistModal('${u.SN_ID}')">${checklistLabel}</button>
-            <button id="btnFinish_${u.SN_ID}" class="btn-success ${(!isStarted || isFinished) ? 'btn-disabled' : ''}" ${(!isStarted || isFinished) ? 'disabled' : ''} onclick="finishUnitProduction('${u.SN_ID}')"><i class="fas fa-check-circle"></i> Selesai</button>
+              <button id="btnStart_${u.SN_ID}" class="btn-primary ${isStarted || isFinished || !String(hasAssemblerName ? u.ASSEMBLER_NAME : '').trim() ? 'btn-disabled' : ''}" ${isStarted || isFinished || !String(hasAssemblerName ? u.ASSEMBLER_NAME : '').trim() ? 'disabled' : ''} data-assembly-started="${Boolean(isStarted)}" data-assembly-finished="${Boolean(isFinished)}" onclick="startUnitProduction('${u.SN_ID}')"><i class="fas fa-play"></i> Start Production</button>
+              <button id="btnPause_${u.SN_ID}" class="${pauseBtnClass} btn-disabled" disabled onclick="togglePauseUnit('${u.SN_ID}')">${pauseBtnLabel}</button>
+              <button id="btnChecklist_${u.SN_ID}" class="${checklistClass} btn-disabled" disabled data-checklist-complete="${checklistComplete}" onclick="openChecklistModal('${u.SN_ID}')">${checklistLabel}</button>
+              <button id="btnFinish_${u.SN_ID}" class="btn-success btn-disabled" disabled onclick="finishUnitProduction('${u.SN_ID}')"><i class="fas fa-check-circle"></i> Selesai</button>
             ${infusionPumpSettingButton}
             ${infusionPumpPostProductionQcButton}
             ${settingButton}
+            ${spS300SettingButton}
+            ${spS300PostProductionQcButton}
             ${qcCheckButton}
-            <button id="btnQc_${u.SN_ID}" class="btn-warning ${requestQcDisabled ? 'btn-disabled' : ''}" ${requestQcDisabled ? 'disabled' : ''} data-assembly-finished="${Boolean(isFinished)}" data-qc-requested="${Boolean(isQcRequested)}" onclick="requestQcForUnit('${u.SN_ID}')"><i class="fas fa-paper-plane"></i> Request QC</button>
+            <button id="btnQc_${u.SN_ID}" class="btn-warning btn-disabled" disabled data-assembly-finished="${Boolean(isFinished)}" data-qc-requested="${Boolean(isQcRequested)}" data-qc-check-saved="${hasCompletedQcCheck}" onclick="requestQcForUnit('${u.SN_ID}')"><i class="fas fa-paper-plane"></i> Request QC</button>
+            <button type="button" id="btnProductionService_${u.SN_ID}" class="btn-danger btn-disabled" disabled data-service-requested="${hasServiceRequest}" onclick="openProductionServiceRequest('${u.SN_ID}', 'ASSEMBLY')"><i class="fas fa-exclamation-triangle"></i> Request Service</button>
           </div>
         `;
         container.appendChild(card);
+        const assemblerSelect = document.getElementById(`assemblerInput_${u.SN_ID}`);
+        if (assemblerSelect) assemblerSelect.onchange = () => refreshLiveAssemblyActionAvailability(u.SN_ID);
+        refreshLiveAssemblyActionAvailability(u.SN_ID);
         if (isStarted && !isFinished) startLiveStopwatchUI(u.SN_ID, u.START_PROD_TIME, Number(u.TOTAL_PAUSED_SEC || 0), isPaused, u.PAUSED_AT);
       });
     } else {
@@ -3027,82 +3824,98 @@ function startLiveStopwatchUI(snId, startIsoStr, totalPausedSec = 0, isPaused = 
   liveTimers[snId] = { interval, startIso: startIsoStr, startMs, totalPausedSec, isPaused, pausedAtMs };
 }
 
-function startUnitProduction(snId) {
+async function startUnitProduction(snId) {
   if (!requireAccess()) return;
+  const btnStart = document.getElementById(`btnStart_${snId}`);
+  if (!btnStart || btnStart.disabled) return;
   const inputEl = document.getElementById(`assemblerInput_${snId}`);
   const opName = inputEl ? inputEl.value.trim() : '';
-  if (!opName) { showMessage("Harap isi Nama Perakit terlebih dahulu!", "error"); return; }
-
-  const btnStart = document.getElementById(`btnStart_${snId}`);
-  const btnPause = document.getElementById(`btnPause_${snId}`);
-  const btnFinish = document.getElementById(`btnFinish_${snId}`);
-  const badge = document.getElementById(`badgeStage_${snId}`);
-  const durBox = document.getElementById(`durDisplay_${snId}`);
-
-  if (inputEl) inputEl.disabled = true;
-  if (btnStart) { btnStart.disabled = true; btnStart.classList.add('btn-disabled'); }
-  if (btnPause) { btnPause.disabled = false; btnPause.classList.remove('btn-disabled'); }
-  if (btnFinish) { btnFinish.disabled = false; btnFinish.classList.remove('btn-disabled'); }
-  if (badge) badge.textContent = "In-Assembly";
-  if (durBox) durBox.innerHTML = `<span id="timer_${snId}" style="color:#6EE7B7;font-weight:bold;">00:00:00</span>`;
-
-  const nowIsoStr = nowIso();
-  startLiveStopwatchUI(snId, nowIsoStr, 0, false, null);
-
-  sb.from('production_serial_number').update({
-    assembler_name: opName, start_prod_time: nowIsoStr, current_stage: 'In-Assembly',
-    is_paused: false, paused_at: null, total_paused_sec: 0, updated_date: nowIsoStr
-  }).eq('sn_id', snId).then(({ error }) => { if (error) showMessage(error.message || "Gagal mencatat Start", "error"); });
-}
-
-function finishUnitProduction(snId) {
-  if (!requireAccess()) return;
-  const t = liveTimers[snId];
-  let totalPausedSec = t ? t.totalPausedSec : 0;
-  if (t && t.isPaused && t.pausedAtMs) totalPausedSec += Math.floor((Date.now() - t.pausedAtMs) / 1000);
-
-  if (t) {
-    if (t.interval) clearInterval(t.interval);
-    const startMs = t.startMs, endMs = Date.now();
-    const totalElapsedSec = Math.floor((endMs - startMs) / 1000);
-    const netSec = Math.max(0, totalElapsedSec - totalPausedSec);
-    const totalMin = netSec > 0 ? Math.max(1, Math.round(netSec / 60)) : 0;
-    const durBox = document.getElementById(`durDisplay_${snId}`);
-    if (durBox) durBox.textContent = `${totalMin} Menit (${formatStopwatchTime(netSec)})`;
+  if (!opName) {
+    showMessage('Pilih Nama Perakit terlebih dahulu sebelum Start Production.', 'error');
+    refreshLiveAssemblyActionAvailability(snId);
+    return;
   }
 
-  const btnFinish = document.getElementById(`btnFinish_${snId}`);
-  const btnPause = document.getElementById(`btnPause_${snId}`);
-  const btnQc = document.getElementById(`btnQc_${snId}`);
-  const btnSetting = document.getElementById(`btnSetting_${snId}`);
-  const btnInfusionSetting = document.getElementById(`btnInfusionSetting_${snId}`);
-  const badge = document.getElementById(`badgeStage_${snId}`);
-  if (btnFinish) { btnFinish.disabled = true; btnFinish.classList.add('btn-disabled'); }
-  if (btnPause) { btnPause.disabled = true; btnPause.classList.add('btn-disabled'); }
-  if (btnSetting) { btnSetting.disabled = false; btnSetting.classList.remove('btn-disabled'); }
-  if (btnInfusionSetting) { btnInfusionSetting.disabled = false; btnInfusionSetting.classList.remove('btn-disabled'); }
-  if (btnQc) btnQc.dataset.assemblyFinished = 'true';
-  refreshProductionQcButtonAvailability(snId);
-  if (badge) badge.textContent = "Assembly Finished";
+  const nowIsoStr = nowIso();
+  btnStart.disabled = true;
+  showLoading();
+  try {
+    const { error } = await sb.from('production_serial_number').update({
+      assembler_name: opName, start_prod_time: nowIsoStr, current_stage: 'In-Assembly',
+      is_paused: false, paused_at: null, total_paused_sec: 0, updated_date: nowIsoStr
+    }).eq('sn_id', snId);
+    throwIf(error);
 
-  const endTime = nowIso();
-  sb.from('production_serial_number').select('start_prod_time, total_paused_sec').eq('sn_id', snId).single()
-    .then(({ data, error }) => {
-      if (error) { showMessage(error.message, 'error'); return; }
-      let durationMin = 0;
-      if (data && data.start_prod_time) {
-        const totalSec = Math.floor((new Date(endTime) - new Date(data.start_prod_time)) / 1000);
-        const paused = Number(data.total_paused_sec || 0);
-        const netSec = Math.max(0, totalSec - paused);
-        durationMin = netSec > 0 ? Math.max(1, Math.round(netSec / 60)) : 0;
-      }
-      return sb.from('production_serial_number').update({
-        end_prod_time: endTime, prod_duration_min: durationMin, current_stage: 'Assembly Finished',
-        is_paused: false, paused_at: null, total_paused_sec: totalPausedSec, updated_date: endTime
-      }).eq('sn_id', snId);
-    })
-    .then((res) => { if (res && res.error) showMessage(res.error.message || "Gagal mencatat Selesai", "error"); else setTimeout(() => loadOperatorSummary(), 800); })
-    .catch(err => console.error("Finish background error:", err));
+    if (inputEl) inputEl.disabled = true;
+    btnStart.dataset.assemblyStarted = 'true';
+    const badge = document.getElementById(`badgeStage_${snId}`);
+    const durBox = document.getElementById(`durDisplay_${snId}`);
+    if (badge) badge.textContent = 'In-Assembly';
+    if (durBox) durBox.innerHTML = `<span id="timer_${snId}" style="color:#6EE7B7;font-weight:bold;">00:00:00</span>`;
+    startLiveStopwatchUI(snId, nowIsoStr, 0, false, null);
+    refreshLiveAssemblyActionAvailability(snId);
+  } catch (error) {
+    showMessage(`Gagal mencatat Start Production: ${error.message || error}`, 'error');
+    refreshLiveAssemblyActionAvailability(snId);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function finishUnitProduction(snId) {
+  if (!requireAccess()) return;
+  const btnFinish = document.getElementById(`btnFinish_${snId}`);
+  if (!btnFinish || btnFinish.disabled) return;
+  btnFinish.disabled = true;
+  showLoading();
+  try {
+    const { data: unitData, error: unitError } = await sb.from('production_serial_number')
+      .select('*')
+      .eq('sn_id', String(snId))
+      .single();
+    if (unitError) throw unitError;
+    if (!unitData) throw new Error('Data unit production tidak ditemukan.');
+    const unit = toUpper(unitData);
+    if (!unit.START_PROD_TIME || unit.END_PROD_TIME) {
+      throw new Error('Unit harus sedang dirakit dan belum selesai untuk menekan Selesai.');
+    }
+    if (!isProductionAssemblyChecklistComplete(unit.CHECKLIST_RESULT)) {
+      throw new Error('Lengkapi dan simpan Catatan Produksi terlebih dahulu.');
+    }
+
+  const t = liveTimers[snId];
+  let totalPausedSec = t ? t.totalPausedSec : Number(unit.TOTAL_PAUSED_SEC || 0);
+  if (t && t.isPaused && t.pausedAtMs) totalPausedSec += Math.floor((Date.now() - t.pausedAtMs) / 1000);
+
+    const endTime = nowIso();
+    const totalSec = Math.max(0, Math.floor((new Date(endTime) - new Date(unit.START_PROD_TIME)) / 1000));
+    const netSec = Math.max(0, totalSec - totalPausedSec);
+    const durationMin = netSec > 0 ? Math.max(1, Math.round(netSec / 60)) : 0;
+    const { error } = await sb.from('production_serial_number').update({
+      end_prod_time: endTime, prod_duration_min: durationMin, current_stage: 'Assembly Finished',
+      is_paused: false, paused_at: null, total_paused_sec: totalPausedSec, updated_date: endTime
+    }).eq('sn_id', snId);
+    throwIf(error);
+
+    if (t?.interval) clearInterval(t.interval);
+    delete liveTimers[snId];
+    const startButton = document.getElementById(`btnStart_${snId}`);
+    if (startButton) startButton.dataset.assemblyFinished = 'true';
+    const qcButton = document.getElementById(`btnQc_${snId}`);
+    if (qcButton) qcButton.dataset.assemblyFinished = 'true';
+    const badge = document.getElementById(`badgeStage_${snId}`);
+    const durBox = document.getElementById(`durDisplay_${snId}`);
+    if (badge) badge.textContent = 'Assembly Finished';
+    if (durBox) durBox.textContent = `${durationMin} Menit (${formatStopwatchTime(netSec)})`;
+    refreshLiveAssemblyActionAvailability(snId);
+    showMessage('Perakitan selesai. Tombol Setting kini dapat digunakan.');
+    setTimeout(() => loadOperatorSummary(), 800);
+  } catch (error) {
+    showMessage(`Gagal menyelesaikan perakitan: ${error.message || error}`, 'error');
+    refreshLiveAssemblyActionAvailability(snId);
+  } finally {
+    hideLoading();
+  }
 }
 
 // ================================================================
@@ -3253,6 +4066,186 @@ function renderOperatorSummary() {
   else loadOperatorSummary();
 }
 
+const PRODUCTION_SERVICE_STAGES = {
+  ASSEMBLY: 'Perakitan Lv2 → FG',
+  SETTING: 'Setting',
+  POST_PRODUCTION_QC: 'QC Post Production'
+};
+
+function openProductionServiceRequest(snId, stage) {
+  if (!requireAccess()) return;
+  const serviceButton = document.getElementById(`btnProductionService_${snId}`);
+  if (!serviceButton || serviceButton.disabled) {
+    showMessage('Request Service aktif setelah perakitan selesai dan Catatan Produksi lengkap.', 'error');
+    return;
+  }
+  const stageLabel = PRODUCTION_SERVICE_STAGES[stage];
+  if (!stageLabel || !currentExecReq) {
+    showMessage('Informasi proses produksi tidak tersedia. Muat ulang daftar unit terlebih dahulu.', 'error');
+    return;
+  }
+  const modal = document.getElementById('productionServiceRequestModal');
+  const info = document.getElementById('productionServiceRequestInfo');
+  const issue = document.getElementById('productionServiceRequestIssue');
+  if (!modal || !info || !issue) {
+    showMessage('Form Request Service Production tidak ditemukan.', 'error');
+    return;
+  }
+  currentProductionServiceRequest = {
+    snId: String(snId),
+    reqId: String(currentExecReq.REQ_ID),
+    stage: stageLabel
+  };
+  info.innerHTML = `<strong>Proses:</strong> ${escapeHtml(stageLabel)}<br><strong>Request Production:</strong> ${escapeHtml(currentExecReq.REQ_ID)}<br><strong>Produk:</strong> ${escapeHtml(currentExecReq.PRODUCT_NAME || '-')}<br><strong>Unit:</strong> ${escapeHtml(snId)}`;
+  issue.value = '';
+  modal.style.display = 'flex';
+  issue.focus();
+}
+
+function closeProductionServiceRequestModal() {
+  const modal = document.getElementById('productionServiceRequestModal');
+  if (modal) modal.style.display = 'none';
+  currentProductionServiceRequest = null;
+}
+
+async function submitProductionServiceRequest() {
+  if (!requireAccess()) return;
+  const state = currentProductionServiceRequest;
+  const issue = String(document.getElementById('productionServiceRequestIssue')?.value || '').trim();
+  const submitButton = document.getElementById('btnSubmitProductionServiceRequest');
+  if (!state) {
+    showMessage('Pilih unit production terlebih dahulu.', 'error');
+    return;
+  }
+  if (!issue) {
+    showMessage('Jelaskan kerusakan atau kondisi unit sebelum mengirim request.', 'error');
+    return;
+  }
+  if (submitButton) submitButton.disabled = true;
+  showLoading();
+  try {
+    const { data: unit, error: unitError } = await sb.from('production_serial_number')
+      .select('sn_id, req_id, unit_no, sn_pabrikan, sn_produksi, sn_customer, assembler_name, start_prod_time, end_prod_time, checklist_result')
+      .eq('sn_id', state.snId)
+      .single();
+    if (unitError) throw unitError;
+    if (!unit) throw new Error('Data unit production tidak ditemukan.');
+    const productionUnit = toUpper(unit);
+    if (!productionUnit.START_PROD_TIME || productionUnit.START_PROD_TIME === '-'
+      || !productionUnit.END_PROD_TIME || productionUnit.END_PROD_TIME === '-') {
+      throw new Error('Request Service hanya dapat dikirim setelah perakitan selesai.');
+    }
+    if (!isProductionAssemblyChecklistComplete(productionUnit.CHECKLIST_RESULT)) {
+      throw new Error('Lengkapi dan simpan Catatan Produksi terlebih dahulu.');
+    }
+    const req = productionRequests.find(r => String(r.REQ_ID) === state.reqId);
+    const now = new Date();
+    const requestId = `PRD-${now.getTime()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const serialNumber = productionUnit.SN_PRODUKSI || productionUnit.SN_PABRIKAN || productionUnit.SN_ID;
+    const { data: existingServiceRequest, error: existingServiceRequestError } = await sb.from('request')
+      .select('request_id')
+      .eq('instansi', `Request Production: ${state.reqId}`)
+      .eq('serial_number', serialNumber)
+      .limit(1)
+      .maybeSingle();
+    if (existingServiceRequestError) throw existingServiceRequestError;
+    if (existingServiceRequest) {
+      const serviceButton = document.getElementById(`btnProductionService_${state.snId}`);
+      if (serviceButton) {
+        serviceButton.dataset.serviceRequested = 'true';
+        refreshLiveAssemblyActionAvailability(state.snId);
+      }
+      showMessage(`Request Service untuk ${serialNumber} sudah pernah dikirim.`, 'warning');
+      return;
+    }
+    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const payload = {
+      request_id: requestId,
+      tanggal_request: localDate,
+      jam_request: now.toTimeString().slice(0, 8),
+      nama_alat: req?.PRODUCT_NAME || 'Unit Production',
+      tipe: req?.MODEL || '',
+      serial_number: serialNumber,
+      kerusakan: issue,
+      instansi: `Request Production: ${state.reqId}`,
+      divisi: `Produksi - ${state.stage}`,
+      nama_pemohon: currentSession.full_name || currentSession.username || productionUnit.ASSEMBLER_NAME || 'Tim Produksi',
+      tlp: '',
+      email: '',
+      prioritas: 'NORMAL',
+      status: 'REQUEST'
+    };
+    const { error } = await sb.from('request').insert([payload]);
+    if (error) throw error;
+    const serviceButton = document.getElementById(`btnProductionService_${state.snId}`);
+    if (serviceButton) {
+      serviceButton.dataset.serviceRequested = 'true';
+      refreshLiveAssemblyActionAvailability(state.snId);
+    }
+    showMessage(`Request Service ${requestId} untuk ${serialNumber} berhasil dikirim ke Service.`, 'success');
+    closeProductionServiceRequestModal();
+    const container = document.getElementById('productionErrorsContainer');
+    if (container) await loadProductionErrors();
+  } catch (error) {
+    console.error('[Production Service Request] Error:', error);
+    showMessage(`Gagal mengirim Request Service: ${error.message || error}`, 'error');
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+    hideLoading();
+  }
+}
+
+async function loadProductionErrors() {
+  const container = document.getElementById('productionErrorsContainer');
+  if (!container) return;
+  container.innerHTML = '<div class="text-center text-muted" style="padding:2rem;">Memuat daftar error production...</div>';
+  try {
+    const { data: requests, error: requestError } = await sb.from('request')
+      .select('request_id, tanggal_request, nama_alat, tipe, serial_number, kerusakan, instansi, divisi, nama_pemohon, status')
+      .like('divisi', 'Produksi - %')
+      .order('tanggal_request', { ascending: false });
+    if (requestError) throw requestError;
+    const productionRequestsList = (requests || []).filter(row =>
+      String(row.instansi || '').startsWith('Request Production: ')
+    );
+    if (productionRequestsList.length === 0) {
+      container.innerHTML = '<div class="text-center text-muted" style="padding:2rem;">Belum ada unit error dari Request Production.</div>';
+      return;
+    }
+
+    const requestIds = productionRequestsList.map(row => row.request_id).filter(Boolean);
+    const { data: services, error: serviceError } = requestIds.length
+      ? await sb.from('service')
+        .select('request_id, no_service, status, teknisi, updated_at')
+        .in('request_id', requestIds)
+      : { data: [], error: null };
+    if (serviceError) throw serviceError;
+    const servicesByRequestId = new Map((services || []).map(row => [String(row.request_id), row]));
+    const rows = productionRequestsList.map(row => {
+      const service = servicesByRequestId.get(String(row.request_id));
+      const reqId = String(row.instansi).replace('Request Production: ', '');
+      return `<tr>
+        <td><strong>${escapeHtml(row.request_id)}</strong><br><small>${escapeHtml(row.tanggal_request || '-')}</small></td>
+        <td>${escapeHtml(reqId)}</td>
+        <td>${escapeHtml(row.nama_alat || '-')}<br><small>${escapeHtml(row.tipe || '-')}</small></td>
+        <td><strong>${escapeHtml(row.serial_number || '-')}</strong></td>
+        <td>${escapeHtml(String(row.divisi || '').replace('Produksi - ', ''))}</td>
+        <td style="white-space:pre-wrap;">${escapeHtml(row.kerusakan || '-')}</td>
+        <td>${escapeHtml(service?.no_service || '-')}</td>
+        <td>${escapeHtml(service?.status || row.status || 'REQUEST')}</td>
+        <td>${escapeHtml(service?.teknisi || '-')}</td>
+      </tr>`;
+    }).join('');
+    container.innerHTML = `<table class="service-table"><thead><tr>
+      <th>Request Service / Tanggal</th><th>Request Production</th><th>Produk / Tipe</th><th>SN Unit</th>
+      <th>Proses</th><th>Kerusakan</th><th>No Service</th><th>Status Service</th><th>Teknisi</th>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (error) {
+    console.error('[Production Errors] Load error:', error);
+    container.innerHTML = `<div class="text-center" style="padding:2rem;color:#FCA5A5;">Gagal memuat daftar error production: ${escapeHtml(error.message || error)}</div>`;
+  }
+}
+
 // ================================================================
 // REQUEST QC
 // ================================================================
@@ -3261,11 +4254,10 @@ async function requestQcForUnit(snId) {
   const btnQc = document.getElementById(`btnQc_${snId}`);
   const badge = document.getElementById(`badgeStage_${snId}`);
 
-  if (btnQc?.dataset.qcRequested === 'true') return;
-  if (btnQc) {
-    btnQc.disabled = true;
-    btnQc.classList.add('btn-disabled');
-  }
+  if (!btnQc || btnQc.disabled || btnQc.dataset.qcRequested === 'true'
+    || btnQc.dataset.qcRequestPending === 'true') return;
+  btnQc.dataset.qcRequestPending = 'true';
+  refreshProductionQcButtonAvailability(snId);
   let requestCreated = false;
   showLoading();
   try {
@@ -3280,14 +4272,44 @@ async function requestQcForUnit(snId) {
     }
 
     const reqId = sn.REQ_ID || null;
-    const reqInfo = productionRequests.find(r => String(r.REQ_ID).trim() === String(reqId || '').trim());
+    const reqInfo = productionRequests.find(r => String(r.REQ_ID).trim() === String(reqId || '').trim())
+      || (String(currentExecReq?.REQ_ID || '').trim() === String(reqId || '').trim() ? currentExecReq : null);
     const manufacturerName = reqInfo ? reqInfo.MANUFACTURER_NAME : null;
     const productName      = reqInfo ? reqInfo.PRODUCT_NAME      : null;
     const modelType        = reqInfo ? (reqInfo.MODEL || null)   : null;
+    if (!isProductionAssemblyChecklistComplete(sn.CHECKLIST_RESULT)) {
+      throw new Error('Lengkapi dan simpan semua item wajib Catatan Produksi terlebih dahulu.');
+    }
     if (!sn.END_PROD_TIME || sn.END_PROD_TIME === '-') {
       showMessage("Request QC hanya dapat dilakukan setelah unit ditekan Selesai.", "error");
       refreshProductionQcButtonAvailability(snId);
       return;
+    }
+    const isInfusionPump = isProductionInfusionPumpProduct(productName);
+    const isSpS300 = isProductionSpS300PostProductionQc(productName, modelType);
+    const qcCheckConfig = getProductionUnitQcCheckConfig(productName);
+    const { data: settingRecord, error: settingError } = await sb.from('production_unit_setting')
+      .select('*')
+      .eq('sn_id', String(snId))
+      .maybeSingle();
+    if (settingError) throw settingError;
+    if (!isProductionUnitSettingComplete(settingRecord, productName)) {
+      throw new Error('Lengkapi dan simpan seluruh checklist Setting unit terlebih dahulu.');
+    }
+    if (isInfusionPump) {
+      if (!isProductionInfusionPumpPostProductionQcComplete(settingRecord?.infusion_pump_postproduction_qc_checks)) {
+        throw new Error('Lengkapi dan simpan seluruh checklist QC Post Production terlebih dahulu.');
+      }
+    } else if (isSpS300) {
+      if (!isProductionSpS300PostProductionQcComplete(settingRecord?.sp_s300_postproduction_qc_checks)) {
+        throw new Error('Lengkapi dan simpan seluruh checklist QC Post Production terlebih dahulu.');
+      }
+    } else if (qcCheckConfig) {
+      if (!isProductionUnitQcCheckComplete(settingRecord, productName)) {
+        throw new Error('Lengkapi dan simpan seluruh checklist QC Check terlebih dahulu.');
+      }
+    } else {
+      throw new Error('Checklist Setting dan QC untuk model ini belum tersedia. Request QC tetap dikunci.');
     }
     if (['REQUESTED', 'PASSED'].includes(String(sn.STATUS_QC || '').toUpperCase())) {
       if (btnQc) {
@@ -3340,50 +4362,87 @@ async function requestQcForUnit(snId) {
     showMessage(requestCreated
       ? `Request QC sudah dibuat, tetapi status unit gagal diperbarui: ${e.message}`
       : "❌ Gagal request QC: " + e.message, 'error');
-    if (!requestCreated) refreshProductionQcButtonAvailability(snId);
-  } finally { hideLoading(); }
+  } finally {
+    if (btnQc) {
+      delete btnQc.dataset.qcRequestPending;
+      if (requestCreated) btnQc.dataset.qcRequested = 'true';
+    }
+    refreshProductionQcButtonAvailability(snId);
+    hideLoading();
+  }
 }
 
 // ================================================================
 // PAUSE / RESUME
 // ================================================================
-function togglePauseUnit(snId) {
+async function togglePauseUnit(snId) {
   if (!requireAccess()) return;
+  const btnPause = document.getElementById(`btnPause_${snId}`);
+  if (!btnPause || btnPause.disabled) return;
   const t = liveTimers[snId];
   if (!t) { showMessage('Timer belum berjalan. Mulai Start Production dulu.', 'error'); return; }
-  const btnPause = document.getElementById(`btnPause_${snId}`);
+  btnPause.disabled = true;
   const timerEl = document.getElementById(`timer_${snId}`);
   const badge = document.getElementById(`badgeStage_${snId}`);
   const durBox = document.getElementById(`durDisplay_${snId}`);
 
-  if (!t.isPaused) {
-    const nowMs = Date.now();
-    t.isPaused = true; t.pausedAtMs = nowMs;
-    if (t.interval) { clearInterval(t.interval); t.interval = null; }
-    if (timerEl) timerEl.style.color = '#FCD34D';
-    if (btnPause) { btnPause.innerHTML = `<i class="fas fa-play"></i> Resume`; btnPause.classList.remove('btn-warning'); btnPause.classList.add('btn-primary'); }
-    if (badge) badge.textContent = 'Paused';
-    if (durBox) durBox.style.opacity = '0.7';
-    showMessage('⏸ Timer dijeda.', 'warning');
-    sb.from('production_serial_number').update({ is_paused: true, paused_at: new Date(nowMs).toISOString(), current_stage: 'Paused', updated_date: nowIso() }).eq('sn_id', snId).then(({ error }) => { if (error) console.error('Pause error:', error); });
-  } else {
-    const nowMs = Date.now();
-    const pausedDurationSec = Math.floor((nowMs - (t.pausedAtMs || nowMs)) / 1000);
-    const newTotalPausedSec = (t.totalPausedSec || 0) + pausedDurationSec;
-    t.isPaused = false; t.pausedAtMs = null; t.totalPausedSec = newTotalPausedSec;
-    if (timerEl) timerEl.style.color = '#6EE7B7';
-    if (btnPause) { btnPause.innerHTML = `<i class="fas fa-pause"></i> Pause`; btnPause.classList.remove('btn-primary'); btnPause.classList.add('btn-warning'); }
-    if (badge) badge.textContent = 'In-Assembly';
-    if (durBox) durBox.style.opacity = '1';
-    startLiveStopwatchUI(snId, t.startIso, newTotalPausedSec, false, null);
-    showMessage(`▶ Timer dilanjutkan (pause: ${Math.round(pausedDurationSec / 60)} menit).`, 'success');
-    sb.from('production_serial_number').update({ is_paused: false, paused_at: null, total_paused_sec: newTotalPausedSec, current_stage: 'In-Assembly', updated_date: nowIso() }).eq('sn_id', snId).then(({ error }) => { if (error) console.error('Resume error:', error); });
+  try {
+    if (!t.isPaused) {
+      const nowMs = Date.now();
+      const pausedAt = new Date(nowMs).toISOString();
+      const { error } = await sb.from('production_serial_number').update({
+        is_paused: true, paused_at: pausedAt, current_stage: 'Paused', updated_date: nowIso()
+      }).eq('sn_id', snId);
+      throwIf(error);
+      t.isPaused = true;
+      t.pausedAtMs = nowMs;
+      if (t.interval) { clearInterval(t.interval); t.interval = null; }
+      if (timerEl) timerEl.style.color = '#FCD34D';
+      btnPause.innerHTML = '<i class="fas fa-play"></i> Resume';
+      btnPause.classList.remove('btn-warning');
+      btnPause.classList.add('btn-primary');
+      if (badge) badge.textContent = 'Paused';
+      if (durBox) durBox.style.opacity = '0.7';
+      showMessage('Timer dijeda.', 'warning');
+    } else {
+      const nowMs = Date.now();
+      const pausedDurationSec = Math.floor((nowMs - (t.pausedAtMs || nowMs)) / 1000);
+      const newTotalPausedSec = (t.totalPausedSec || 0) + pausedDurationSec;
+      const { error } = await sb.from('production_serial_number').update({
+        is_paused: false, paused_at: null, total_paused_sec: newTotalPausedSec,
+        current_stage: 'In-Assembly', updated_date: nowIso()
+      }).eq('sn_id', snId);
+      throwIf(error);
+      t.isPaused = false;
+      t.pausedAtMs = null;
+      t.totalPausedSec = newTotalPausedSec;
+      if (timerEl) timerEl.style.color = '#6EE7B7';
+      btnPause.innerHTML = '<i class="fas fa-pause"></i> Pause';
+      btnPause.classList.remove('btn-primary');
+      btnPause.classList.add('btn-warning');
+      if (badge) badge.textContent = 'In-Assembly';
+      if (durBox) durBox.style.opacity = '1';
+      startLiveStopwatchUI(snId, t.startIso, newTotalPausedSec, false, null);
+      showMessage(`Timer dilanjutkan (pause: ${Math.round(pausedDurationSec / 60)} menit).`, 'success');
+    }
+  } catch (error) {
+    showMessage(`Gagal memperbarui status Pause: ${error.message || error}`, 'error');
+  } finally {
+    refreshLiveAssemblyActionAvailability(snId);
   }
 }
 
 // ================================================================
 // CHECKLIST PRODUKSI (Per SN / IPC Final)
 // ================================================================
+function isSpS300ProductionChecklist(productName, modelType) {
+  const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase().replace(/^NAB\s+/, '');
+  const product = normalize(productName);
+  const model = normalize(modelType);
+  return isProductionSpS300PostProductionQc(productName, modelType)
+    || (product === 'SYRINGE PUMP' && (!model || model === '-'));
+}
+
 function getBuiltInChecklistTemplate(manufacturer, productName, modelType) {
   const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase();
   const normalizeProduct = normalize(productName);
@@ -3402,6 +4461,44 @@ function getBuiltInChecklistTemplate(manufacturer, productName, modelType) {
     }));
     return items;
   };
+
+  if (isSpS300ProductionChecklist(productName, modelType)) {
+    const assemblyGroups = [
+      { group_no: 1, group_name: 'Langkah Pertama (Perakitan Komponen Backshell)', steps: [
+        ['Pasangkan Mainboard pada Backshell, kemudian kencangkan dengan baut', ''],
+        ['Pasangkan AC Connector dan Cover Connector AC pada Backshell, kemudian pasang socket male ke socket female pada Mainboard', ''],
+        ['Pasangkan Speaker pada Backshell, kemudian pasang socket male ke socket female pada Mainboard', ''],
+        ['Masukkan Power Supply Board ke dalam Power Supply Case, kemudian pasangkan pada Backshell menggunakan baut, lalu pasang socket male ke socket female pada Mainboard', ''],
+        ['Pasangkan Connection Board Docking Station pada Backshell, kemudian pasang socket male ke socket female pada Mainboard', ''],
+        ['Pastikan seluruh socket terpasang dengan baik', '']
+      ]},
+      { group_no: 2, group_name: 'Langkah Kedua (Perakitan Panel Motor Module)', steps: [
+        ['Pasangkan Motor pada Motor Module with LCD kemudian hubungkan socket female dengan konektor male', ''],
+        ['Pasangkan Air Bubble sensor (Ultrasound) pada Motor Module with LCD kemudian hubungkan soket female dengan konektor male', ''],
+        ['Pasangkan Motor pada Motor Module with LCD kemudian hubungkan socket female dengan konektor male', ''],
+        ['Pastikan seluruh socket terpasang dengan baik', '']
+      ]},
+      { group_no: 3, group_name: 'Langkah Ketiga (Penggabungan Panel Motor Module dengan Backshell)', steps: [
+        ['Rakit dan pasangkan Panel Motor Module pada Backshell kemudian hubungkan socket female dengan konektor male', ''],
+        ['Kencangkan dengan baut Panel Motor Module pada Backshell sehingga Panel Motor Module terpasang dengan baik', '']
+      ]},
+      { group_no: 4, group_name: 'Langkah Keempat (Penggabungan Panel Motor Module, Backshell dan Top Casing)', steps: [
+        ['Pasangkan Top Casing pada Panel Motor Module dan Backshell yang sudah terpasang komponen-komponen pada saat penutupan/penggabungan keseluruhan posisi kisi-kisi samping kiri dan kanan Top Casing harus masuk secara presisi pada guide', ''],
+        ['Top Casing baru boleh dirapatkan, jika sudah terpasang sempurna kedua bagian tersebut, kencangkan sambungan dengan pada lubang baut tersedia pada bagian Backshell', ''],
+        ['Pasangkan Baterai pada slot-nya yang terdapat dibagian bawah Backshell pastikan konektor terpasang sesuai dan kabel tidak tertekuk parah, lalu pasangkan Battery Cover pada slot Baterai kemudian kencangkan dengan baut', ''],
+        ['Pasangkan Fixer pada dratnya yang berada dibagian belakang unit', '']
+      ]},
+      { group_no: 5, group_name: 'Langkah Kelima (Pengecekan Kompatibilitas Aksesoris)', steps: [
+        ['Pasangkan Fixer pada dratnya yang berada dibagian belakang unit, jika sudah sesuai lepaskan fixer untuk dikemas terpisah dengan unit dalam 1 kemasan', ''],
+        ['Pasangkan Handle pada guide-nya yang berada dibagian atas unit, jika sudah sesuai lepaskan Handle untuk dikemas terpisah dengan unit dalam 1 kemasan', ''],
+        ['Pasangkan Power Cord pada slot-nya yang berada dibagian belakang unit, jika sudah sesuai lepaskan Power Cord untuk dikemas terpisah dengan unit dalam 1 kemasan', '']
+      ]}
+    ];
+    return {
+      label: 'Bawaan aplikasi: Syringe Pump SP S300',
+      items: toChecklistItems(assemblyGroups)
+    };
+  }
 
   if (['ELECTROCARDIOGRAPH', 'ELECTROCARDIOGRAPHY', 'ECG'].includes(normalizeProduct)) {
     const groups = [
@@ -3472,6 +4569,8 @@ function getBuiltInChecklistTemplate(manufacturer, productName, modelType) {
 
 async function openChecklistModal(snId) {
   if (!requireAccess()) return;
+  const checklistButton = document.getElementById(`btnChecklist_${snId}`);
+  if (!checklistButton || checklistButton.disabled) return;
   currentChecklistSnId = snId;
   currentChecklistItems = [];
   const container = document.getElementById('checklistItemsContainer');
@@ -3493,10 +4592,11 @@ async function openChecklistModal(snId) {
   } catch (e) { hideLoading(); showMessage('Gagal memuat data SN: ' + e.message, 'error'); return; }
 
   const reqIdFromSn = snRow.REQ_ID;
-  const reqInfo = productionRequests.find(r => String(r.REQ_ID).trim() === String(reqIdFromSn).trim()) || (currentExecReq ? productionRequests.find(r => r.REQ_ID === currentExecReq.REQ_ID) : null);
-  const manufacturer = reqInfo ? (reqInfo.MANUFACTURER_NAME || '').trim() : '';
-  const productName  = reqInfo ? (reqInfo.PRODUCT_NAME || '').trim() : '';
-  const modelType    = reqInfo ? (reqInfo.MODEL || '').trim() : '';
+  const reqInfo = productionRequests.find(r => String(r.REQ_ID).trim() === String(reqIdFromSn).trim())
+    || (String(currentExecReq?.REQ_ID || '').trim() === String(reqIdFromSn).trim() ? currentExecReq : null);
+  const manufacturer = String(reqInfo?.MANUFACTURER_NAME || '').trim();
+  const productName = String(reqInfo?.PRODUCT_NAME || '').trim();
+  const modelType = String(reqInfo?.MODEL || '').trim();
 
   unitLabel.textContent = snRow.SN_PRODUKSI || snRow.SN_PABRIKAN || snId;
   unitInfo.innerHTML = `
@@ -3515,7 +4615,14 @@ async function openChecklistModal(snId) {
 
   try {
     let tmpl = null, matchedLevel = '';
-    if (manufacturer && productName && modelType) {
+    if (isSpS300ProductionChecklist(productName, modelType)) {
+      const builtIn = getBuiltInChecklistTemplate(manufacturer, productName, modelType);
+      if (builtIn) {
+        tmpl = builtIn.items;
+        matchedLevel = builtIn.label;
+      }
+    }
+    if (!tmpl && manufacturer && productName && modelType) {
       const { data } = await sb.from('master_checklist').select('*').eq('status', 'Aktif').ilike('manufacturer_name', manufacturer).ilike('product_name', productName).ilike('model', modelType).order('step_no', { ascending: true });
       if (data && data.length > 0) { tmpl = data; matchedLevel = `L1: ${manufacturer} / ${productName} / ${modelType}`; }
     }
@@ -3549,7 +4656,9 @@ async function openChecklistModal(snId) {
     }
     const existing = snRow.CHECKLIST_RESULT && typeof snRow.CHECKLIST_RESULT === 'object' ? snRow.CHECKLIST_RESULT : null;
     currentChecklistItems = tmpl.map(t => {
-      const prevItem = existing && Array.isArray(existing.items) ? existing.items.find(x => String(x.step_no) === String(t.step_no)) : null;
+      const prevItem = existing && Array.isArray(existing.items)
+        ? existing.items.find(x => String(x.step_no) === String(t.step_no) && String(x.step_name || '') === String(t.step_name || ''))
+        : null;
       let result = null;
       if (prevItem) {
         if (prevItem.result === 'SESUAI' || prevItem.result === 'TIDAK_SESUAI') result = prevItem.result;
@@ -3670,9 +4779,10 @@ async function submitChecklist() {
       throwIf(operatorUpdate.error);
     }
     const reqId = sn.REQ_ID || (currentExecReq ? currentExecReq.REQ_ID : null);
-    const reqInfo = productionRequests.find(r => String(r.REQ_ID) === String(reqId));
-    const productName = reqInfo ? reqInfo.PRODUCT_NAME : (currentExecReq ? currentExecReq.PRODUCT_NAME : null);
-    const modelType = currentExecReq ? (currentExecReq.MODEL || null) : null;
+    const reqInfo = productionRequests.find(r => String(r.REQ_ID).trim() === String(reqId || '').trim())
+      || (String(currentExecReq?.REQ_ID || '').trim() === String(reqId || '').trim() ? currentExecReq : null);
+    const productName = reqInfo?.PRODUCT_NAME || null;
+    const modelType = reqInfo?.MODEL || null;
 
     const itemsForSave = currentChecklistItems.map(it => ({
       step_no: it.step_no, step_name: it.step_name, step_description: it.step_description,
@@ -3709,7 +4819,12 @@ async function submitChecklist() {
     closeChecklistModal();
 
     const btn = document.getElementById(`btnChecklist_${snIdRef}`);
-    if (btn) { btn.className = 'btn-success'; btn.innerHTML = `<i class="fas fa-check-double"></i> Catatan Produksi (Selesai)`; }
+    if (btn) {
+      btn.dataset.checklistComplete = String(isProductionAssemblyChecklistComplete(payload));
+      btn.className = 'btn-success';
+      btn.innerHTML = `<i class="fas fa-check-double"></i> Catatan Produksi (Selesai)`;
+    }
+    refreshLiveAssemblyActionAvailability(snIdRef);
   } catch (e) { showMessage(e.message, 'error'); } finally { hideLoading(); }
 }
 
@@ -4790,9 +5905,23 @@ async function printSuratPerintahPreProduction(prpId) {
       ? escapeHtml(prp.packing_list_no)
       : '____________________________';
 
-    const arrivalDateDisplay = prp.arrival_date
-      ? formatDateIndo(prp.arrival_date)
-      : '____________________________';
+    const formatDocumentDate = (value) => {
+      if (!value) return '____________________________';
+      const date = new Date(String(value).slice(0, 10) + 'T00:00:00');
+      if (Number.isNaN(date.getTime())) return escapeHtml(value);
+      return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+    };
+    const formatNabName = (value, suffix = '') => {
+      let name = String(value || '').trim();
+      if (!name) return '-';
+      name = name.replace(/^NAB\s+/i, '').replace(/\s+Components$/i, '');
+      return `NAB ${name}${suffix}`;
+    };
+
+    const arrivalDateDisplay = formatDocumentDate(prp.arrival_date);
+    const prpDateDisplay = formatDocumentDate(prp.prp_date);
+    const productDisplay = formatNabName(prp.product_name);
+    const modelDisplay = formatNabName(prp.model_type, ' Components');
 
     const html = `
       <!DOCTYPE html>
@@ -4820,7 +5949,6 @@ async function printSuratPerintahPreProduction(prpId) {
         .ttd-title { margin-bottom: 55px; }
         .ttd-role { font-size: 8.5px; color: #333; font-style: italic; margin-bottom: 3px; }
         .ttd-line { display: inline-block; width: 140px; border-top: 1px solid #000; padding-top: 3px; min-height: 14px; }
-        .footer-note { margin-top: 10px; font-size: 8px; color: #555; font-style: italic; text-align: center; }
       </style></head><body>
         <div class="kop">
           <div class="kop-logo">
@@ -4830,7 +5958,8 @@ async function printSuratPerintahPreProduction(prpId) {
             <h1>PT. NUSANTARA ALKESINDO BERDIKARI</h1>
             <p>Komplek Pergudangan Daan Mogot Arcadia Blok G22 No.11</p>
             <p>Jl. Daan Mogot Raya KM. 21, Kel. Batu Ceper, Kec. Batu Ceper, Kota Tangerang, Provinsi Banten - 15122, INDONESIA</p>
-            <p>Cust.Service: 0812 1999 3301 · Telp: (021) 3895 9090 · E-mail: nabcsc@gmail.com</p>
+            <p>Cust. Service: 0812 1999 3301; Training Center: 0812 1999 3302</p>
+            <p>Telp: (021) 3895 9090; E-mail Address: nabcsc@gmail.com</p>
           </div>
         </div>
         <div class="judul">PERINTAH PREPRODUKSI</div>
@@ -4838,10 +5967,10 @@ async function printSuratPerintahPreProduction(prpId) {
           <span class="lbl">Nomor Packing List</span><span>:</span><span>${packingListDisplay}</span>
           <span class="lbl">Tanggal Kedatangan</span><span>:</span><span>${arrivalDateDisplay}</span>
           <span class="lbl">Kode Preproduksi</span><span>:</span><span style="color:#b8860b;font-weight:bold;">${escapeHtml(prp.prp_code || prp.prp_id)}</span>
-          <span class="lbl">Nama Produk</span><span>:</span><span>${escapeHtml(prp.product_name) || '-'}</span>
-          <span class="lbl">Model / Type</span><span>:</span><span>${escapeHtml(prp.model_type) || '-'}</span>
+          <span class="lbl">Nama Produk</span><span>:</span><span>${escapeHtml(productDisplay)}</span>
+          <span class="lbl">Model/ Type</span><span>:</span><span>${escapeHtml(modelDisplay)}</span>
           <span class="lbl">Jumlah Preproduksi</span><span>:</span><span>${totalPreproduction} Components</span>
-          <span class="lbl">Tanggal Preproduksi</span><span>:</span><span>${escapeHtml(prp.prp_date) || '-'}</span>
+          <span class="lbl">Tanggal Preproduksi</span><span>:</span><span>${escapeHtml(prpDateDisplay)}</span>
         </div>
 
         <table class="data">
@@ -4850,8 +5979,8 @@ async function printSuratPerintahPreProduction(prpId) {
               <th style="width:30px;">NO</th>
               <th style="width:110px;">KODE STOK</th>
               <th>NAMA KOMPONEN</th>
-              <th style="width:45px;">QTY</th>
-              <th style="width:55px;">TOTAL</th>
+              <th style="width:75px;">JUMLAH PER KOMPONEN</th>
+              <th style="width:80px;">TOTAL KOMPONEN</th>
               <th style="width:45px;">PARAF</th>
             </tr>
           </thead>
@@ -4863,8 +5992,6 @@ async function printSuratPerintahPreProduction(prpId) {
           <div class="ttd-box"><div class="ttd-title">Disetujui Oleh</div><div class="ttd-role">Operasional Manager</div><div class="ttd-line">&nbsp;</div></div>
           <div class="ttd-box"><div class="ttd-title">Dibuat Oleh</div><div class="ttd-role">Manager Produksi</div><div class="ttd-line">&nbsp;</div></div>
         </div>
-
-        <div class="footer-note">*Dokumen ini dicetak otomatis dari NAB ERP System — Reference-based (BOM live, tanpa snapshot)</div>
 
         <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 300); };<\/script>
       </body></html>
@@ -4922,7 +6049,7 @@ function renderAllTables() {
     tr.className = "row-clickable";
     tr.onclick = function () { loadDashboardDetailBox(r.REQ_ID); };
     tr.innerHTML = `
-      <td><strong>${escapeHtml(r.REQ_ID) || '-'}</strong></td><td>${escapeHtml(r.PROJECT_NAME) || '-'}</td><td>${escapeHtml(r.COMPANY_NAME) || '-'}</td>
+      <td><strong>${escapeHtml(r.REQ_ID) || '-'}</strong></td><td>${escapeHtml(r.PRP_CODE) || '-'}</td><td>${escapeHtml(r.PROJECT_NAME) || '-'}</td><td>${escapeHtml(r.COMPANY_NAME) || '-'}</td>
       <td>${escapeHtml(r.PRODUCT_NAME) || '-'}</td><td>${r.QTY || 0}</td><td>${escapeHtml(r.DELIVERY_TARGET) || '-'}</td>
       <td><span class="badge-status">${escapeHtml(r.STATUS) || 'Pending'}</span></td>
       <td>
@@ -4964,7 +6091,11 @@ function renderAllTables() {
     const opt = new Option(`${r.REQ_ID} - ${r.PROJECT_NAME}`, r.REQ_ID);
     if (selImp) selImp.appendChild(opt.cloneNode(true));
     if (selMat) selMat.appendChild(opt.cloneNode(true));
-    if (selExec) selExec.appendChild(opt.cloneNode(true));
+    if (selExec) {
+      const productLabel = r.PRODUCT_NAME || '-';
+      const modelLabel = r.MODEL ? ` (${r.MODEL})` : '';
+      selExec.appendChild(new Option(`${r.REQ_ID} - ${r.PROJECT_NAME} · ${productLabel}${modelLabel}`, r.REQ_ID));
+    }
     if (selQc) selQc.appendChild(opt.cloneNode(true));
     if (selFin) selFin.appendChild(opt.cloneNode(true));
   });
@@ -4973,13 +6104,15 @@ function renderAllTables() {
 function populatePreProdPrpSelect() {
   const sel = document.getElementById('preProdPrpSelect');
   if (!sel) return;
+  const prev = sel.value;
   sel.innerHTML = '<option value="">-- Pilih PRP --</option>';
   cachePRPList
-    .filter(prp => prp.status === 'ISSUED' || prp.status === 'IN_PROGRESS')
+    .filter(prp => ['ISSUED', 'IN_PROGRESS', 'DONE'].includes(String(prp.status || '').toUpperCase()))
     .forEach(prp => {
       const label = `${prp.prp_code || prp.prp_id} · ${prp.product_name || '-'} · ${prp.target_sets || 0} sets`;
       sel.appendChild(new Option(label, prp.prp_id));
     });
+  if (prev && [...sel.options].some(option => option.value === prev)) sel.value = prev;
 }
 
 async function loadPreProdExecList() {
@@ -5046,6 +6179,7 @@ async function renderPreProdExecTable(details) {
     if (isDone) {
       actionBtn = `<span style="color:#64748B;font-size:0.7rem;font-style:italic;">✓ Sudah dikirim</span>
         <button class="btn-primary" style="margin-left:6px;padding:6px 10px;font-size:0.7rem;" onclick="openPreProdChecklistModal('${d.detail_id}')" title="Lihat Checklist"><i class="fas fa-eye"></i></button>
+        <button class="btn-warning" style="margin-left:4px;padding:6px 10px;font-size:0.7rem;" onclick="openIpcSerialModal('${d.detail_id}')"><i class="fas fa-barcode"></i> Input SN IPC</button>
         <button class="btn-success" style="margin-left:4px;padding:6px 10px;font-size:0.7rem;" onclick="printBeritaLv2ByDetail('${d.detail_id}')" title="Cetak Berita Serah Terima ke Gudang"><i class="fas fa-print"></i></button>`;
     } else {
       actionBtn = `
@@ -5054,6 +6188,9 @@ async function renderPreProdExecTable(details) {
         </button>
         <button class="btn-success" style="padding:6px 10px;font-size:0.72rem;margin-left:4px;" onclick="openInputRakitModal('${d.detail_id}')">
           <i class="fas fa-hammer"></i> Input Hasil Rakit
+        </button>
+        <button class="btn-warning" style="padding:6px 10px;font-size:0.72rem;margin-left:4px;" onclick="openIpcSerialModal('${d.detail_id}')">
+          <i class="fas fa-barcode"></i> Input SN IPC
         </button>
       `;
     }
@@ -5070,6 +6207,79 @@ async function renderPreProdExecTable(details) {
       <td>${actionBtn}</td>`;
     tbody.appendChild(tr);
   });
+}
+
+function openIpcSerialModal(detailId) {
+  if (!requireAccess()) return;
+  const detail = cachePreProdDetail.find(d => String(d.detail_id) === String(detailId));
+  if (!detail) {
+    showMessage('Detail PRP tidak ditemukan.', 'error');
+    return;
+  }
+  const modal = document.getElementById('ipcSerialModal');
+  if (!modal) {
+    showMessage('Popup Input SN IPC tidak ditemukan.', 'error');
+    return;
+  }
+  currentIpcSerialDetailId = String(detail.detail_id);
+  document.getElementById('ipcSerialDetailId').value = currentIpcSerialDetailId;
+  document.getElementById('ipcSerialItemName').textContent = detail.l2_item_name || '-';
+  document.getElementById('ipcSerialItemCode').textContent = detail.l2_item_code || '-';
+  document.getElementById('ipcSerialQtyTarget').textContent = String(detail.qty_target || 0);
+  const serials = parseIpcComponentSerialList(detail.l1_sn_list);
+  document.getElementById('ipcSerialListInput').value = serials.join('\n');
+  document.getElementById('ipcSerialListHint').textContent =
+    `Masukkan ${detail.qty_target || 0} serial sesuai Qty Target. Saat ini: ${serials.length} serial.`;
+  modal.style.display = 'flex';
+  document.getElementById('ipcSerialListInput').focus();
+}
+
+function closeIpcSerialModal() {
+  const modal = document.getElementById('ipcSerialModal');
+  if (modal) modal.style.display = 'none';
+  currentIpcSerialDetailId = null;
+}
+
+async function saveIpcSerialList() {
+  if (!requireAccess()) return;
+  const detailId = currentIpcSerialDetailId || document.getElementById('ipcSerialDetailId')?.value;
+  const detail = cachePreProdDetail.find(d => String(d.detail_id) === String(detailId));
+  if (!detail) {
+    showMessage('Detail PRP tidak ditemukan.', 'error');
+    return;
+  }
+  const serials = String(document.getElementById('ipcSerialListInput')?.value || '')
+    .split(/\r?\n/)
+    .map(value => value.trim())
+    .filter(Boolean);
+  const qtyTarget = Number(detail.qty_target || 0);
+  if (qtyTarget > 0 && serials.length !== qtyTarget) {
+    showMessage(`Jumlah serial harus sama dengan Qty Target (${qtyTarget}). Saat ini ${serials.length}.`, 'error');
+    return;
+  }
+  const uniqueSerials = new Set(serials.map(value => value.toUpperCase()));
+  if (uniqueSerials.size !== serials.length) {
+    showMessage('Ada Serial Number duplikat. Periksa kembali daftar serial.', 'error');
+    return;
+  }
+  const saveButton = document.getElementById('btnSaveIpcSerialList');
+  if (saveButton) saveButton.disabled = true;
+  showLoading();
+  try {
+    const { error } = await sb.from('production_prp_detail')
+      .update({ l1_sn_list: serials, updated_date: nowIso() })
+      .eq('detail_id', detail.detail_id);
+    if (error) throw error;
+    detail.l1_sn_list = serials;
+    showMessage(`✅ ${serials.length} Serial Number IPC disimpan untuk ${detail.l2_item_code}.`, 'success');
+    closeIpcSerialModal();
+  } catch (e) {
+    console.error('[IPC Serial] save error:', e);
+    showMessage('Gagal menyimpan Serial Number IPC: ' + e.message, 'error');
+  } finally {
+    if (saveButton) saveButton.disabled = false;
+    hideLoading();
+  }
 }
 
 function openInputRakitModal(detailId) {
@@ -5351,6 +6561,1397 @@ async function submitPreProdChecklist() {
 // ================================================================
 // PRINT CATATAN PRE-PRODUCTION (Sesuai Template DOCX)
 // ================================================================
+const PM_S12_PREPRODUCTION_TEMPLATE = {
+  tools: [
+    'Tang Pinset lancip + Pinset Tumpul',
+    'Tang lancip',
+    'Obeng minus kecil',
+    'Obeng plus kecil',
+    'Obeng plus besar'
+  ],
+  bahan: [
+    {
+      code: 'N-NABS1201',
+      name: 'Front shell with LCD and inner boards',
+      components: [
+        ['N-NABS1201-7.1', 'Front Shell'],
+        ['N-NABS1201-7.2', 'LCD'],
+        ['N-NABS1201-7.3', 'LCD Mounting Plate'],
+        ['N-NABS1201-7.4', 'Mainboard'],
+        ['N-NABS1201-7.5', 'Motor NIBP'],
+        ['N-NABS1201-7.6', 'NIBP Hose'],
+        ['N-NABS1201-7.7', 'Solenoid Valves']
+      ]
+    },
+    {
+      code: 'N-NABS1202',
+      name: 'Power Supply Board + Connector Cable',
+      components: [
+        ['N-NABS1202-2.1', 'Power Supply Board'],
+        ['N-NABS1202-2.2', 'Power Supply Connector Cable']
+      ]
+    },
+    {
+      code: 'N-NABS1206',
+      name: 'Recorder + Casing',
+      components: [
+        ['N-NABS1206-2.1', 'Recorder Casing'],
+        ['N-NABS1206-2.2', 'Recorder']
+      ]
+    },
+    {
+      code: 'N-NABS1207',
+      name: 'Back Shell Assembly',
+      components: [
+        ['N-NABS1207-5.1', 'Rear Case'],
+        ['N-NABS1207-5.2', 'Rear Accessories Slot'],
+        ['N-NABS1207-5.3', 'Battery Cover Plate'],
+        ['N-NABS1207-5.4', 'AC Connector'],
+        ['N-NABS1207-5.5', 'Rubber Pad Front and Rear Case']
+      ]
+    }
+  ],
+  alur: [
+    {
+      name: 'Front shell with LCD and inner boards',
+      steps: [
+        'Siapkan semua komponen: Front Shell, LCD, LCD Mounting Plate, Mainboard, Motor NIBP, NIBP Hose, dan Solenoid Valves di area kerja.',
+        'Pasang LCD ke LCD Mounting Plate, dan kencangkan dengan obeng plus kecil.',
+        'Tempelkan LCD Mounting Plate (yang sudah terpasang LCD) ke posisi yang sesuai di Front Shell dan kencangkan dengan sekrup.',
+        'Pasang Mainboard ke dudukan di dalam Front Shell, lalu kencangkan dengan obeng plus kecil.',
+        'Pasang Motor NIBP ke posisi yang ditentukan di Front Shell dan kunci dengan sekrup.',
+        'Sambungkan NIBP Hose ke Motor NIBP sesuai jalurnya.',
+        'Pasang Solenoid Valves ke slot yang tersedia dan kencangkan.',
+        'Hubungkan kabel dan konektor dari LCD, Mainboard, Motor, Hose, dan Solenoid Valves satu per satu sesuai urutan koneksi.'
+      ]
+    },
+    {
+      name: 'Power Supply Board + Connector Cable',
+      steps: [
+        'Siapkan Power Supply Board dan Power Supply Connector Cable di area kerja.',
+        'Arahkan dan masukkan Connector Cable ke port konektor pada Power Supply Board menggunakan pinset lancip untuk presisi.',
+        'Tekan kabel hingga terkunci rapat pada konektor menggunakan tang lancip.',
+        'Kencangkan pengunci konektor (jika ada) menggunakan obeng plus kecil.',
+        'Periksa sambungan untuk memastikan kabel terpasang kuat dan stabil.'
+      ]
+    },
+    {
+      name: 'Recorder + Casing',
+      steps: [
+        'Siapkan Recorder dan Recorder Casing di area kerja.',
+        'Hubungkan terlebih dahulu selang NIBP dari front shell kepada konektor outlet NIBP yang mana terhubung pada sensor tekanan pada main board dengan valve udara serta motor pompa udara. Tempatkan Recorder ke dalam posisi dudukan yang sesuai di dalam Recorder Casing.',
+        'Sesuaikan lubang sekrup antara Recorder dan Casing menggunakan pinset tumpul.',
+        'Kencangkan Recorder ke dalam Casing menggunakan obeng plus kecil.',
+        'Periksa hasil perakitan untuk memastikan Recorder terpasang kuat dan casing tertutup rapat.'
+      ]
+    },
+    {
+      name: 'Back Shell Assembly',
+      steps: [
+        'Siapkan Rear Case, Rear Accessories Slot, Battery Cover Plate, AC Connector, dan Rubber Pad (untuk bagian depan dan belakang) di area kerja.',
+        'Pasang Rear Accessories Slot ke posisi yang sesuai pada Rear Case, dan kencangkan menggunakan obeng plus kecil.',
+        'Tempatkan Battery Cover Plate pada slot baterai di bagian belakang Rear Case, lalu kunci menggunakan sekrup.',
+        'Pasang AC Connector ke lubang konektor di Rear Case, dan pastikan konektor masuk sepenuhnya.',
+        'Pasang AC Connector ke lubang konektor di Rear Case, dan pastikan konektor masuk sepenuhnya.',
+        'Tempelkan Rubber Pad (Rear Case) di titik-titik yang telah ditentukan, tekan hingga menempel kuat.',
+        'Pasang Rubber Pad (Front Case) ke bagian yang sesuai di permukaan dalam Rear Case bila diperlukan untuk peredam atau pelindung.',
+        'Gunakan pinset tumpul untuk menyesuaikan posisi pad dan komponen kecil agar presisi.',
+        'Periksa semua titik sekrup dan pad untuk memastikan pemasangan sudah lengkap dan tidak ada bagian longgar.'
+      ]
+    }
+  ]
+};
+
+function isPmS12Preproduction(prp) {
+  const product = String(prp?.product_name || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const model = String(prp?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const isS12Model = model === 'S12'
+    || model === 'PM S12'
+    || model === 'PATIENT MONITOR S12';
+  return product === 'PATIENT MONITOR' && isS12Model;
+}
+
+function formatPmS12DocumentDate(value) {
+  if (!value) return '-';
+  const date = new Date(String(value).slice(0, 10) + 'T00:00:00');
+  if (Number.isNaN(date.getTime())) return String(value);
+  return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+}
+
+function buildPmS12Header(pageNo) {
+  return `
+    <div class="pm-header">
+      <div class="pm-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+      <div class="pm-header-center">
+        <div>CATATAN PREPRODUKSI</div>
+        <div>NAB PATIENT MONITOR</div>
+        <div>NAB PM S12</div>
+      </div>
+      <div class="pm-header-page">Halaman ${pageNo} dari 4</div>
+    </div>`;
+}
+
+function buildPmS12BahanHtml(targetSets) {
+  let html = '';
+  let rowNumber = 1;
+  PM_S12_PREPRODUCTION_TEMPLATE.bahan.forEach((item, itemIndex) => {
+    const rowSpan = item.components.length + 1;
+    html += `<tr>
+      <td style="text-align:center;">${rowNumber}</td>
+      <td style="font-family:'Courier New',monospace;font-weight:bold;">${escapeHtml(item.code)}</td>
+      <td style="font-weight:bold;">${escapeHtml(item.name)}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">1 Set</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="vertical-align:middle;"></td>
+    </tr>`;
+    rowNumber++;
+    item.components.forEach((component, componentIndex) => {
+      html += `<tr>
+        <td style="text-align:center;">${rowNumber}</td>
+        <td style="font-family:'Courier New',monospace;padding-left:12px;">${escapeHtml(component[0])}</td>
+        <td style="padding-left:12px;">+${escapeHtml(component[1])}</td>
+      </tr>`;
+      rowNumber++;
+    });
+  });
+  return html;
+}
+
+function buildPmS12AlurHtml(items) {
+  return items.map(item => `
+    <table class="alur-table">
+      <thead><tr><th style="width:38px;">NO</th><th>TAHAPAN</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="alur-item-name">${escapeHtml(item.name)}</td></tr>
+        ${item.steps.map((step, index) => `<tr><td style="text-align:center;">${index + 1}</td><td>${escapeHtml(step)}</td></tr>`).join('')}
+      </tbody>
+    </table>`).join('');
+}
+
+function buildPmS12ChecklistHtml(targetSets) {
+  let html = '';
+  PM_S12_PREPRODUCTION_TEMPLATE.bahan.forEach((item, itemIndex) => {
+    const stepCount = PM_S12_PREPRODUCTION_TEMPLATE.alur[itemIndex].steps.length;
+    for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
+      html += '<tr>';
+      if (stepIndex === 0) {
+        html += `
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${itemIndex + 1}</td>
+          <td rowspan="${stepCount}" style="font-family:'Courier New',monospace;font-weight:bold;vertical-align:middle;">${escapeHtml(item.code)}</td>
+          <td rowspan="${stepCount}" style="vertical-align:middle;">${escapeHtml(item.name)}</td>
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${targetSets}</td>`;
+      }
+      html += `
+        <td style="text-align:center;">${stepIndex + 1}</td>
+        <td style="text-align:center;"></td>
+      </tr>`;
+    }
+  });
+  return html;
+}
+
+function buildPmS12CatatanHtml(prp) {
+  const targetSets = Number(prp.target_sets || 0);
+  const prpDate = formatPmS12DocumentDate(prp.prp_date);
+  const bahanHtml = buildPmS12BahanHtml(targetSets);
+  const alurFirstPage = buildPmS12AlurHtml(PM_S12_PREPRODUCTION_TEMPLATE.alur.slice(0, 3));
+  const alurLastPage = buildPmS12AlurHtml(PM_S12_PREPRODUCTION_TEMPLATE.alur.slice(3));
+  const checklistHtml = buildPmS12ChecklistHtml(targetSets);
+  const toolsHtml = PM_S12_PREPRODUCTION_TEMPLATE.tools.map(tool => `<li>${escapeHtml(tool)}</li>`).join('');
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>Catatan Pre-Production — ${escapeHtml(prp.prp_code || prp.prp_id)}</title>
+    <style>
+      @page { size:A4 portrait; margin:10mm 12mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .print-page { height:270mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .print-page:last-child { page-break-after:auto; break-after:auto; }
+      .pm-header { height:25mm; display:grid; grid-template-columns:34mm 1fr 34mm; border:1px solid #000; margin-bottom:4mm; }
+      .pm-header-logo { display:flex; align-items:center; justify-content:center; border-right:1px solid #000; }
+      .pm-header-logo img { height:19mm; width:auto; }
+      .pm-header-center { display:grid; grid-template-rows:repeat(3,1fr); text-align:center; font-weight:bold; }
+      .pm-header-center div { display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; }
+      .pm-header-center div:last-child { border-bottom:none; }
+      .pm-header-page { display:flex; align-items:center; justify-content:center; border-left:1px solid #000; font-style:italic; text-align:center; }
+      .section-title { font-weight:bold; font-size:10pt; margin:4mm 0 2mm; }
+      .info-table { width:100%; border:none; font-size:9.5pt; margin-bottom:4mm; }
+      .info-table td { border:none; padding:1mm 0; }
+      .info-table .label { width:38mm; }
+      .info-table .separator { width:5mm; }
+      table.data, table.alur-table, table.checklist-table { width:100%; border-collapse:collapse; }
+      table.data th, table.data td, table.alur-table th, table.alur-table td, table.checklist-table th, table.checklist-table td { border:1px solid #000; padding:1.2mm 1.5mm; vertical-align:middle; }
+      table.data th, table.alur-table th, table.checklist-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      table.data th { font-size:8.5pt; }
+      table.data td { font-size:8.5pt; }
+      table.alur-table { margin-bottom:3mm; }
+      table.alur-table th, table.alur-table td { font-size:8.5pt; }
+      table.alur-table .alur-item-name { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .tools-list { margin:0; padding-left:5mm; }
+      .tools-list li { margin-bottom:1mm; }
+      .checklist-table td { height:7mm; font-size:8.5pt; }
+      .signatures { display:flex; justify-content:space-between; margin-top:14mm; text-align:center; }
+      .signature-box { width:30%; }
+      .signature-title { font-weight:bold; margin-bottom:3mm; }
+      .signature-space { height:13mm; }
+      .signature-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+      .signature-role { padding-top:2mm; font-weight:bold; }
+      .back-cover { height:245mm; }
+    </style>
+  </head><body>
+    <section class="print-page">
+      ${buildPmS12Header(1)}
+      <div class="section-title">1. INFORMASI PRODUK</div>
+      <table class="info-table">
+        <tr><td class="label">a. Nomor Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prp.prp_code || prp.prp_id || '-')}</td></tr>
+        <tr><td class="label">b. Tanggal Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prpDate)}</td></tr>
+        <tr><td class="label">c. Perakit</td><td class="separator">:</td><td>${escapeHtml(prp.perakit || '-')}</td></tr>
+      </table>
+      <div class="section-title">2. BAHAN BAKU</div>
+      <table class="data">
+        <thead><tr><th style="width:30px;">NO</th><th style="width:110px;">KODE BAHAN</th><th>NAMA BAHAN</th><th style="width:65px;">JUMLAH PER UNIT</th><th style="width:50px;">TOTAL UNIT</th><th style="width:45px;">TOTAL</th><th style="width:65px;">PARAF PERAKIT</th></tr></thead>
+        <tbody>${bahanHtml}</tbody>
+      </table>
+      <div class="section-title">3. PERALATAN PREPRODUKSI</div>
+      <ul class="tools-list">${toolsHtml}</ul>
+    </section>
+    <section class="print-page">
+      ${buildPmS12Header(2)}
+      <div class="section-title">4. ALUR PREPRODUKSI &amp; TAHAPAN PENGOLAHAN</div>
+      ${alurFirstPage}
+    </section>
+    <section class="print-page">
+      ${buildPmS12Header(3)}
+      ${alurLastPage}
+    </section>
+    <section class="print-page">
+      ${buildPmS12Header(4)}
+      <table class="checklist-table">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:35px;">NO</th>
+            <th rowspan="2" style="width:110px;">KODE BAHAN</th>
+            <th rowspan="2">NAMA BAHAN</th>
+            <th rowspan="2" style="width:65px;">JUMLAH</th>
+            <th colspan="2" style="width:90px;">STEP</th>
+          </tr>
+          <tr>
+            <th style="width:45px;">No.</th>
+            <th style="width:45px;">Checklist</th>
+          </tr>
+        </thead>
+        <tbody>${checklistHtml}</tbody>
+      </table>
+      <div class="signatures">
+        <div class="signature-box"><div class="signature-title">Mengetahui</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Penanggung Jawab Teknis</div></div>
+        <div class="signature-box"><div class="signature-title">Diperiksa Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Kepala Produksi</div></div>
+        <div class="signature-box"><div class="signature-title">Dirakit Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Perakit</div></div>
+      </div>
+    </section>
+    <section class="print-page">
+      ${buildPmS12Header(5)}
+      <div class="back-cover"></div>
+    </section>
+    <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+  </body></html>`;
+}
+
+const IP_S500_PREPRODUCTION_TEMPLATE = {
+  tools: [
+    'Tang Pinset lancip + Pinset Tumpul',
+    'Tang lancip',
+    'Obeng minus kecil',
+    'Obeng plus kecil',
+    'Obeng plus besar'
+  ],
+  bahan: [
+    {
+      code: 'N-NABS50002',
+      name: 'Motor Module with LCD',
+      components: [
+        ['N-NABS50002-4.1', 'Module with LCD'],
+        ['N-NABS50002-4.2', 'Motor'],
+        ['N-NABS50002-4.3', 'Down Stream and Upstream Sensor'],
+        ['N-NABS50002-4.4', 'Air Bubble Sensor (Ultrasound)']
+      ]
+    },
+    {
+      code: 'N-NABS50003',
+      name: 'Backshell with Mainboard Assembly',
+      components: [
+        ['N-NABS50003-6.1', 'Backshell with Mainboard'],
+        ['N-NABS50003-6.2', 'Connection Board Docking Station'],
+        ['N-NABS50003-6.3', 'Speaker'],
+        ['N-NABS50003-6.4', 'AC Connector'],
+        ['N-NABS50003-6.5', 'Cover Connector AC'],
+        ['N-NABS50003-6.6', 'Battery Cover']
+      ]
+    },
+    {
+      code: 'N-NABS50004',
+      name: 'Power Supply Board + Case',
+      components: [
+        ['N-NABS50004-2.1', 'Power Supply Board'],
+        ['N-NABS50004-2.2', 'Power Supply Case']
+      ]
+    }
+  ],
+  alur: [
+    {
+      name: 'Motor Module with LCD',
+      steps: [
+        'Siapkan semua komponen: Module with LCD, Motor, Downstream Sensor, Upstream Sensor, dan Air Bubble Sensor (Ultrasound) di area kerja.',
+        'Pasang Motor ke dudukan yang telah disediakan pada Module with LCD, lalu kencangkan dengan obeng plus kecil.',
+        'Tempatkan Downstream Sensor ke slot sensornya pada module, pastikan posisi sesuai arah aliran.',
+        'Kencangkan Downstream Sensor menggunakan sekrup yang tersedia.',
+        'Pasang Upstream Sensor ke tempat yang ditentukan, dan kunci dengan obeng plus kecil.',
+        'Tempatkan Air Bubble Sensor (Ultrasound) di lokasi sensor yang sesuai, dengan orientasi sensor menghadap saluran cairan.',
+        'Gunakan pinset lancip untuk mengatur posisi kabel dan sensor agar tidak terjepit atau melintang.',
+        'Hubungkan seluruh konektor sensor dan motor ke slot pada mainboard module sesuai label atau warna kabel.',
+        'Periksa ulang semua sambungan dan sekrup untuk memastikan semua komponen terpasang kuat dan tidak longgar.'
+      ]
+    },
+    {
+      name: 'Backshell with Mainboard Assembly',
+      steps: [
+        'Siapkan Backshell with Mainboard, Connection Board Docking Station, Speaker, AC Connector, Cover Connector AC, dan Battery Cover di area kerja.',
+        'Pasang Connection Board Docking Station ke posisi yang ditentukan di backshell, lalu kencangkan menggunakan obeng plus kecil.',
+        'Tempatkan Speaker di area dudukannya di dalam backshell dan kunci posisinya dengan sekrup.',
+        'Pasang AC Connector ke lubang konektor pada bagian belakang backshell.',
+        'Kencangkan AC Connector dengan obeng plus kecil, pastikan tidak ada pergerakan.',
+        'Pasang Cover Connector AC di atas AC Connector dan kunci dengan sekrup pengunci.',
+        'Tempatkan Battery Cover di bagian belakang shell dan pastikan selaras dengan slot-nya.',
+        'Kencangkan Battery Cover menggunakan obeng plus kecil.',
+        'Pastikan seluruh kabel internal telah terhubung dengan benar antara mainboard dan seluruh komponen tambahan.',
+        'Periksa fisik keseluruhan unit untuk memastikan semua komponen terpasang dengan kuat dan tidak ada celah terbuka.'
+      ]
+    },
+    {
+      name: 'Power Supply Board + Case',
+      steps: [
+        'Siapkan Power Supply Board dan Power Supply Case di area kerja.',
+        'Tempatkan Power Supply Board ke dalam dudukan yang sesuai di dalam Case dengan posisi konektor menghadap keluar.',
+        'Sesuaikan lubang sekrup antara board dan case menggunakan pinset tumpul untuk presisi.',
+        'Kencangkan Power Supply Board ke dalam case menggunakan obeng plus kecil dan pastikan tidak ada celah longgar.',
+        'Periksa hasil perakitan untuk memastikan board stabil, tidak bergeser, dan konektor mudah diakses.'
+      ]
+    }
+  ]
+};
+
+function isIpS500Preproduction(prp) {
+  const product = String(prp?.product_name || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const model = String(prp?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const isIpS500Model = model === 'IP S500'
+    || model === 'S500'
+    || model === 'INFUSION PUMP S500';
+  return product === 'INFUSION PUMP' && isIpS500Model;
+}
+
+function buildIpS500Header(pageNo) {
+  return `
+    <div class="ip-header">
+      <div class="ip-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+      <div class="ip-header-center">
+        <div>CATATAN PREPRODUKSI</div>
+        <div>INFUSION PUMP</div>
+        <div>NAB IP S500</div>
+      </div>
+      <div class="ip-header-page">Halaman ${pageNo} dari 4</div>
+    </div>`;
+}
+
+function buildIpS500BahanHtml(targetSets) {
+  let html = '';
+  let rowNumber = 1;
+  IP_S500_PREPRODUCTION_TEMPLATE.bahan.forEach(item => {
+    const rowSpan = item.components.length + 1;
+    html += `<tr>
+      <td style="text-align:center;">${rowNumber}</td>
+      <td style="font-family:'Courier New',monospace;font-weight:bold;">${escapeHtml(item.code)}</td>
+      <td style="font-weight:bold;">${escapeHtml(item.name)}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${item.code === 'N-NABS50002' ? '1 Pcs' : '1 Set'}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="vertical-align:middle;"></td>
+    </tr>`;
+    rowNumber++;
+    item.components.forEach(component => {
+      html += `<tr>
+        <td style="text-align:center;">${rowNumber}</td>
+        <td style="font-family:'Courier New',monospace;padding-left:12px;">${escapeHtml(component[0])}</td>
+        <td style="padding-left:12px;">+${escapeHtml(component[1])}</td>
+      </tr>`;
+      rowNumber++;
+    });
+  });
+  return html;
+}
+
+function buildIpS500AlurHtml(items) {
+  return items.map(item => `
+    <table class="alur-table">
+      <thead><tr><th style="width:38px;">NO</th><th>TAHAPAN</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="alur-item-name">${escapeHtml(item.name)}</td></tr>
+        ${item.steps.map((step, index) => `<tr><td style="text-align:center;">${index + 1}</td><td>${escapeHtml(step)}</td></tr>`).join('')}
+      </tbody>
+    </table>`).join('');
+}
+
+function buildIpS500ChecklistHtml(targetSets, checklistByItem = {}) {
+  let html = '';
+  IP_S500_PREPRODUCTION_TEMPLATE.bahan.forEach((item, itemIndex) => {
+    const stepCount = IP_S500_PREPRODUCTION_TEMPLATE.alur[itemIndex].steps.length;
+    for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
+      html += '<tr>';
+      if (stepIndex === 0) {
+        html += `
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${itemIndex + 1}</td>
+          <td rowspan="${stepCount}" style="font-family:'Courier New',monospace;font-weight:bold;vertical-align:middle;">${escapeHtml(item.code)}</td>
+          <td rowspan="${stepCount}" style="vertical-align:middle;">${escapeHtml(item.name)}</td>
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${targetSets}</td>`;
+      }
+      const checked = checklistByItem[normalizeItemCode(item.code)]?.has(stepIndex + 1) === true;
+      html += `
+        <td style="text-align:center;">${stepIndex + 1}</td>
+        <td style="text-align:center;color:#10B981;font-weight:bold;font-size:12pt;">${checked ? '&#10003;' : ''}</td>
+      </tr>`;
+    }
+  });
+  return html;
+}
+
+function buildIpS500CatatanHtml(prp, checklistByItem = {}) {
+  const targetSets = Number(prp.target_sets || 0);
+  const prpDate = formatPmS12DocumentDate(prp.prp_date);
+  const bahanHtml = buildIpS500BahanHtml(targetSets);
+  const alurPage2 = buildIpS500AlurHtml(IP_S500_PREPRODUCTION_TEMPLATE.alur.slice(0, 2));
+  const alurPage3 = buildIpS500AlurHtml(IP_S500_PREPRODUCTION_TEMPLATE.alur.slice(2));
+  const checklistHtml = buildIpS500ChecklistHtml(targetSets, checklistByItem);
+  const toolsHtml = IP_S500_PREPRODUCTION_TEMPLATE.tools.map(tool => `<li>${escapeHtml(tool)}</li>`).join('');
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>Catatan Pre-Production — ${escapeHtml(prp.prp_code || prp.prp_id)}</title>
+    <style>
+      @page { size:A4 portrait; margin:10mm 12mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .print-page { height:270mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .print-page:last-child { page-break-after:auto; break-after:auto; }
+      .ip-header { height:25mm; display:grid; grid-template-columns:34mm 1fr 34mm; border:1px solid #000; margin-bottom:4mm; }
+      .ip-header-logo { display:flex; align-items:center; justify-content:center; border-right:1px solid #000; }
+      .ip-header-logo img { height:19mm; width:auto; }
+      .ip-header-center { display:grid; grid-template-rows:repeat(3,1fr); text-align:center; font-weight:bold; }
+      .ip-header-center div { display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; }
+      .ip-header-center div:last-child { border-bottom:none; }
+      .ip-header-page { display:flex; align-items:center; justify-content:center; border-left:1px solid #000; font-style:italic; text-align:center; }
+      .section-title { font-weight:bold; font-size:10pt; margin:4mm 0 2mm; }
+      .info-table { width:100%; border:none; font-size:9.5pt; margin-bottom:4mm; }
+      .info-table td { border:none; padding:1mm 0; }
+      .info-table .label { width:38mm; }
+      .info-table .separator { width:5mm; }
+      table.data, table.alur-table, table.checklist-table { width:100%; border-collapse:collapse; }
+      table.data th, table.data td, table.alur-table th, table.alur-table td, table.checklist-table th, table.checklist-table td { border:1px solid #000; padding:1.2mm 1.5mm; vertical-align:middle; }
+      table.data th, table.alur-table th, table.checklist-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      table.data th { font-size:8.5pt; }
+      table.data td { font-size:8.5pt; }
+      table.alur-table { margin-bottom:3mm; }
+      table.alur-table th, table.alur-table td { font-size:8.5pt; }
+      table.alur-table .alur-item-name { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .tools-list { margin:0; padding-left:5mm; }
+      .tools-list li { margin-bottom:1mm; }
+      .checklist-table td { height:7mm; font-size:8.5pt; }
+      .signatures { display:flex; justify-content:space-between; margin-top:14mm; text-align:center; }
+      .signature-box { width:30%; }
+      .signature-title { font-weight:bold; margin-bottom:3mm; }
+      .signature-space { height:13mm; }
+      .signature-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+      .signature-role { padding-top:2mm; font-weight:bold; }
+      .back-cover { height:245mm; }
+    </style>
+  </head><body>
+    <section class="print-page">
+      ${buildIpS500Header(1)}
+      <div class="section-title">1. INFORMASI PRODUK</div>
+      <table class="info-table">
+        <tr><td class="label">a. Nomor Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prp.prp_code || prp.prp_id || '-')}</td></tr>
+        <tr><td class="label">b. Tanggal Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prpDate)}</td></tr>
+        <tr><td class="label">c. Perakit</td><td class="separator">:</td><td>${escapeHtml(prp.perakit || '-')}</td></tr>
+      </table>
+      <div class="section-title">2. BAHAN BAKU</div>
+      <table class="data">
+        <thead><tr><th style="width:30px;">NO</th><th style="width:110px;">KODE BAHAN</th><th>NAMA BAHAN</th><th style="width:65px;">JUMLAH PER UNIT</th><th style="width:50px;">TOTAL UNIT</th><th style="width:45px;">TOTAL</th><th style="width:65px;">PARAF PERAKIT</th></tr></thead>
+        <tbody>${bahanHtml}</tbody>
+      </table>
+      <div class="section-title">3. PERALATAN PREPRODUKSI</div>
+      <ul class="tools-list">${toolsHtml}</ul>
+    </section>
+    <section class="print-page">
+      ${buildIpS500Header(2)}
+      <div class="section-title">4. ALUR PREPRODUKSI &amp; TAHAPAN PENGOLAHAN</div>
+      ${alurPage2}
+    </section>
+    <section class="print-page">
+      ${buildIpS500Header(3)}
+      ${alurPage3}
+    </section>
+    <section class="print-page">
+      ${buildIpS500Header(4)}
+      <table class="checklist-table">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:35px;">NO</th>
+            <th rowspan="2" style="width:110px;">KODE BAHAN</th>
+            <th rowspan="2">NAMA BAHAN</th>
+            <th rowspan="2" style="width:65px;">JUMLAH</th>
+            <th colspan="2" style="width:90px;">STEP</th>
+          </tr>
+          <tr>
+            <th style="width:45px;">No.</th>
+            <th style="width:45px;">Checklist</th>
+          </tr>
+        </thead>
+        <tbody>${checklistHtml}</tbody>
+      </table>
+      <div class="signatures">
+        <div class="signature-box"><div class="signature-title">Mengetahui</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Penanggung Jawab Teknis</div></div>
+        <div class="signature-box"><div class="signature-title">Diperiksa Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Kepala Produksi</div></div>
+        <div class="signature-box"><div class="signature-title">Dirakit Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Perakit</div></div>
+      </div>
+    </section>
+    <section class="print-page">${buildIpS500Header(5)}<div class="back-cover"></div></section>
+    <section class="print-page">${buildIpS500Header(6)}<div class="back-cover"></div></section>
+    <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+  </body></html>`;
+}
+
+const SP_S300_PREPRODUCTION_TEMPLATE = {
+  tools: [
+    'Tang Pinset lancip + Pinset Tumpul',
+    'Tang lancip',
+    'Obeng minus kecil',
+    'Obeng plus kecil',
+    'Obeng plus besar'
+  ],
+  bahan: [
+    {
+      code: 'N-NABS30002',
+      name: 'Motor Module with LCD',
+      components: [
+        ['N-NABS30002-2.1', 'Module with LCD'],
+        ['N-NABS30002-2.2', 'Motor']
+      ]
+    },
+    {
+      code: 'N-NABS30003',
+      name: 'Backshell with Mainboard Assembly',
+      components: [
+        ['N-NABS30003-6.1', 'Backshell with Mainboard'],
+        ['N-NABS30003-6.2', 'Connection Board Docking Station'],
+        ['N-NABS30003-6.3', 'Speaker'],
+        ['N-NABS30003-6.4', 'AC Connector'],
+        ['N-NABS30003-6.5', 'Cover Connector AC'],
+        ['N-NABS30003-6.6', 'Battery Cover']
+      ]
+    },
+    {
+      code: 'N-NABS30004',
+      name: 'Power Supply Board + Case',
+      components: [
+        ['N-NABS30004-2.1', 'Power Supply Board'],
+        ['N-NABS30004-2.2', 'Power Supply Case']
+      ]
+    }
+  ],
+  alur: [
+    {
+      name: 'Motor Module with LCD',
+      steps: [
+        'Siapkan Module with LCD dan Motor di area kerja.',
+        'Tempatkan Motor pada dudukan yang tersedia di dalam module dengan posisi yang sesuai.',
+        'Kencangkan Motor menggunakan obeng plus kecil hingga terpasang kuat dan tidak bergerak.',
+        'Hubungkan kabel Motor ke konektor pada module sesuai arah dan posisi pin.',
+        'Pastikan sambungan kuat dan motor stabil dalam posisi yang tepat untuk melanjut ke perakitan berikutnya.'
+      ]
+    },
+    {
+      name: 'Backshell with Mainboard Assembly',
+      steps: [
+        'Siapkan Backshell with Mainboard, Connection Board Docking Station, Speaker, AC Connector, Cover Connector AC, dan Battery Cover di area kerja.',
+        'Pasang Connection Board Docking Station ke posisi yang ditentukan di backshell, lalu kencangkan menggunakan obeng plus kecil.',
+        'Tempatkan Speaker di area dudukannya di dalam backshell dan kunci posisinya dengan sekrup.',
+        'Pasang AC Connector ke lubang konektor pada bagian belakang backshell.',
+        'Kencangkan AC Connector dengan obeng plus kecil, pastikan tidak ada pergerakan.',
+        'Pasang Cover Connector AC di atas AC Connector dan kunci dengan sekrup pengunci.',
+        'Tempatkan Battery Cover di bagian belakang shell dan pastikan selaras dengan slot-nya.',
+        'Kencangkan Battery Cover menggunakan obeng plus kecil.',
+        'Pastikan seluruh kabel internal telah terhubung dengan benar antara mainboard dan seluruh komponen tambahan.',
+        'Periksa fisik keseluruhan unit untuk memastikan semua komponen terpasang dengan kuat dan tidak ada celah terbuka.'
+      ]
+    },
+    {
+      name: 'Power Supply Board + Case',
+      steps: [
+        'Siapkan Power Supply Board dan Power Supply Case di area kerja.',
+        'Tempatkan Power Supply Board ke dalam dudukan yang sesuai di dalam Case dengan posisi konektor menghadap keluar.',
+        'Sesuaikan lubang sekrup antara board dan case menggunakan pinset tumpul untuk presisi.',
+        'Kencangkan Power Supply Board ke dalam case menggunakan obeng plus kecil dan pastikan tidak ada celah longgar.',
+        'Periksa hasil perakitan untuk memastikan board stabil, tidak bergeser, dan konektor mudah diakses.'
+      ]
+    }
+  ]
+};
+
+function isSpS300Preproduction(prp) {
+  const product = String(prp?.product_name || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const model = String(prp?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const isSpS300Model = model === 'SP S300'
+    || model === 'S300'
+    || model === 'SYRINGE PUMP S300';
+  return product === 'SYRINGE PUMP' && isSpS300Model;
+}
+
+function buildSpS300Header(pageNo) {
+  return `
+    <div class="sp-header">
+      <div class="sp-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+      <div class="sp-header-center">
+        <div>CATATAN PREPRODUKSI</div>
+        <div>SYRINGE PUMP</div>
+        <div>NAB SP S300</div>
+      </div>
+      <div class="sp-header-page">Halaman ${pageNo} dari 3</div>
+    </div>`;
+}
+
+function buildSpS300BahanHtml(targetSets) {
+  let html = '';
+  const rowNumbers = [2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+  let rowIndex = 0;
+  SP_S300_PREPRODUCTION_TEMPLATE.bahan.forEach(item => {
+    const rowSpan = item.components.length + 1;
+    html += `<tr>
+      <td style="text-align:center;">${rowNumbers[rowIndex++]}</td>
+      <td style="font-family:'Courier New',monospace;font-weight:bold;">${escapeHtml(item.code)}</td>
+      <td style="font-weight:bold;">${escapeHtml(item.name)}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${item.code === 'N-NABS30002' ? '1 Pcs' : '1 Set'}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="vertical-align:middle;"></td>
+    </tr>`;
+    item.components.forEach(component => {
+      html += `<tr>
+        <td style="text-align:center;">${rowNumbers[rowIndex++]}</td>
+        <td style="font-family:'Courier New',monospace;padding-left:12px;">${escapeHtml(component[0])}</td>
+        <td style="padding-left:12px;">+${escapeHtml(component[1])}</td>
+      </tr>`;
+    });
+  });
+  return html;
+}
+
+function buildSpS300AlurHtml(items) {
+  return items.map(item => `
+    <table class="alur-table">
+      <thead><tr><th style="width:38px;">NO</th><th>TAHAPAN</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="alur-item-name">${escapeHtml(item.name)}</td></tr>
+        ${item.steps.map((step, index) => `<tr><td style="text-align:center;">${index + 1}</td><td>${escapeHtml(step)}</td></tr>`).join('')}
+      </tbody>
+    </table>`).join('');
+}
+
+function buildSpS300ChecklistHtml(targetSets, checklistByItem = {}) {
+  let html = '';
+  SP_S300_PREPRODUCTION_TEMPLATE.bahan.forEach((item, itemIndex) => {
+    const stepCount = SP_S300_PREPRODUCTION_TEMPLATE.alur[itemIndex].steps.length;
+    for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
+      html += '<tr>';
+      if (stepIndex === 0) {
+        html += `
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${itemIndex + 1}</td>
+          <td rowspan="${stepCount}" style="font-family:'Courier New',monospace;font-weight:bold;vertical-align:middle;">${escapeHtml(item.code)}</td>
+          <td rowspan="${stepCount}" style="vertical-align:middle;">${escapeHtml(item.name)}</td>
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${targetSets}</td>`;
+      }
+      const checked = checklistByItem[normalizeItemCode(item.code)]?.has(stepIndex + 1) === true;
+      html += `
+        <td style="text-align:center;">${stepIndex + 1}</td>
+        <td style="text-align:center;color:#10B981;font-weight:bold;font-size:12pt;">${checked ? '&#10003;' : ''}</td>
+      </tr>`;
+    }
+  });
+  return html;
+}
+
+function buildSpS300CatatanHtml(prp, checklistByItem = {}) {
+  const targetSets = Number(prp.target_sets || 0);
+  const prpDate = formatPmS12DocumentDate(prp.prp_date);
+  const bahanHtml = buildSpS300BahanHtml(targetSets);
+  const alurHtml = buildSpS300AlurHtml(SP_S300_PREPRODUCTION_TEMPLATE.alur);
+  const checklistHtml = buildSpS300ChecklistHtml(targetSets, checklistByItem);
+  const toolsHtml = SP_S300_PREPRODUCTION_TEMPLATE.tools.map(tool => `<li>${escapeHtml(tool)}</li>`).join('');
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>Catatan Pre-Production — ${escapeHtml(prp.prp_code || prp.prp_id)}</title>
+    <style>
+      @page { size:A4 portrait; margin:10mm 12mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .print-page { height:270mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .print-page:last-child { page-break-after:auto; break-after:auto; }
+      .sp-header { height:25mm; display:grid; grid-template-columns:34mm 1fr 34mm; border:1px solid #000; margin-bottom:4mm; }
+      .sp-header-logo { display:flex; align-items:center; justify-content:center; border-right:1px solid #000; }
+      .sp-header-logo img { height:19mm; width:auto; }
+      .sp-header-center { display:grid; grid-template-rows:repeat(3,1fr); text-align:center; font-weight:bold; }
+      .sp-header-center div { display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; }
+      .sp-header-center div:last-child { border-bottom:none; }
+      .sp-header-page { display:flex; align-items:center; justify-content:center; border-left:1px solid #000; font-style:italic; text-align:center; }
+      .section-title { font-weight:bold; font-size:10pt; margin:4mm 0 2mm; }
+      .info-table { width:100%; border:none; font-size:9.5pt; margin-bottom:4mm; }
+      .info-table td { border:none; padding:1mm 0; }
+      .info-table .label { width:38mm; }
+      .info-table .separator { width:5mm; }
+      table.data, table.alur-table, table.checklist-table { width:100%; border-collapse:collapse; }
+      table.data th, table.data td, table.alur-table th, table.alur-table td, table.checklist-table th, table.checklist-table td { border:1px solid #000; padding:1.2mm 1.5mm; vertical-align:middle; }
+      table.data th, table.alur-table th, table.checklist-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      table.data th { font-size:8.5pt; }
+      table.data td { font-size:8.5pt; }
+      table.alur-table { margin-bottom:3mm; }
+      table.alur-table th, table.alur-table td { font-size:8.5pt; }
+      table.alur-table .alur-item-name { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .tools-list { margin:0; padding-left:5mm; }
+      .tools-list li { margin-bottom:1mm; }
+      .checklist-table td { height:7mm; font-size:8.5pt; }
+      .signatures { display:flex; justify-content:space-between; margin-top:14mm; text-align:center; }
+      .signature-box { width:30%; }
+      .signature-title { font-weight:bold; margin-bottom:3mm; }
+      .signature-space { height:13mm; }
+      .signature-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+      .signature-role { padding-top:2mm; font-weight:bold; }
+      .back-cover { height:245mm; }
+    </style>
+  </head><body>
+    <section class="print-page">
+      ${buildSpS300Header(1)}
+      <div class="section-title">1. INFORMASI PRODUK</div>
+      <table class="info-table">
+        <tr><td class="label">a. Nomor Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prp.prp_code || prp.prp_id || '-')}</td></tr>
+        <tr><td class="label">b. Tanggal Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prpDate)}</td></tr>
+        <tr><td class="label">c. Perakit</td><td class="separator">:</td><td>${escapeHtml(prp.perakit || '-')}</td></tr>
+      </table>
+      <div class="section-title">2. BAHAN BAKU</div>
+      <table class="data">
+        <thead><tr><th style="width:30px;">NO</th><th style="width:110px;">KODE BAHAN</th><th>NAMA BAHAN</th><th style="width:65px;">JUMLAH PER UNIT</th><th style="width:50px;">TOTAL UNIT</th><th style="width:45px;">TOTAL</th><th style="width:65px;">PARAF PERAKIT</th></tr></thead>
+        <tbody>${bahanHtml}</tbody>
+      </table>
+      <div class="section-title">3. PERALATAN PREPRODUKSI</div>
+      <ul class="tools-list">${toolsHtml}</ul>
+    </section>
+    <section class="print-page">
+      ${buildSpS300Header(2)}
+      <div class="section-title">4. ALUR PREPRODUKSI &amp; TAHAPAN PENGOLAHAN</div>
+      ${alurHtml}
+    </section>
+    <section class="print-page">
+      ${buildSpS300Header(3)}
+      <table class="checklist-table">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:35px;">NO</th>
+            <th rowspan="2" style="width:110px;">KODE BAHAN</th>
+            <th rowspan="2">NAMA BAHAN</th>
+            <th rowspan="2" style="width:65px;">JUMLAH</th>
+            <th colspan="2" style="width:90px;">STEP</th>
+          </tr>
+          <tr><th style="width:45px;">No.</th><th style="width:45px;">Checklist</th></tr>
+        </thead>
+        <tbody>${checklistHtml}</tbody>
+      </table>
+      <div class="signatures">
+        <div class="signature-box"><div class="signature-title">Mengetahui</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Penanggung Jawab Teknis</div></div>
+        <div class="signature-box"><div class="signature-title">Diperiksa Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Kepala Produksi</div></div>
+        <div class="signature-box"><div class="signature-title">Dirakit Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Perakit</div></div>
+      </div>
+    </section>
+    <section class="print-page">${buildSpS300Header(4)}<div class="back-cover"></div></section>
+    <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+  </body></html>`;
+}
+
+const PM_P15_PREPRODUCTION_TEMPLATE = {
+  tools: [
+    'Tang Pinset lancip + Pinset Tumpul',
+    'Tang lancip',
+    'Obeng minus kecil',
+    'Obeng plus kecil',
+    'Obeng plus besar'
+  ],
+  bahan: [
+    {
+      code: 'N-NABP1502',
+      name: 'Mainboard with Structure',
+      components: [
+        ['N-NABP1502-2.1', 'P15 Motherboard'],
+        ['N-NABP1502-2.2', 'Metal Plate Set']
+      ]
+    },
+    {
+      code: 'N-NABP1503',
+      name: 'Power Supply Board + Cable Connector',
+      components: [
+        ['N-NABP1503-2.1', 'Power Supply Board'],
+        ['N-NABP1503-2.2', 'Power Supply Cable']
+      ]
+    },
+    {
+      code: 'N-NABP1505',
+      name: 'Back Shell',
+      components: [
+        ['N-NABP1505-2.1', 'Backshell'],
+        ['N-NABP1505-2.2', 'Speaker']
+      ]
+    },
+    {
+      code: 'N-NABP1506',
+      name: 'Modular Rack Assembly',
+      components: [
+        ['N-NABP1506-3.1', 'Modular Rack'],
+        ['N-NABP1506-3.2', 'Battery Tray & Battery Tray Cover'],
+        ['N-NABP1506-3.3', 'Parameter Docking Cable']
+      ]
+    },
+    {
+      code: 'N-NABP1507',
+      name: 'Machine Base Assembly',
+      components: [
+        ['N-NABP1507-2.1', 'Machine Base'],
+        ['N-NABP1507-2.2', 'Rubber Pad']
+      ]
+    },
+    {
+      code: 'N-NABP1509',
+      name: 'Recorder with Cable',
+      components: [
+        ['N-NABP1509-2.1', 'Printer'],
+        ['N-NABP1509-2.2', 'Printer Connector']
+      ]
+    },
+    {
+      code: 'N-BATTRYP15',
+      name: 'Battery with Connector',
+      components: [
+        ['N-BATTRYP15-2.1', 'Battery'],
+        ['N-BATTRYP15-2.2', 'Battery Connector']
+      ]
+    }
+  ],
+  alur: [
+    {
+      name: 'Mainboard with Structure',
+      steps: [
+        'Siapkan P15 Motherboard dan Metal Plate Set di meja kerja.',
+        'Tempatkan P15 Motherboard pada posisi dudukan yang sesuai di atas Metal Plate Set.',
+        'Gunakan pinset tumpul untuk menyesuaikan posisi lubang sekrup antara P15 Motherboard dan dudukan.',
+        'Kencangkan P15 Motherboard ke Metal Plate Set menggunakan obeng plus kecil dan sekrup yang telah disediakan.',
+        'Pastikan seluruh titik pengunci terpasang kuat dan struktur menyatu dengan kokoh.'
+      ]
+    },
+    {
+      name: 'Power Supply Board + Cable Connector',
+      steps: [
+        'Siapkan Power Supply Board dan Power Supply Cable di area kerja.',
+        'Gunakan pinset lancip untuk memegang dan mengarahkan kabel ke konektor board dengan presisi.',
+        'Gunakan tang lancip untuk menekan kabel agar masuk sepenuhnya ke konektor.',
+        'Kencangkan sekrup pengunci pada konektor menggunakan obeng plus kecil.',
+        'Periksa sambungan secara fisik untuk memastikan kabel terpasang kuat dan tidak bergerak.'
+      ]
+    },
+    {
+      name: 'Back Shell',
+      steps: [
+        'Siapkan Backshell dan Speaker di area kerja.',
+        'Posisikan Speaker pada dudukan yang telah tersedia di dalam Backshell.',
+        'Gunakan pinset lancip untuk memastikan posisi Speaker presisi di tempatnya.',
+        'Kencangkan Speaker ke dudukan dengan menggunakan obeng plus kecil dan sekrup.',
+        'Pastikan Speaker terpasang kuat dan tidak bergeser di dalam Backshell.'
+      ]
+    },
+    {
+      name: 'Modular Rack Assembly',
+      steps: [
+        'Siapkan Modular Rack, Battery Tray, Battery Tray Cover, dan Parameter Docking Cable di area kerja.',
+        'Tempatkan Battery Tray ke dalam posisi yang sesuai di dalam Modular Rack.',
+        'Pasang Battery Tray Cover di atas Battery Tray dan kencangkan dengan obeng plus kecil.',
+        'Sambungkan Parameter Docking Cable ke konektor yang sesuai pada Modular Rack.',
+        'Periksa kekuatan dan kestabilan sambungan untuk memastikan semuanya terpasang dengan kuat dan aman.'
+      ]
+    },
+    {
+      name: 'Machine Base Assembly',
+      steps: [
+        'Siapkan Machine Base dan Rubber Pad di area kerja.',
+        'Tempatkan Rubber Pad pada posisi yang sesuai di bagian bawah Machine Base.',
+        'Gunakan pinset tumpul untuk menyesuaikan posisi Rubber Pad agar pas dan rata pada Machine Base.',
+        'Tekan Rubber Pad dengan kuat untuk memastikan pad menempel dengan baik pada permukaan Machine Base.',
+        'Periksa hasil perakitan untuk memastikan Rubber Pad terpasang dengan rapat dan tidak ada bagian yang terlepas.'
+      ]
+    },
+    {
+      name: 'Recorder with Cable',
+      steps: [
+        'Siapkan Printer dan Printer Connector di area kerja.',
+        'Sambungkan Printer Connector ke port yang sesuai pada Printer dengan presisi.',
+        'Gunakan obeng plus kecil untuk mengencangkan sambungan.',
+        'Periksa kabel dan sambungan untuk memastikan Printer Connector terpasang kuat dan tidak longgar.'
+      ]
+    },
+    {
+      name: 'Battery with Connector',
+      steps: [
+        'Siapkan Battery dan Battery Connector di area kerja.',
+        'Sambungkan Battery Connector ke terminal yang sesuai pada Battery.',
+        'Pastikan konektor terpasang dengan presisi, dan gunakan tang lancip untuk menekan kabel.',
+        'Kencangkan sambungan dengan hati-hati dan pastikan tidak ada kabel yang longgar.',
+        'Periksa kekuatan sambungan untuk memastikan Battery with Connector terpasang dengan aman dan stabil.'
+      ]
+    }
+  ]
+};
+
+function isPmP15Preproduction(prp) {
+  const product = String(prp?.product_name || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const model = String(prp?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const isPmP15Model = model === 'PM P15'
+    || model === 'P15'
+    || model === 'PM 15'
+    || model === 'PATIENT MONITOR P15';
+  return product === 'PATIENT MONITOR' && isPmP15Model;
+}
+
+function buildPmP15Header(pageNo) {
+  return `
+    <div class="p15-header">
+      <div class="p15-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+      <div class="p15-header-center">
+        <div>CATATAN PREPRODUKSI</div>
+        <div>NAB PATIENT MONITOR</div>
+        <div>NAB PM P15</div>
+      </div>
+      <div class="p15-header-page">Halaman ${pageNo} dari 4</div>
+    </div>`;
+}
+
+function buildPmP15BahanHtml(targetSets) {
+  let html = '';
+  const rowNumbers = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25];
+  let rowIndex = 0;
+  PM_P15_PREPRODUCTION_TEMPLATE.bahan.forEach(item => {
+    const rowSpan = item.components.length + 1;
+    html += `<tr>
+      <td style="text-align:center;">${rowNumbers[rowIndex++]}</td>
+      <td style="font-family:'Courier New',monospace;font-weight:bold;">${escapeHtml(item.code)}</td>
+      <td style="font-weight:bold;">${escapeHtml(item.name)}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">1 Set</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="vertical-align:middle;"></td>
+    </tr>`;
+    item.components.forEach(component => {
+      html += `<tr>
+        <td style="text-align:center;">${rowNumbers[rowIndex++]}</td>
+        <td style="font-family:'Courier New',monospace;padding-left:12px;">${escapeHtml(component[0])}</td>
+        <td style="padding-left:12px;">+${escapeHtml(component[1])}</td>
+      </tr>`;
+    });
+  });
+  return html;
+}
+
+function buildPmP15AlurHtml(items) {
+  return items.map(item => `
+    <table class="alur-table">
+      <thead><tr><th style="width:38px;">NO</th><th>TAHAPAN</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="alur-item-name">${escapeHtml(item.name)}</td></tr>
+        ${item.steps.map((step, index) => `<tr><td style="text-align:center;">${index + 1}</td><td>${escapeHtml(step)}</td></tr>`).join('')}
+      </tbody>
+    </table>`).join('');
+}
+
+function buildPmP15ChecklistHtml(targetSets, checklistByItem = {}) {
+  let html = '';
+  PM_P15_PREPRODUCTION_TEMPLATE.bahan.forEach((item, itemIndex) => {
+    const stepCount = PM_P15_PREPRODUCTION_TEMPLATE.alur[itemIndex].steps.length;
+    for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
+      html += '<tr>';
+      if (stepIndex === 0) {
+        html += `
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${itemIndex + 1}</td>
+          <td rowspan="${stepCount}" style="font-family:'Courier New',monospace;font-weight:bold;vertical-align:middle;">${escapeHtml(item.code)}</td>
+          <td rowspan="${stepCount}" style="vertical-align:middle;">${escapeHtml(item.name)}</td>
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${targetSets}</td>`;
+      }
+      const checked = checklistByItem[normalizeItemCode(item.code)]?.has(stepIndex + 1) === true;
+      html += `
+        <td style="text-align:center;">${stepIndex + 1}</td>
+        <td style="text-align:center;color:#10B981;font-weight:bold;font-size:12pt;">${checked ? '&#10003;' : ''}</td>
+      </tr>`;
+    }
+  });
+  return html;
+}
+
+function buildPmP15CatatanHtml(prp, checklistByItem = {}) {
+  const targetSets = Number(prp.target_sets || 0);
+  const prpDate = formatPmS12DocumentDate(prp.prp_date);
+  const bahanHtml = buildPmP15BahanHtml(targetSets);
+  const alurPage2 = buildPmP15AlurHtml(PM_P15_PREPRODUCTION_TEMPLATE.alur.slice(0, 3));
+  const alurPage3 = buildPmP15AlurHtml(PM_P15_PREPRODUCTION_TEMPLATE.alur.slice(3));
+  const checklistHtml = buildPmP15ChecklistHtml(targetSets, checklistByItem);
+  const toolsHtml = PM_P15_PREPRODUCTION_TEMPLATE.tools.map(tool => `<li>${escapeHtml(tool)}</li>`).join('');
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>Catatan Pre-Production — ${escapeHtml(prp.prp_code || prp.prp_id)}</title>
+    <style>
+      @page { size:A4 portrait; margin:10mm 12mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .print-page { height:270mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .print-page:last-child { page-break-after:auto; break-after:auto; }
+      .p15-header { height:25mm; display:grid; grid-template-columns:34mm 1fr 34mm; border:1px solid #000; margin-bottom:4mm; }
+      .p15-header-logo { display:flex; align-items:center; justify-content:center; border-right:1px solid #000; }
+      .p15-header-logo img { height:19mm; width:auto; }
+      .p15-header-center { display:grid; grid-template-rows:repeat(3,1fr); text-align:center; font-weight:bold; }
+      .p15-header-center div { display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; }
+      .p15-header-center div:last-child { border-bottom:none; }
+      .p15-header-page { display:flex; align-items:center; justify-content:center; border-left:1px solid #000; font-style:italic; text-align:center; }
+      .section-title { font-weight:bold; font-size:10pt; margin:4mm 0 2mm; }
+      .info-table { width:100%; border:none; font-size:9.5pt; margin-bottom:4mm; }
+      .info-table td { border:none; padding:1mm 0; }
+      .info-table .label { width:38mm; }
+      .info-table .separator { width:5mm; }
+      table.data, table.alur-table, table.checklist-table { width:100%; border-collapse:collapse; }
+      table.data th, table.data td, table.alur-table th, table.alur-table td, table.checklist-table th, table.checklist-table td { border:1px solid #000; padding:1.2mm 1.5mm; vertical-align:middle; }
+      table.data th, table.alur-table th, table.checklist-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      table.data th { font-size:8.5pt; }
+      table.data td { font-size:8.5pt; }
+      table.alur-table { margin-bottom:3mm; }
+      table.alur-table th, table.alur-table td { font-size:8.5pt; }
+      table.alur-table .alur-item-name { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .tools-list { margin:0; padding-left:5mm; }
+      .tools-list li { margin-bottom:1mm; }
+      .checklist-table td { height:7mm; font-size:8.5pt; }
+      .signatures { display:flex; justify-content:space-between; margin-top:14mm; text-align:center; }
+      .signature-box { width:30%; }
+      .signature-title { font-weight:bold; margin-bottom:3mm; }
+      .signature-space { height:13mm; }
+      .signature-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+      .signature-role { padding-top:2mm; font-weight:bold; }
+      .back-cover { height:245mm; }
+    </style>
+  </head><body>
+    <section class="print-page">
+      ${buildPmP15Header(1)}
+      <div class="section-title">1. INFORMASI PRODUK</div>
+      <table class="info-table">
+        <tr><td class="label">a. Nomor Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prp.prp_code || prp.prp_id || '-')}</td></tr>
+        <tr><td class="label">b. Tanggal Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prpDate)}</td></tr>
+        <tr><td class="label">c. Perakit</td><td class="separator">:</td><td>${escapeHtml(prp.perakit || '-')}</td></tr>
+      </table>
+      <div class="section-title">2. BAHAN BAKU</div>
+      <table class="data">
+        <thead><tr><th style="width:30px;">NO</th><th style="width:110px;">KODE BAHAN</th><th>NAMA BAHAN</th><th style="width:65px;">JUMLAH PER UNIT</th><th style="width:50px;">TOTAL UNIT</th><th style="width:45px;">TOTAL</th><th style="width:65px;">PARAF PERAKIT</th></tr></thead>
+        <tbody>${bahanHtml}</tbody>
+      </table>
+    </section>
+    <section class="print-page">
+      ${buildPmP15Header(2)}
+      <div class="section-title">3. PERALATAN PREPRODUKSI</div>
+      <ul class="tools-list">${toolsHtml}</ul>
+      <div class="section-title">4. ALUR PREPRODUKSI &amp; TAHAPAN PENGOLAHAN</div>
+      ${alurPage2}
+    </section>
+    <section class="print-page">
+      ${buildPmP15Header(3)}
+      ${alurPage3}
+    </section>
+    <section class="print-page">
+      ${buildPmP15Header(4)}
+      <table class="checklist-table">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:35px;">NO</th>
+            <th rowspan="2" style="width:110px;">KODE BAHAN</th>
+            <th rowspan="2">NAMA BAHAN</th>
+            <th rowspan="2" style="width:65px;">JUMLAH</th>
+            <th colspan="2" style="width:90px;">STEP</th>
+          </tr>
+          <tr><th style="width:45px;">No.</th><th style="width:45px;">Checklist</th></tr>
+        </thead>
+        <tbody>${checklistHtml}</tbody>
+      </table>
+      <div class="signatures">
+        <div class="signature-box"><div class="signature-title">Mengetahui</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Penanggung Jawab Teknis</div></div>
+        <div class="signature-box"><div class="signature-title">Diperiksa Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Kepala Produksi</div></div>
+        <div class="signature-box"><div class="signature-title">Dirakit Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Perakit</div></div>
+      </div>
+    </section>
+    <section class="print-page">${buildPmP15Header(5)}<div class="back-cover"></div></section>
+    <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+  </body></html>`;
+}
+
+const UM_100_PREPRODUCTION_TEMPLATE = {
+  tools: [
+    'Tang Pinset lancip + Pinset Tumpul',
+    'Tang lancip',
+    'Obeng minus kecil',
+    'Obeng plus kecil',
+    'Obeng plus besar'
+  ],
+  bahan: [
+    {
+      code: 'N-NABUM10001',
+      name: 'Top Shell with Inner Structure',
+      components: [
+        ['N-NABUM10001-3.1', 'Top Shell'],
+        ['N-NABUM10001-3.2', 'Cover LCD'],
+        ['N-NABUM10001-3.3', 'Metal Plate']
+      ]
+    },
+    {
+      code: 'N-NABUM10002',
+      name: 'Power Supply Board + Case',
+      components: [
+        ['N-NABUM10002-3.1', 'Power Supply Board'],
+        ['N-NABUM10002-3.2', 'Power Supply Case'],
+        ['N-NABUM10002-3.3', 'Connector Cable 2 Pin']
+      ]
+    },
+    {
+      code: 'N-NABUM10005',
+      name: 'Back Shell with Mainboard + Load Cell',
+      components: [
+        ['N-NABUM10005-2.1', 'Back Shell with Mainboard'],
+        ['N-NABUM10005-2.2', 'Load Cell']
+      ]
+    }
+  ],
+  alur: [
+    {
+      name: 'Top Shell with Inner Structure',
+      steps: [
+        'Siapkan Top Shell, Cover LCD, dan Metal Plate di area kerja.',
+        'Pasang Metal Plate ke posisi dudukan dalam Top Shell, dan kencangkan menggunakan obeng plus kecil.',
+        'Tempatkan Cover LCD ke bukaan pada bagian depan Top Shell, pastikan sejajar dan presisi.',
+        'Kencangkan Cover LCD pada Top Shell dengan sekrup yang sesuai.',
+        'Periksa kembali seluruh sambungan untuk memastikan Metal Plate dan Cover LCD terpasang kokoh dalam Top Shell.'
+      ]
+    },
+    {
+      name: 'Power Supply Board + Case',
+      steps: [
+        'Siapkan Power Supply Board, Power Supply Case, dan Connector Cable 2 Pin di area kerja.',
+        'Pasang Connector Cable 2 Pin ke port konektor pada Power Supply Board dengan posisi yang tepat.',
+        'Tempatkan Power Supply Board ke dalam Power Supply Case, sesuaikan posisi lubang sekrup.',
+        'Kencangkan Power Supply Board ke dalam case menggunakan obeng plus kecil hingga terpasang kuat.',
+        'Periksa sambungan kabel dan pastikan konektor serta board tidak longgar dan posisi komponen stabil di dalam case.'
+      ]
+    },
+    {
+      name: 'Back Shell with Mainboard + Load Cell',
+      steps: [
+        'Siapkan Back Shell with Mainboard dan Load Cell di area kerja.',
+        'Tempatkan Load Cell pada dudukan yang tersedia di dalam Back Shell, pastikan posisi dan orientasi sesuai.',
+        'Kencangkan Load Cell menggunakan obeng plus kecil hingga terpasang kuat dan stabil.',
+        'Hubungkan kabel Load Cell ke konektor yang sesuai pada Mainboard.',
+        'Periksa kembali kekuatan pemasangan dan koneksi untuk memastikan tidak ada bagian yang longgar.'
+      ]
+    }
+  ]
+};
+
+function isUm100Preproduction(prp) {
+  const product = String(prp?.product_name || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const model = String(prp?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/i, '');
+  const isUm100Model = model === 'UM 100'
+    || model === 'UM100'
+    || model === 'URINE MONITOR UM 100';
+  return product === 'URINE MONITOR' && isUm100Model;
+}
+
+function buildUm100Header(pageNo) {
+  return `
+    <div class="um-header">
+      <div class="um-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+      <div class="um-header-center">
+        <div>CATATAN PREPRODUKSI</div>
+        <div>URINE MONITOR</div>
+        <div>NAB UM 100</div>
+      </div>
+      <div class="um-header-page">Halaman ${pageNo} dari 3</div>
+    </div>`;
+}
+
+function buildUm100BahanHtml(targetSets) {
+  let html = '';
+  let rowNumber = 1;
+  UM_100_PREPRODUCTION_TEMPLATE.bahan.forEach(item => {
+    const rowSpan = item.components.length + 1;
+    html += `<tr>
+      <td style="text-align:center;">${rowNumber}</td>
+      <td style="font-family:'Courier New',monospace;font-weight:bold;">${escapeHtml(item.code)}</td>
+      <td style="font-weight:bold;">${escapeHtml(item.name)}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">1 Set</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="text-align:center;vertical-align:middle;">${targetSets}</td>
+      <td rowspan="${rowSpan}" style="vertical-align:middle;"></td>
+    </tr>`;
+    rowNumber++;
+    item.components.forEach(component => {
+      html += `<tr>
+        <td style="text-align:center;">${rowNumber}</td>
+        <td style="font-family:'Courier New',monospace;padding-left:12px;">${escapeHtml(component[0])}</td>
+        <td style="padding-left:12px;">+${escapeHtml(component[1])}</td>
+      </tr>`;
+      rowNumber++;
+    });
+  });
+  return html;
+}
+
+function buildUm100AlurHtml(items) {
+  return items.map(item => `
+    <table class="alur-table">
+      <thead><tr><th style="width:38px;">NO</th><th>TAHAPAN</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="alur-item-name">${escapeHtml(item.name)}</td></tr>
+        ${item.steps.map((step, index) => `<tr><td style="text-align:center;">${index + 1}</td><td>${escapeHtml(step)}</td></tr>`).join('')}
+      </tbody>
+    </table>`).join('');
+}
+
+function buildUm100ChecklistHtml(targetSets, checklistByItem = {}) {
+  let html = '';
+  UM_100_PREPRODUCTION_TEMPLATE.bahan.forEach((item, itemIndex) => {
+    const stepCount = UM_100_PREPRODUCTION_TEMPLATE.alur[itemIndex].steps.length;
+    for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
+      html += '<tr>';
+      if (stepIndex === 0) {
+        html += `
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${itemIndex + 1}</td>
+          <td rowspan="${stepCount}" style="font-family:'Courier New',monospace;font-weight:bold;vertical-align:middle;">${escapeHtml(item.code)}</td>
+          <td rowspan="${stepCount}" style="vertical-align:middle;">${escapeHtml(item.name)}</td>
+          <td rowspan="${stepCount}" style="text-align:center;vertical-align:middle;">${targetSets}</td>`;
+      }
+      const checked = checklistByItem[normalizeItemCode(item.code)]?.has(stepIndex + 1) === true;
+      html += `
+        <td style="text-align:center;">${stepIndex + 1}</td>
+        <td style="text-align:center;color:#10B981;font-weight:bold;font-size:12pt;">${checked ? '&#10003;' : ''}</td>
+      </tr>`;
+    }
+  });
+  return html;
+}
+
+function buildUm100CatatanHtml(prp, checklistByItem = {}) {
+  const targetSets = Number(prp.target_sets || 0);
+  const prpDate = formatPmS12DocumentDate(prp.prp_date);
+  const bahanHtml = buildUm100BahanHtml(targetSets);
+  const alurHtml = buildUm100AlurHtml(UM_100_PREPRODUCTION_TEMPLATE.alur);
+  const checklistHtml = buildUm100ChecklistHtml(targetSets, checklistByItem);
+  const toolsHtml = UM_100_PREPRODUCTION_TEMPLATE.tools.map(tool => `<li>${escapeHtml(tool)}</li>`).join('');
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>Catatan Pre-Production — ${escapeHtml(prp.prp_code || prp.prp_id)}</title>
+    <style>
+      @page { size:A4 portrait; margin:10mm 12mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .print-page { height:270mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .print-page:last-child { page-break-after:auto; break-after:auto; }
+      .um-header { height:25mm; display:grid; grid-template-columns:34mm 1fr 34mm; border:1px solid #000; margin-bottom:4mm; }
+      .um-header-logo { display:flex; align-items:center; justify-content:center; border-right:1px solid #000; }
+      .um-header-logo img { height:19mm; width:auto; }
+      .um-header-center { display:grid; grid-template-rows:repeat(3,1fr); text-align:center; font-weight:bold; }
+      .um-header-center div { display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; }
+      .um-header-center div:last-child { border-bottom:none; }
+      .um-header-page { display:flex; align-items:center; justify-content:center; border-left:1px solid #000; font-style:italic; text-align:center; }
+      .section-title { font-weight:bold; font-size:10pt; margin:4mm 0 2mm; }
+      .info-table { width:100%; border:none; font-size:9.5pt; margin-bottom:4mm; }
+      .info-table td { border:none; padding:1mm 0; }
+      .info-table .label { width:38mm; }
+      .info-table .separator { width:5mm; }
+      table.data, table.alur-table, table.checklist-table { width:100%; border-collapse:collapse; }
+      table.data th, table.data td, table.alur-table th, table.alur-table td, table.checklist-table th, table.checklist-table td { border:1px solid #000; padding:1.2mm 1.5mm; vertical-align:middle; }
+      table.data th, table.alur-table th, table.checklist-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      table.data th { font-size:8.5pt; }
+      table.data td { font-size:8.5pt; }
+      table.alur-table { margin-bottom:3mm; }
+      table.alur-table th, table.alur-table td { font-size:8.5pt; }
+      table.alur-table .alur-item-name { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .tools-list { margin:0; padding-left:5mm; }
+      .tools-list li { margin-bottom:1mm; }
+      .checklist-table td { height:7mm; font-size:8.5pt; }
+      .signatures { display:flex; justify-content:space-between; margin-top:14mm; text-align:center; }
+      .signature-box { width:30%; }
+      .signature-title { font-weight:bold; margin-bottom:3mm; }
+      .signature-space { height:13mm; }
+      .signature-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+      .signature-role { padding-top:2mm; font-weight:bold; }
+      .back-cover { height:245mm; }
+    </style>
+  </head><body>
+    <section class="print-page">
+      ${buildUm100Header(1)}
+      <div class="section-title">1. INFORMASI PRODUK</div>
+      <table class="info-table">
+        <tr><td class="label">a. Nomor Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prp.prp_code || prp.prp_id || '-')}</td></tr>
+        <tr><td class="label">b. Tanggal Preproduksi</td><td class="separator">:</td><td>${escapeHtml(prpDate)}</td></tr>
+        <tr><td class="label">c. Perakit</td><td class="separator">:</td><td>${escapeHtml(prp.perakit || '-')}</td></tr>
+      </table>
+      <div class="section-title">2. BAHAN BAKU</div>
+      <table class="data">
+        <thead><tr><th style="width:30px;">NO</th><th style="width:110px;">KODE BAHAN</th><th>NAMA BAHAN</th><th style="width:65px;">JUMLAH PER UNIT</th><th style="width:50px;">TOTAL UNIT</th><th style="width:45px;">TOTAL</th><th style="width:65px;">PARAF PERAKIT</th></tr></thead>
+        <tbody>${bahanHtml}</tbody>
+      </table>
+      <div class="section-title">3. PERALATAN PREPRODUKSI</div>
+      <ul class="tools-list">${toolsHtml}</ul>
+    </section>
+    <section class="print-page">
+      ${buildUm100Header(2)}
+      <div class="section-title">4. ALUR PREPRODUKSI &amp; TAHAPAN PENGOLAHAN</div>
+      ${alurHtml}
+    </section>
+    <section class="print-page">
+      ${buildUm100Header(3)}
+      <table class="checklist-table">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:35px;">NO</th>
+            <th rowspan="2" style="width:110px;">KODE BAHAN</th>
+            <th rowspan="2">NAMA BAHAN</th>
+            <th rowspan="2" style="width:65px;">JUMLAH</th>
+            <th colspan="2" style="width:90px;">STEP</th>
+          </tr>
+          <tr><th style="width:45px;">No.</th><th style="width:45px;">Checklist</th></tr>
+        </thead>
+        <tbody>${checklistHtml}</tbody>
+      </table>
+      <div class="signatures">
+        <div class="signature-box"><div class="signature-title">Mengetahui</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Penanggung Jawab Teknis</div></div>
+        <div class="signature-box"><div class="signature-title">Diperiksa Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Kepala Produksi</div></div>
+        <div class="signature-box"><div class="signature-title">Dirakit Oleh</div><div class="signature-space"></div><div class="signature-line"></div><div class="signature-role">Perakit</div></div>
+      </div>
+    </section>
+    <section class="print-page">${buildUm100Header(4)}<div class="back-cover"></div></section>
+    <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+  </body></html>`;
+}
+
 async function printCatatanPreProduction(prpIdOverride = null) {
   const prpId = prpIdOverride
     || (document.getElementById('preProdPrpSelect')?.value || '')
@@ -5361,6 +7962,120 @@ async function printCatatanPreProduction(prpIdOverride = null) {
   try {
     const { data: prp, error: prpErr } = await sb.from('production_prp').select('*').eq('prp_id', prpId).single();
     if (prpErr) throw prpErr;
+
+    if (isUm100Preproduction(prp)) {
+      const { data: checklistRows, error: checklistError } = await sb.from('production_preproduction_checklist')
+        .select('item_code, items, status')
+        .eq('prp_id', prp.prp_id)
+        .eq('set_no', 0);
+      if (checklistError) throw checklistError;
+
+      const checklistByItem = {};
+      (checklistRows || []).forEach(row => {
+        const itemCode = normalizeItemCode(row.item_code);
+        const checkedSteps = new Set();
+        (Array.isArray(row.items) ? row.items : []).forEach(item => {
+          if (item.is_checked === true) checkedSteps.add(Number(item.step_no));
+        });
+        checklistByItem[itemCode] = checkedSteps;
+      });
+
+      const html = buildUm100CatatanHtml(prp, checklistByItem);
+      const w = window.open('', '_blank', 'width=1000,height=850');
+      if (!w) throw new Error('Popup print diblokir browser.');
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      return;
+    }
+
+    if (isPmP15Preproduction(prp)) {
+      const { data: checklistRows, error: checklistError } = await sb.from('production_preproduction_checklist')
+        .select('item_code, items, status')
+        .eq('prp_id', prp.prp_id)
+        .eq('set_no', 0);
+      if (checklistError) throw checklistError;
+
+      const checklistByItem = {};
+      (checklistRows || []).forEach(row => {
+        const itemCode = normalizeItemCode(row.item_code);
+        const checkedSteps = new Set();
+        (Array.isArray(row.items) ? row.items : []).forEach(item => {
+          if (item.is_checked === true) checkedSteps.add(Number(item.step_no));
+        });
+        checklistByItem[itemCode] = checkedSteps;
+      });
+
+      const html = buildPmP15CatatanHtml(prp, checklistByItem);
+      const w = window.open('', '_blank', 'width=1000,height=850');
+      if (!w) throw new Error('Popup print diblokir browser.');
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      return;
+    }
+
+    if (isSpS300Preproduction(prp)) {
+      const { data: checklistRows, error: checklistError } = await sb.from('production_preproduction_checklist')
+        .select('item_code, items, status')
+        .eq('prp_id', prp.prp_id)
+        .eq('set_no', 0);
+      if (checklistError) throw checklistError;
+
+      const checklistByItem = {};
+      (checklistRows || []).forEach(row => {
+        const itemCode = normalizeItemCode(row.item_code);
+        const checkedSteps = new Set();
+        (Array.isArray(row.items) ? row.items : []).forEach(item => {
+          if (item.is_checked === true) checkedSteps.add(Number(item.step_no));
+        });
+        checklistByItem[itemCode] = checkedSteps;
+      });
+
+      const html = buildSpS300CatatanHtml(prp, checklistByItem);
+      const w = window.open('', '_blank', 'width=1000,height=850');
+      if (!w) throw new Error('Popup print diblokir browser.');
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      return;
+    }
+
+    if (isIpS500Preproduction(prp)) {
+      const { data: checklistRows, error: checklistError } = await sb.from('production_preproduction_checklist')
+        .select('item_code, items, status')
+        .eq('prp_id', prp.prp_id)
+        .eq('set_no', 0);
+      if (checklistError) throw checklistError;
+
+      const checklistByItem = {};
+      (checklistRows || []).forEach(row => {
+        const itemCode = normalizeItemCode(row.item_code);
+        const checkedSteps = new Set();
+        (Array.isArray(row.items) ? row.items : []).forEach(item => {
+          if (item.is_checked === true) checkedSteps.add(Number(item.step_no));
+        });
+        checklistByItem[itemCode] = checkedSteps;
+      });
+
+      const html = buildIpS500CatatanHtml(prp, checklistByItem);
+      const w = window.open('', '_blank', 'width=1000,height=850');
+      if (!w) throw new Error('Popup print diblokir browser.');
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      return;
+    }
+
+    if (isPmS12Preproduction(prp)) {
+      const html = buildPmS12CatatanHtml(prp);
+      const w = window.open('', '_blank', 'width=1000,height=850');
+      if (!w) throw new Error('Popup print diblokir browser.');
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      return;
+    }
 
     const { data: details } = await sb.from('production_prp_detail').select('*').eq('prp_id', prpId).order('created_date', { ascending: true });
     const l2Details = (details || []).filter(d => d.is_single_part !== true);
@@ -5497,52 +8212,56 @@ async function printCatatanPreProduction(prpIdOverride = null) {
       ? Array.from(allTools).map(t => `<li>${escapeHtml(t)}</li>`).join('')
       : '<li>Tang Pinset lancip + Pinset Tumpul</li><li>Tang lancip</li><li>Obeng minus kecil</li><li>Obeng plus kecil</li><li>Obeng plus besar</li>';
 
-    // ==== 5. HEADER RUNNING ====
-    const productName = String(prp.product_name || 'INFUSION PUMP').trim();
-    const modelType = String(prp.model_type || 'NAB IP S500').trim();
-    const productLabel = `${productName} · ${modelType}`.replace(/"/g, '\\"');
+    // ==== 5. HEADER RUNNING ==== 
+    const formatNabHeaderName = (value) => {
+      const name = String(value || '').trim().replace(/^NAB\s+/i, '');
+      return name ? `NAB ${name}` : '-';
+    };
+    const formatDocumentDate = (value) => {
+      if (!value) return '-';
+      const date = new Date(String(value).slice(0, 10) + 'T00:00:00');
+      if (Number.isNaN(date.getTime())) return String(value);
+      return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+    };
+    const productLabel = formatNabHeaderName(prp.product_name || 'PATIENT MONITOR');
+    const modelLabel = formatNabHeaderName(prp.model_type || 'PM S12');
+    const prpDateDisplay = formatDocumentDate(prp.prp_date);
 
     const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
       <title>Catatan Pre-Production — ${escapeHtml(prp.prp_code || prp.prp_id)}</title>
       <style>
-        /* ===== RUNNING HEADER (Halaman 2 ke atas) ===== */
+        /* ===== RUNNING HEADER (Setiap Halaman) ===== */
         @page {
           size: A4 portrait;
           margin: 20mm 15mm 20mm 15mm;
-          @top-left {
-            content: "CATATAN PREPRODUKSI";
-            font-family: Arial, sans-serif; font-size: 8pt; font-weight: bold; color: #000;
-            vertical-align: bottom; padding-bottom: 3mm;
-          }
-          @top-center {
-            content: "Halaman " counter(page) " dari " counter(pages);
-            font-family: Arial, sans-serif; font-size: 8pt; color: #000;
-            vertical-align: bottom; padding-bottom: 3mm;
-          }
-          @top-right {
-            content: "${productLabel}";
-            font-family: Arial, sans-serif; font-size: 8pt; color: #000;
-            vertical-align: bottom; padding-bottom: 3mm;
-          }
-        }
-        @page :first {
-          @top-left { content: ""; }
-          @top-center { content: ""; }
-          @top-right { content: ""; }
         }
 
         * { box-sizing: border-box; }
         body { font-family: Arial, sans-serif; font-size: 9pt; color: #000; margin: 0; padding: 0; }
 
-        .page-break { page-break-before: always; break-before: page; }
+        .running-header {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 12mm;
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr;
+          align-items: end;
+          padding: 0 15mm 2mm 15mm;
+          border-bottom: 0.25mm solid #000;
+          background: #fff;
+          font-size: 8pt;
+          line-height: 1.15;
+          z-index: 1000;
+        }
+        .running-header .header-title { text-align: left; font-weight: bold; }
+        .running-header .header-page { text-align: center; }
+        .running-header .header-page::before { content: "Halaman " counter(page) " dari " counter(pages); }
+        .running-header .header-product { text-align: right; }
+        .running-header .header-product span { display: block; }
 
-        /* ---- Kop PT ---- */
-        .kop { position: relative; text-align: center; border-bottom: 2px solid #1a3a6e; padding: 0 0 6px 0; margin-bottom: 15px; min-height: 55px; }
-        .kop-logo { position: absolute; left: 0; top: 0; bottom: 6px; display: flex; align-items: center; }
-        .kop-logo img { height: 50px; width: auto; max-width: 75px; display: block; }
-        .kop-text { padding: 0 80px; }
-        .kop h1 { font-size: 12pt; margin: 0 0 2px 0; color: #1a3a6e; text-transform: uppercase; }
-        .kop p { font-size: 7.5pt; margin: 1px 0; line-height: 1.3; }
+        .page-break { page-break-before: always; break-before: page; }
 
         /* ---- Section title ---- */
         .sec-title { font-weight: bold; font-size: 10pt; margin: 15px 0 8px 0; text-transform: uppercase; color: #000; }
@@ -5570,8 +8289,10 @@ async function printCatatanPreProduction(prpIdOverride = null) {
         /* ---- Tanda tangan ---- */
         .ttd { display: flex; justify-content: space-between; margin-top: 40px; text-align: center; page-break-inside: avoid; }
         .ttd-box { width: 30%; }
-        .ttd-title { font-weight: bold; margin-bottom: 65px; }
-        .ttd-line { border-top: 1px solid #000; padding-top: 5px; font-weight: bold; font-size: 9pt; }
+        .ttd-title { font-weight: bold; margin-bottom: 3mm; }
+        .ttd-space { height: 13mm; }
+        .ttd-line { border-top: 1px solid #000; width: 85%; margin: 0 auto; }
+        .ttd-role { padding-top: 2mm; font-weight: bold; font-size: 9pt; }
 
         /* ---- Back cover ---- */
         .back-cover { page-break-before: always; text-align: center; padding-top: 70mm; }
@@ -5580,16 +8301,16 @@ async function printCatatanPreProduction(prpIdOverride = null) {
     </head>
     <body>
 
-      <!-- ============ HALAMAN 1: INFO + BAHAN BAKU + ALAT ============ -->
-      <div class="kop">
-        <div class="kop-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'"/></div>
-        <div class="kop-text">
-          <h1>PT. NUSANTARA ALKESINDO BERDIKARI</h1>
-          <p>Komplek Pergudangan Daan Mogot Arcadia Blok G22 No.11, Jl. Daan Mogot Raya KM. 21, Batu Ceper, Tangerang, Banten 15122</p>
-          <p>Telp: (021) 3895 9090 · E-mail: nabcsc@gmail.com</p>
+      <div class="running-header">
+        <div class="header-title">CATATAN PREPRODUKSI</div>
+        <div class="header-page"></div>
+        <div class="header-product">
+          <span>${escapeHtml(productLabel)}</span>
+          <span>${escapeHtml(modelLabel)}</span>
         </div>
       </div>
 
+      <!-- ============ HALAMAN 1: INFO + BAHAN BAKU + ALAT ============ -->
       <div class="sec-title">1. INFORMASI PRODUK</div>
       <table class="info-table">
         <tr>
@@ -5600,7 +8321,7 @@ async function printCatatanPreProduction(prpIdOverride = null) {
         <tr>
           <td class="lbl">b. Tanggal Preproduksi</td>
           <td class="sep">:</td>
-          <td>${escapeHtml(prp.prp_date || '-')}</td>
+          <td>${escapeHtml(prpDateDisplay)}</td>
         </tr>
         <tr>
           <td class="lbl">c. Perakit</td>
@@ -5656,15 +8377,21 @@ async function printCatatanPreProduction(prpIdOverride = null) {
       <div class="ttd">
         <div class="ttd-box">
           <div class="ttd-title">Mengetahui</div>
-          <div class="ttd-line">Penanggung Jawab Teknis</div>
+          <div class="ttd-space"></div>
+          <div class="ttd-line"></div>
+          <div class="ttd-role">Penanggung Jawab Teknis</div>
         </div>
         <div class="ttd-box">
           <div class="ttd-title">Diperiksa Oleh</div>
-          <div class="ttd-line">Kepala Produksi</div>
+          <div class="ttd-space"></div>
+          <div class="ttd-line"></div>
+          <div class="ttd-role">Kepala Produksi</div>
         </div>
         <div class="ttd-box">
           <div class="ttd-title">Dirakit Oleh</div>
-          <div class="ttd-line">Perakit</div>
+          <div class="ttd-space"></div>
+          <div class="ttd-line"></div>
+          <div class="ttd-role">Perakit</div>
         </div>
       </div>
 
@@ -5868,8 +8595,10 @@ async function printCatatanProduction(reqIdOverride = null) {
         /* ---- Tanda tangan ---- */
         .ttd { display: flex; justify-content: space-between; margin-top: 40px; text-align: center; page-break-inside: avoid; }
         .ttd-box { width: 30%; }
-        .ttd-title { font-weight: bold; margin-bottom: 65px; }
-        .ttd-line { border-top: 1px solid #000; padding-top: 5px; font-weight: bold; font-size: 9pt; }
+        .ttd-title { font-weight: bold; margin-bottom: 3mm; }
+        .ttd-space { height: 13mm; }
+        .ttd-line { border-top: 1px solid #000; width: 85%; margin: 0 auto; }
+        .ttd-role { padding-top: 2mm; font-weight: bold; font-size: 9pt; }
 
         /* ---- Back cover ---- */
         .back-cover { page-break-before: always; text-align: center; padding-top: 70mm; }
@@ -5966,15 +8695,21 @@ async function printCatatanProduction(reqIdOverride = null) {
       <div class="ttd">
         <div class="ttd-box">
           <div class="ttd-title">Mengetahui</div>
-          <div class="ttd-line">Penanggung Jawab Teknis</div>
+          <div class="ttd-space"></div>
+          <div class="ttd-line"></div>
+          <div class="ttd-role">Penanggung Jawab Teknis</div>
         </div>
         <div class="ttd-box">
           <div class="ttd-title">Diperiksa Oleh</div>
-          <div class="ttd-line">Kepala Produksi</div>
+          <div class="ttd-space"></div>
+          <div class="ttd-line"></div>
+          <div class="ttd-role">Kepala Produksi</div>
         </div>
         <div class="ttd-box">
           <div class="ttd-title">Dirakit Oleh</div>
-          <div class="ttd-line">Perakit</div>
+          <div class="ttd-space"></div>
+          <div class="ttd-line"></div>
+          <div class="ttd-role">Perakit</div>
         </div>
       </div>
 
@@ -6348,6 +9083,47 @@ async function loadIpcReport() {
     if (!snList || snList.length === 0) { previewArea.style.display = 'none'; if (summaryBox) summaryBox.style.display = 'none'; emptyMsg.style.display = 'block'; emptyMsg.textContent = 'Belum ada Serial Number untuk REQ ini.'; return; }
     const reqInfo = productionRequests.find(r => String(r.REQ_ID) === String(reqId));
     const productName = reqInfo ? reqInfo.PRODUCT_NAME : (prpList[0].product_name || null);
+    if (isPmS12Preproduction(prpList[0])) {
+      const chkList = [];
+      PM_S12_PREPRODUCTION_TEMPLATE.alur.forEach((item, groupIndex) => {
+        item.steps.forEach((step, stepIndex) => {
+          chkList.push({
+            step_no: chkList.length + 1,
+            group_no: groupIndex + 1,
+            group_name: item.name,
+            step_description: step,
+            status: 'Aktif'
+          });
+        });
+      });
+      const matrix = {};
+      snList.forEach(sn => {
+        matrix[sn.sn_id] = {};
+        chkList.forEach(step => { matrix[sn.sn_id][step.step_no] = null; });
+      });
+      cachedIpcData = {
+        reqId,
+        reqInfo,
+        prpList,
+        snList: snList.map(toUpper),
+        chkList,
+        matrix,
+        productName: 'PATIENT MONITOR',
+        totalSubmitted: 0
+      };
+      const totalAll = snList.length;
+      document.getElementById('ipcStatDone').textContent = '0';
+      document.getElementById('ipcStatPending').textContent = totalAll;
+      document.getElementById('ipcStatTotal').textContent = totalAll;
+      document.getElementById('ipcProgressText').textContent = 'Progress: 0%';
+      renderIpcHeaderInfo(cachedIpcData);
+      renderIpcMatrix(cachedIpcData);
+      previewArea.style.display = 'block';
+      if (summaryBox) summaryBox.style.display = 'block';
+      emptyMsg.style.display = 'none';
+      showMessage(`Laporan IPC Components PM S12 siap dicetak (${totalAll} unit).`, 'success');
+      return;
+    }
     let chkQuery = sb.from('master_checklist').select('*').eq('status', 'Aktif').order('step_no', { ascending: true });
     if (productName) chkQuery = chkQuery.eq('product_name', String(productName).trim());
     let { data: chkList, error: chkErr } = await chkQuery;
@@ -6483,10 +9259,1351 @@ function renderIpcMatrix(data) {
   });
 }
 
+function parseIpcComponentSerialList(value) {
+  if (Array.isArray(value)) return value.map(item => {
+    if (typeof item === 'string') return item;
+    if (item && typeof item === 'object') return item.sn || item.serial_number || item.sn_produksi || item.sn_id || '';
+    return '';
+  }).filter(Boolean);
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parseIpcComponentSerialList(parsed);
+    } catch (e) {
+      return value.split(/[,\n;]/).map(v => v.trim()).filter(Boolean);
+    }
+  }
+  return [];
+}
+
+function buildIpcSerialRows(value, qtyTarget) {
+  const serials = parseIpcComponentSerialList(value);
+  const qty = Math.max(0, Number(qtyTarget || 0));
+  const rowCount = qty > 0 ? qty : serials.length;
+  return Array.from({ length: rowCount }, (_, index) => serials[index] || '');
+}
+
+function buildHasilPreProductionPmS12Header(pageNo, totalPages) {
+  return `
+    <div class="hasil-header">
+      <div class="hasil-header-title">HASIL PREPRODUKSI</div>
+      <div class="hasil-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+    </div>`;
+}
+
+function buildHasilPreProductionPmS12Page(pageNo, totalPages, detail, serials, showInfo = false, footer = false) {
+  const serialRows = serials.map((serial, index) => `
+    <tr>
+      <td style="text-align:center;">${index + 1}</td>
+      <td>${escapeHtml(detail.name)}</td>
+      <td style="text-align:center;">S12 Component</td>
+      <td style="font-family:'Courier New',monospace;">${escapeHtml(serial || '')}</td>
+    </tr>`).join('');
+  return `
+    <section class="hasil-print-page">
+      ${buildHasilPreProductionPmS12Header(pageNo, totalPages)}
+      ${showInfo ? `
+        <div class="hasil-info">
+          <div><strong>Kode Preproduksi</strong> : ${escapeHtml(detail.prpCode || '-')}</div>
+          <div><strong>Jumlah Preproduksi</strong> : ${detail.totalQty || 0} Components</div>
+          <div><strong>Tanggal Preproduksi</strong> : ${escapeHtml(detail.prpDate || '-')}</div>
+        </div>` : ''}
+      <table class="hasil-table">
+        <thead><tr><th style="width:45px;">NO</th><th>NAMA BARANG</th><th style="width:130px;">MODEL TYPE</th><th style="width:190px;">SERIAL NUMBER</th></tr></thead>
+        <tbody>${serialRows}</tbody>
+      </table>
+      <div class="hasil-header-page">Halaman ${pageNo} dari ${totalPages}</div>
+      ${footer ? `
+        <div class="hasil-signatures">
+          <div class="hasil-sign-box"><div>Disetujui Oleh</div><div class="hasil-sign-space"></div><div class="hasil-sign-line"></div><div>Manager Produksi</div></div>
+          <div class="hasil-sign-box"><div>Dibuat Oleh</div><div class="hasil-sign-space"></div><div class="hasil-sign-line"></div><div>Perakit</div></div>
+        </div>` : ''}
+    </section>`;
+}
+
+async function printHasilPreProductionPmS12(prp, reqId) {
+  const { data: details, error: detailError } = await sb.from('production_prp_detail')
+    .select('detail_id, l2_item_code, l2_item_name, qty_target, l1_sn_list')
+    .eq('prp_id', prp.prp_id)
+    .eq('is_single_part', false)
+    .order('created_date', { ascending: true });
+  if (detailError) throw detailError;
+
+  const detailByCode = {};
+  (details || []).forEach(detail => {
+    detailByCode[normalizeItemCode(detail.l2_item_code)] = detail;
+  });
+  const templateDetails = PM_S12_PREPRODUCTION_TEMPLATE.bahan.map(item => {
+    const detail = detailByCode[normalizeItemCode(item.code)];
+    const qty = Number(detail?.qty_target || 0);
+    return {
+      code: item.code,
+      name: item.name,
+      qty,
+      serials: buildIpcSerialRows(detail?.l1_sn_list, qty),
+      prpCode: prp.prp_code || prp.prp_id,
+      prpDate: formatPmS12DocumentDate(prp.prp_date),
+      totalQty: Number(prp.target_qty || 0) || (details || []).reduce((sum, d) => sum + Number(d.qty_target || 0), 0)
+    };
+  });
+
+  const pageSpecs = [];
+  templateDetails.forEach(detail => {
+    const rowsPerPage = 20;
+    const chunks = [];
+    for (let i = 0; i < detail.serials.length; i += rowsPerPage) {
+      chunks.push(detail.serials.slice(i, i + rowsPerPage));
+    }
+    if (chunks.length === 0) chunks.push([]);
+    chunks.forEach(serialChunk => pageSpecs.push({ detail, serials: serialChunk }));
+  });
+  const totalPages = pageSpecs.length;
+  const pages = pageSpecs.map((spec, index) =>
+    buildHasilPreProductionPmS12Page(
+      index + 1,
+      totalPages,
+      spec.detail,
+      spec.serials,
+      index === 0,
+      index === totalPages - 1
+    )
+  ).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title></title>
+    <style>
+      @page { size:A4 portrait; margin:0; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .hasil-print-page { position:relative; height:297mm; padding:10mm 12mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .hasil-print-page:last-child { page-break-after:auto; break-after:auto; }
+      .hasil-header { position:relative; min-height:22mm; display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; padding-bottom:2mm; margin-bottom:5mm; }
+      .hasil-header-title { font-size:14pt; font-weight:bold; text-align:center; }
+      .hasil-header-logo { position:absolute; right:0; top:0; display:flex; justify-content:center; align-items:center; }
+      .hasil-header-logo img { height:18mm; width:auto; }
+      .hasil-header-page { position:absolute; right:12mm; bottom:10mm; font-size:9pt; font-style:italic; }
+      .hasil-info { display:grid; gap:1mm; margin-bottom:5mm; }
+      .hasil-table { width:100%; border-collapse:collapse; }
+      .hasil-table th, .hasil-table td { border:1px solid #000; padding:1.5mm 2mm; vertical-align:middle; }
+      .hasil-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .hasil-signatures { display:flex; justify-content:flex-end; gap:25mm; margin-top:18mm; text-align:center; }
+      .hasil-sign-box { width:35%; }
+      .hasil-sign-space { height:13mm; }
+      .hasil-sign-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+    </style></head><body>
+      ${pages}
+      <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+    </body></html>`;
+
+  const w = window.open('', '_blank', 'width=1200,height=850');
+  if (!w) throw new Error('Popup print diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+function buildHasilPreProductionIpS500Header(pageNo, totalPages) {
+  return `
+    <div class="hasil-header">
+      <div class="hasil-header-title">HASIL PREPRODUKSI</div>
+      <div class="hasil-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+    </div>`;
+}
+
+function buildHasilPreProductionIpS500Page(pageNo, totalPages, detail, serials, showInfo = false, footer = false) {
+  const serialRows = serials.map((serial, index) => `
+    <tr>
+      <td style="text-align:center;">${index + 1}</td>
+      <td>${escapeHtml(detail.name)}</td>
+      <td style="text-align:center;">S500 Component</td>
+      <td style="font-family:'Courier New',monospace;">${escapeHtml(serial || '')}</td>
+    </tr>`).join('');
+  return `
+    <section class="hasil-print-page">
+      ${buildHasilPreProductionIpS500Header(pageNo, totalPages)}
+      ${showInfo ? `
+        <div class="hasil-info">
+          <div><strong>Kode Preproduksi</strong> : ${escapeHtml(detail.prpCode || '-')}</div>
+          <div><strong>Jumlah Preproduksi</strong> : ${detail.totalQty || 0} Components</div>
+          <div><strong>Tanggal Preproduksi</strong> : ${escapeHtml(detail.prpDate || '-')}</div>
+        </div>` : ''}
+      <table class="hasil-table">
+        <thead><tr><th style="width:45px;">NO</th><th>NAMA BARANG</th><th style="width:130px;">MODEL TYPE</th><th style="width:190px;">SERIAL NUMBER</th></tr></thead>
+        <tbody>${serialRows}</tbody>
+      </table>
+      <div class="hasil-header-page">Halaman ${pageNo} dari ${totalPages}</div>
+      ${footer ? `
+        <div class="hasil-signatures">
+          <div class="hasil-sign-box"><div>Disetujui Oleh</div><div class="hasil-sign-space"></div><div class="hasil-sign-line"></div><div>Manager Produksi</div></div>
+          <div class="hasil-sign-box"><div>Dibuat Oleh</div><div class="hasil-sign-space"></div><div class="hasil-sign-line"></div><div>Perakit</div></div>
+        </div>` : ''}
+    </section>`;
+}
+
+async function printHasilPreProductionIpS500(prp, reqId) {
+  const { data: details, error: detailError } = await sb.from('production_prp_detail')
+    .select('detail_id, l2_item_code, l2_item_name, qty_target, l1_sn_list')
+    .eq('prp_id', prp.prp_id)
+    .eq('is_single_part', false)
+    .order('created_date', { ascending: true });
+  if (detailError) throw detailError;
+
+  const detailByCode = {};
+  (details || []).forEach(detail => {
+    detailByCode[normalizeItemCode(detail.l2_item_code)] = detail;
+  });
+  const templateDetails = IP_S500_PREPRODUCTION_TEMPLATE.bahan.map(item => {
+    const detail = detailByCode[normalizeItemCode(item.code)];
+    const qty = Number(detail?.qty_target || 0);
+    return {
+      code: item.code,
+      name: item.name,
+      qty,
+      serials: buildIpcSerialRows(detail?.l1_sn_list, qty),
+      prpCode: prp.prp_code || prp.prp_id,
+      prpDate: formatPmS12DocumentDate(prp.prp_date),
+      totalQty: Number(prp.target_qty || 0) || (details || []).reduce((sum, d) => sum + Number(d.qty_target || 0), 0)
+    };
+  });
+
+  const pageSpecs = [];
+  templateDetails.forEach(detail => {
+    const rowsPerPage = 30;
+    const chunks = [];
+    for (let i = 0; i < detail.serials.length; i += rowsPerPage) {
+      chunks.push(detail.serials.slice(i, i + rowsPerPage));
+    }
+    if (chunks.length === 0) chunks.push([]);
+    chunks.forEach(serialChunk => pageSpecs.push({ detail, serials: serialChunk }));
+  });
+  const totalPages = pageSpecs.length;
+  const pages = pageSpecs.map((spec, index) =>
+    buildHasilPreProductionIpS500Page(
+      index + 1,
+      totalPages,
+      spec.detail,
+      spec.serials,
+      index === 0,
+      index === totalPages - 1
+    )
+  ).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title></title>
+    <style>
+      @page { size:A4 portrait; margin:0; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .hasil-print-page { position:relative; height:297mm; padding:10mm 12mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .hasil-print-page:last-child { page-break-after:auto; break-after:auto; }
+      .hasil-header { position:relative; min-height:22mm; display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; padding-bottom:2mm; margin-bottom:5mm; }
+      .hasil-header-title { font-size:14pt; font-weight:bold; text-align:center; }
+      .hasil-header-logo { position:absolute; right:0; top:0; display:flex; justify-content:center; align-items:center; }
+      .hasil-header-logo img { height:18mm; width:auto; }
+      .hasil-header-page { position:absolute; right:12mm; bottom:10mm; font-size:9pt; font-style:italic; }
+      .hasil-info { display:grid; gap:1mm; margin-bottom:5mm; }
+      .hasil-table { width:100%; border-collapse:collapse; }
+      .hasil-table th, .hasil-table td { border:1px solid #000; padding:1.5mm 2mm; vertical-align:middle; }
+      .hasil-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .hasil-signatures { display:flex; justify-content:flex-end; gap:25mm; margin-top:18mm; text-align:center; }
+      .hasil-sign-box { width:35%; }
+      .hasil-sign-space { height:13mm; }
+      .hasil-sign-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+    </style></head><body>
+      ${pages}
+      <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+    </body></html>`;
+
+  const w = window.open('', '_blank', 'width=1200,height=850');
+  if (!w) throw new Error('Popup print diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+async function printHasilPreProductionIpS500FromReq(reqId) {
+  if (!reqId) {
+    showMessage('Pilih Request Production terlebih dahulu.', 'error');
+    return;
+  }
+  showLoading();
+  try {
+    const { data: prps, error } = await sb.from('production_prp')
+      .select('*')
+      .eq('req_id', reqId)
+      .order('created_date', { ascending: true });
+    if (error) throw error;
+    const prp = (prps || []).find(item => isIpS500Preproduction(item));
+    if (!prp) throw new Error('PRP IP S500 tidak ditemukan untuk Request Production ini.');
+    await printHasilPreProductionIpS500(prp, reqId);
+  } catch (e) {
+    console.error('[Hasil Preproduksi IP S500] print error:', e);
+    showMessage('Gagal mencetak Hasil Preproduksi IP S500: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+function buildHasilPreProductionSpS300Header(pageNo, totalPages) {
+  return `
+    <div class="hasil-header">
+      <div class="hasil-header-title">HASIL PREPRODUKSI</div>
+      <div class="hasil-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+    </div>`;
+}
+
+function buildHasilPreProductionSpS300Page(pageNo, totalPages, detail, serials, showInfo = false, footer = false) {
+  const serialRows = serials.map((serial, index) => `
+    <tr>
+      <td style="text-align:center;">${index + 1}</td>
+      <td>${escapeHtml(detail.name)}</td>
+      <td style="text-align:center;">S300 Component</td>
+      <td style="font-family:'Courier New',monospace;">${escapeHtml(serial || '')}</td>
+    </tr>`).join('');
+  return `
+    <section class="hasil-print-page">
+      ${buildHasilPreProductionSpS300Header(pageNo, totalPages)}
+      ${showInfo ? `
+        <div class="hasil-info">
+          <div><strong>Kode Preproduksi</strong> : ${escapeHtml(detail.prpCode || '-')}</div>
+          <div><strong>Jumlah Preproduksi</strong> : ${detail.totalQty || 0} Components</div>
+          <div><strong>Tanggal Preproduksi</strong> : ${escapeHtml(detail.prpDate || '-')}</div>
+        </div>` : ''}
+      <table class="hasil-table">
+        <thead><tr><th style="width:45px;">NO</th><th>NAMA BARANG</th><th style="width:130px;">MODEL TYPE</th><th style="width:190px;">SERIAL NUMBER</th></tr></thead>
+        <tbody>${serialRows}</tbody>
+      </table>
+      <div class="hasil-header-page">Halaman ${pageNo} dari ${totalPages}</div>
+      ${footer ? `
+        <div class="hasil-signatures">
+          <div class="hasil-sign-box"><div>Disetujui Oleh</div><div class="hasil-sign-space"></div><div class="hasil-sign-line"></div><div>Manager Produksi</div></div>
+          <div class="hasil-sign-box"><div>Dibuat Oleh</div><div class="hasil-sign-space"></div><div class="hasil-sign-line"></div><div>Perakit</div></div>
+        </div>` : ''}
+    </section>`;
+}
+
+async function printHasilPreProductionSpS300(prp, reqId) {
+  const { data: details, error: detailError } = await sb.from('production_prp_detail')
+    .select('detail_id, l2_item_code, l2_item_name, qty_target, l1_sn_list')
+    .eq('prp_id', prp.prp_id)
+    .eq('is_single_part', false)
+    .order('created_date', { ascending: true });
+  if (detailError) throw detailError;
+
+  const detailByCode = {};
+  (details || []).forEach(detail => {
+    detailByCode[normalizeItemCode(detail.l2_item_code)] = detail;
+  });
+  const templateDetails = SP_S300_PREPRODUCTION_TEMPLATE.bahan.map(item => {
+    const detail = detailByCode[normalizeItemCode(item.code)];
+    const qty = Number(detail?.qty_target || 0);
+    return {
+      code: item.code,
+      name: item.name,
+      qty,
+      serials: buildIpcSerialRows(detail?.l1_sn_list, qty),
+      prpCode: prp.prp_code || prp.prp_id,
+      prpDate: formatPmS12DocumentDate(prp.prp_date),
+      totalQty: Number(prp.target_qty || 0) || (details || []).reduce((sum, d) => sum + Number(d.qty_target || 0), 0)
+    };
+  });
+
+  const pageSpecs = [];
+  templateDetails.forEach(detail => {
+    const rowsPerPage = 30;
+    const chunks = [];
+    for (let i = 0; i < detail.serials.length; i += rowsPerPage) {
+      chunks.push(detail.serials.slice(i, i + rowsPerPage));
+    }
+    if (chunks.length === 0) chunks.push([]);
+    chunks.forEach(serialChunk => pageSpecs.push({ detail, serials: serialChunk }));
+  });
+  const totalPages = pageSpecs.length;
+  const pages = pageSpecs.map((spec, index) =>
+    buildHasilPreProductionSpS300Page(
+      index + 1,
+      totalPages,
+      spec.detail,
+      spec.serials,
+      index === 0,
+      index === totalPages - 1
+    )
+  ).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title></title>
+    <style>
+      @page { size:A4 portrait; margin:0; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .hasil-print-page { position:relative; height:297mm; padding:10mm 12mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .hasil-print-page:last-child { page-break-after:auto; break-after:auto; }
+      .hasil-header { position:relative; min-height:22mm; display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; padding-bottom:2mm; margin-bottom:5mm; }
+      .hasil-header-title { font-size:14pt; font-weight:bold; text-align:center; }
+      .hasil-header-logo { position:absolute; right:0; top:0; display:flex; justify-content:center; align-items:center; }
+      .hasil-header-logo img { height:18mm; width:auto; }
+      .hasil-header-page { position:absolute; right:12mm; bottom:10mm; font-size:9pt; font-style:italic; }
+      .hasil-info { display:grid; gap:1mm; margin-bottom:5mm; }
+      .hasil-table { width:100%; border-collapse:collapse; }
+      .hasil-table th, .hasil-table td { border:1px solid #000; padding:1.5mm 2mm; vertical-align:middle; }
+      .hasil-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .hasil-signatures { display:flex; justify-content:flex-end; gap:25mm; margin-top:18mm; text-align:center; }
+      .hasil-sign-box { width:35%; }
+      .hasil-sign-space { height:13mm; }
+      .hasil-sign-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+    </style></head><body>
+      ${pages}
+      <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+    </body></html>`;
+
+  const w = window.open('', '_blank', 'width=1200,height=850');
+  if (!w) throw new Error('Popup print diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+async function printHasilPreProductionSpS300FromReq(reqId) {
+  if (!reqId) {
+    showMessage('Pilih Request Production terlebih dahulu.', 'error');
+    return;
+  }
+  showLoading();
+  try {
+    const { data: prps, error } = await sb.from('production_prp')
+      .select('*')
+      .eq('req_id', reqId)
+      .order('created_date', { ascending: true });
+    if (error) throw error;
+    const prp = (prps || []).find(item => isSpS300Preproduction(item));
+    if (!prp) throw new Error('PRP SP S300 tidak ditemukan untuk Request Production ini.');
+    await printHasilPreProductionSpS300(prp, reqId);
+  } catch (e) {
+    console.error('[Hasil Preproduksi SP S300] print error:', e);
+    showMessage('Gagal mencetak Hasil Preproduksi SP S300: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+function buildHasilPreProductionPmP15Header(pageNo, totalPages) {
+  return `
+    <div class="hasil-header">
+      <div class="hasil-header-title">HASIL PREPRODUKSI</div>
+      <div class="hasil-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+    </div>`;
+}
+
+function buildHasilPreProductionPmP15Page(pageNo, totalPages, detailGroup, showInfo = false, footer = false) {
+  const details = Array.isArray(detailGroup) ? detailGroup : [detailGroup];
+  const tables = details.map(detail => {
+    const serialRows = detail.serials.map((serial, index) => `
+      <tr>
+        <td style="text-align:center;">${index + 1}</td>
+        <td>${escapeHtml(detail.name)}</td>
+        <td style="text-align:center;">P15 Component</td>
+        <td style="font-family:'Courier New',monospace;">${escapeHtml(serial || '')}</td>
+      </tr>`).join('');
+    return `
+      <table class="hasil-table">
+        <thead><tr><th style="width:45px;">NO</th><th>NAMA BARANG</th><th style="width:130px;">MODEL TYPE</th><th style="width:190px;">SERIAL NUMBER</th></tr></thead>
+        <tbody>${serialRows}</tbody>
+      </table>`;
+  }).join('');
+  const firstDetail = details[0] || {};
+  return `
+    <section class="hasil-print-page">
+      ${buildHasilPreProductionPmP15Header(pageNo, totalPages)}
+      ${showInfo ? `
+        <div class="hasil-info">
+          <div><strong>Kode Preproduksi</strong> : ${escapeHtml(firstDetail.prpCode || '-')}</div>
+          <div><strong>Jumlah Preproduksi</strong> : ${firstDetail.totalQty || 0} Components</div>
+          <div><strong>Tanggal Preproduksi</strong> : ${escapeHtml(firstDetail.prpDate || '-')}</div>
+        </div>` : ''}
+      ${tables}
+      <div class="hasil-header-page">Halaman ${pageNo} dari ${totalPages}</div>
+      ${footer ? `
+        <div class="hasil-signatures">
+          <div class="hasil-sign-box"><div>Disetujui Oleh</div><div class="hasil-sign-space"></div><div class="hasil-sign-line"></div><div>Manager Produksi</div></div>
+          <div class="hasil-sign-box"><div>Dibuat Oleh</div><div class="hasil-sign-space"></div><div class="hasil-sign-line"></div><div>Perakit</div></div>
+        </div>` : ''}
+    </section>`;
+}
+
+async function printHasilPreProductionPmP15(prp, reqId) {
+  const { data: details, error: detailError } = await sb.from('production_prp_detail')
+    .select('detail_id, l2_item_code, l2_item_name, qty_target, l1_sn_list')
+    .eq('prp_id', prp.prp_id)
+    .eq('is_single_part', false)
+    .order('created_date', { ascending: true });
+  if (detailError) throw detailError;
+
+  const detailByCode = {};
+  (details || []).forEach(detail => {
+    detailByCode[normalizeItemCode(detail.l2_item_code)] = detail;
+  });
+  const templateDetails = PM_P15_PREPRODUCTION_TEMPLATE.bahan.map(item => {
+    const detail = detailByCode[normalizeItemCode(item.code)];
+    const qty = Number(detail?.qty_target || 0);
+    return {
+      code: item.code,
+      name: item.name,
+      qty,
+      serials: buildIpcSerialRows(detail?.l1_sn_list, qty),
+      prpCode: prp.prp_code || prp.prp_id,
+      prpDate: formatPmS12DocumentDate(prp.prp_date),
+      totalQty: Number(prp.target_qty || 0) || (details || []).reduce((sum, d) => sum + Number(d.qty_target || 0), 0)
+    };
+  });
+
+  const pages = [
+    buildHasilPreProductionPmP15Page(1, 3, templateDetails.slice(0, 2), true),
+    buildHasilPreProductionPmP15Page(2, 3, templateDetails.slice(2, 5)),
+    buildHasilPreProductionPmP15Page(3, 3, templateDetails.slice(5), false, true)
+  ].join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title></title>
+    <style>
+      @page { size:A4 portrait; margin:0; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .hasil-print-page { position:relative; height:297mm; padding:10mm 12mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .hasil-print-page:last-child { page-break-after:auto; break-after:auto; }
+      .hasil-header { position:relative; min-height:22mm; display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; padding-bottom:2mm; margin-bottom:5mm; }
+      .hasil-header-title { font-size:14pt; font-weight:bold; text-align:center; }
+      .hasil-header-logo { position:absolute; right:0; top:0; display:flex; justify-content:center; align-items:center; }
+      .hasil-header-logo img { height:18mm; width:auto; }
+      .hasil-header-page { position:absolute; right:12mm; bottom:10mm; font-size:9pt; font-style:italic; }
+      .hasil-info { display:grid; gap:1mm; margin-bottom:5mm; }
+      .hasil-table { width:100%; border-collapse:collapse; margin-bottom:5mm; }
+      .hasil-table th, .hasil-table td { border:1px solid #000; padding:1.5mm 2mm; vertical-align:middle; }
+      .hasil-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .hasil-signatures { display:flex; justify-content:flex-end; gap:25mm; margin-top:18mm; text-align:center; }
+      .hasil-sign-box { width:35%; }
+      .hasil-sign-space { height:13mm; }
+      .hasil-sign-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+    </style></head><body>
+      ${pages}
+      <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+    </body></html>`;
+
+  const w = window.open('', '_blank', 'width=1200,height=850');
+  if (!w) throw new Error('Popup print diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+async function printHasilPreProductionPmP15FromReq(reqId) {
+  if (!reqId) {
+    showMessage('Pilih Request Production terlebih dahulu.', 'error');
+    return;
+  }
+  showLoading();
+  try {
+    const { data: prps, error } = await sb.from('production_prp')
+      .select('*')
+      .eq('req_id', reqId)
+      .order('created_date', { ascending: true });
+    if (error) throw error;
+    const prp = (prps || []).find(item => isPmP15Preproduction(item));
+    if (!prp) throw new Error('PRP PM P15 tidak ditemukan untuk Request Production ini.');
+    await printHasilPreProductionPmP15(prp, reqId);
+  } catch (e) {
+    console.error('[Hasil Preproduksi PM P15] print error:', e);
+    showMessage('Gagal mencetak Hasil Preproduksi PM P15: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function printHasilPreProductionPmS12FromReq(reqId) {
+  if (!reqId) {
+    showMessage('Pilih Request Production terlebih dahulu.', 'error');
+    return;
+  }
+  showLoading();
+  try {
+    const { data: prps, error } = await sb.from('production_prp')
+      .select('*')
+      .eq('req_id', reqId)
+      .order('created_date', { ascending: true });
+    if (error) throw error;
+    const prp = (prps || []).find(item => isPmS12Preproduction(item));
+    if (!prp) throw new Error('PRP PM S12 tidak ditemukan untuk Request Production ini.');
+    await printHasilPreProductionPmS12(prp, reqId);
+  } catch (e) {
+    console.error('[Hasil Preproduksi PM S12] print error:', e);
+    showMessage('Gagal mencetak Hasil Preproduksi PM S12: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+function buildIpcComponentsPmS12Header(pageNo, checklistPage = false) {
+  return `
+    <div class="ipc-header">
+      <div class="ipc-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+      <div class="ipc-header-center">
+        <div>${checklistPage ? 'CHECKLIST IN PROCESS CONTROL' : 'INSTRUKSI KERJA IN PROCESS CONTROL'}</div>
+        <div>NAB PATIENT MONITOR COMPONENTS</div>
+        <div>NAB PM S12</div>
+      </div>
+      <div class="ipc-header-page">Halaman ${pageNo} dari 6</div>
+    </div>`;
+}
+
+function buildIpcComponentsPmS12InstructionPage(pageNo, items) {
+  const tables = items.map(item => `
+    <table class="ipc-instruction-table">
+      <thead><tr><th style="width:38px;">NO</th><th>TAHAPAN</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="ipc-item-name">${escapeHtml(item.name)}</td></tr>
+        ${item.steps.map((step, index) => `<tr><td style="text-align:center;">${index + 1}</td><td>${escapeHtml(step)}</td></tr>`).join('')}
+      </tbody>
+    </table>`).join('');
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsPmS12Header(pageNo, false)}
+      ${tables}
+      ${pageNo === 2 ? '<div class="ipc-note">*Tahapan tersebut diperiksa untuk setiap serial number produk sesuai dengan Checklist IPC terlampir</div>' : ''}
+    </section>`;
+}
+
+function buildIpcComponentsPmS12ChecklistPage(pageNo, detail, stepCount, serials, petugas) {
+  const serialRows = serials.map((serial, index) => `
+    <tr>
+      <td class="ipc-cell-no">${index + 1}</td>
+      <td class="ipc-cell-sn">${escapeHtml(serial || '')}</td>
+      ${Array.from({ length: stepCount }, () => '<td class="ipc-cell-step"></td>').join('')}
+    </tr>`).join('');
+  const stepHeaders = Array.from({ length: stepCount }, (_, index) => `<th>${index + 1}</th>`).join('');
+  const lastPage = pageNo === 6;
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsPmS12Header(pageNo, true)}
+      <div class="ipc-info">
+        <div><strong>Kode Produksi</strong> : ${escapeHtml(detail.prpCode || '-')}</div>
+        <div><strong>Tanggal</strong> : ${escapeHtml(detail.prpDate || '-')}</div>
+      </div>
+      <div class="ipc-checklist-title">${escapeHtml(detail.name)}</div>
+      <table class="ipc-checklist-table">
+        <thead>
+          <tr>
+            <th rowspan="2" class="ipc-col-no">No</th>
+            <th rowspan="2" class="ipc-col-sn">Serial Number Produk</th>
+            <th colspan="${stepCount}" class="ipc-col-step-title">Langkah Proses</th>
+          </tr>
+          <tr>${stepHeaders}</tr>
+        </thead>
+        <tbody>${serialRows}</tbody>
+      </table>
+      ${lastPage ? `
+        <div class="ipc-note"><strong>*Keterangan:</strong> Langkah IPC mengacu Instruksi Kerja IPC COMPONENTS</div>
+        <div class="ipc-legend">Cara Pengisian : [√] = Sesuai &nbsp;&nbsp; [X] = Tidak Sesuai</div>
+        <div class="ipc-signatures">
+          <div class="ipc-sign-box"><div>Diperiksa Oleh</div><div class="ipc-sign-space"></div><div class="ipc-sign-line"></div><div>Petugas IPC</div><div>${escapeHtml(petugas)}</div></div>
+        </div>
+      ` : ''}
+    </section>`;
+}
+
+async function printIpcComponentsPmS12(prp, reqId) {
+  const { data: details, error: detailError } = await sb.from('production_prp_detail')
+    .select('detail_id, l2_item_code, l2_item_name, qty_target, l1_sn_list')
+    .eq('prp_id', prp.prp_id)
+    .eq('is_single_part', false)
+    .order('created_date', { ascending: true });
+  if (detailError) throw detailError;
+
+  const detailByCode = {};
+  (details || []).forEach(detail => {
+    detailByCode[normalizeItemCode(detail.l2_item_code)] = detail;
+  });
+  const templateDetails = PM_S12_PREPRODUCTION_TEMPLATE.alur.map(item => {
+    const code = PM_S12_PREPRODUCTION_TEMPLATE.bahan.find(b => b.name === item.name)?.code;
+    const detail = detailByCode[normalizeItemCode(code)];
+    const qty = Number(detail?.qty_target || 0);
+    const serialRows = buildIpcSerialRows(detail?.l1_sn_list, qty);
+    return {
+      code,
+      name: item.name,
+      steps: item.steps,
+      prpCode: prp.prp_code || prp.prp_id,
+      prpDate: prp.prp_date,
+      serials: serialRows
+    };
+  });
+
+  const petugas = (document.getElementById('ipcPetugas')?.value || '').trim() || '_______________';
+  const instructionPage1 = buildIpcComponentsPmS12InstructionPage(1, templateDetails.slice(0, 3).map(d => ({ name: d.name, steps: d.steps })));
+  const instructionPage2 = buildIpcComponentsPmS12InstructionPage(2, templateDetails.slice(3).map(d => ({ name: d.name, steps: d.steps })));
+  const checklistPages = templateDetails.map((detail, index) =>
+    buildIpcComponentsPmS12ChecklistPage(index + 3, detail, detail.steps.length, detail.serials, petugas)
+  ).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>IPC Components — ${escapeHtml(prp.prp_code || reqId)}</title>
+    <style>
+      @page { size:A4 portrait; margin:10mm 12mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .ipc-print-page { height:270mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .ipc-print-page:last-child { page-break-after:auto; break-after:auto; }
+      .ipc-header { height:25mm; display:grid; grid-template-columns:34mm 1fr 34mm; border:1px solid #000; margin-bottom:4mm; }
+      .ipc-header-logo { display:flex; align-items:center; justify-content:center; border-right:1px solid #000; }
+      .ipc-header-logo img { height:19mm; width:auto; }
+      .ipc-header-center { display:grid; grid-template-rows:repeat(3,1fr); text-align:center; font-weight:bold; }
+      .ipc-header-center div { display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; }
+      .ipc-header-center div:last-child { border-bottom:none; }
+      .ipc-header-page { display:flex; align-items:center; justify-content:center; border-left:1px solid #000; font-style:italic; text-align:center; }
+      .ipc-instruction-table, .ipc-checklist-table { width:100%; border-collapse:collapse; margin-bottom:4mm; }
+      .ipc-instruction-table th, .ipc-instruction-table td, .ipc-checklist-table th, .ipc-checklist-table td { border:1px solid #000; padding:1.2mm 1.5mm; vertical-align:middle; }
+      .ipc-instruction-table th, .ipc-checklist-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .ipc-item-name { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .ipc-note { font-style:italic; margin-top:3mm; }
+      .ipc-info { display:flex; gap:15mm; margin-bottom:4mm; }
+      .ipc-checklist-title { font-weight:bold; margin-bottom:3mm; }
+      .ipc-col-no { width:35px; }
+      .ipc-col-sn { width:165px; }
+      .ipc-col-step-title { text-align:center; }
+      .ipc-cell-no { text-align:center; }
+      .ipc-cell-sn { font-family:'Courier New',monospace; }
+      .ipc-cell-step { width:18mm; height:7mm; text-align:center; }
+      .ipc-legend { margin-top:4mm; }
+      .ipc-signatures { display:flex; justify-content:flex-end; margin-top:18mm; }
+      .ipc-sign-box { width:45%; text-align:center; }
+      .ipc-sign-space { height:13mm; }
+      .ipc-sign-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+    </style></head><body>
+      ${instructionPage1}${instructionPage2}${checklistPages}
+      <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+    </body></html>`;
+
+  const w = window.open('', '_blank', 'width=1200,height=850');
+  if (!w) throw new Error('Popup print diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+function buildIpcComponentsIpS500Header(pageNo, totalPages, checklistPage = false) {
+  return `
+    <div class="ipc-header">
+      <div class="ipc-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+      <div class="ipc-header-center">
+        <div>${checklistPage ? 'CHECKLIST IN PROCESS CONTROL' : 'INSTRUKSI KERJA IN PROCESS CONTROL'}</div>
+        <div>NAB INFUSION PUMP COMPONENTS</div>
+        <div>NAB IP S500</div>
+      </div>
+      <div class="ipc-header-page">Halaman ${pageNo} dari ${totalPages}</div>
+    </div>`;
+}
+
+function buildIpcComponentsIpS500InstructionPage(items, totalPages) {
+  const tables = items.map(item => `
+    <table class="ipc-instruction-table">
+      <thead><tr><th style="width:38px;">NO</th><th>TAHAPAN</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="ipc-item-name">${escapeHtml(item.name)}</td></tr>
+        ${item.steps.map((step, index) => `<tr><td style="text-align:center;">${index + 1}</td><td>${escapeHtml(step)}</td></tr>`).join('')}
+      </tbody>
+    </table>`).join('');
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsIpS500Header(1, totalPages, false)}
+      ${tables}
+      <div class="ipc-note">*Tahapan tersebut diperiksa untuk setiap serial number produk sesuai dengan Checklist IPC terlampir</div>
+    </section>`;
+}
+
+function buildIpcComponentsIpS500ChecklistPage(pageNo, totalPages, detail, serials, startIndex = 0) {
+  const stepCount = detail.steps.length;
+  const serialRows = serials.map((serial, index) => `
+    <tr>
+      <td class="ipc-cell-no">${startIndex + index + 1}</td>
+      <td class="ipc-cell-sn">${escapeHtml(serial || '')}</td>
+      ${Array.from({ length: stepCount }, () => '<td class="ipc-cell-step"></td>').join('')}
+    </tr>`).join('');
+  const stepHeaders = Array.from({ length: stepCount }, (_, index) => `<th>${index + 1}</th>`).join('');
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsIpS500Header(pageNo, totalPages, true)}
+      ${pageNo === 2 ? `
+        <div class="ipc-info">
+          <div><strong>Kode Preproduksi</strong> : ${escapeHtml(detail.prpCode || '-')}</div>
+          <div><strong>Tanggal</strong> : ${escapeHtml(detail.prpDate || '-')}</div>
+        </div>` : ''}
+      <div class="ipc-checklist-title">${escapeHtml(detail.name)}</div>
+      <table class="ipc-checklist-table">
+        <thead>
+          <tr>
+            <th rowspan="2" class="ipc-col-no">No</th>
+            <th rowspan="2" class="ipc-col-sn">Serial Number Produk</th>
+            <th colspan="${stepCount}" class="ipc-col-step-title">Langkah Proses</th>
+          </tr>
+          <tr>${stepHeaders}</tr>
+        </thead>
+        <tbody>${serialRows}</tbody>
+      </table>
+    </section>`;
+}
+
+function buildIpcComponentsIpS500FooterPage(pageNo, totalPages, petugas) {
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsIpS500Header(pageNo, totalPages, true)}
+      <div class="ipc-note"><strong>*Keterangan:</strong> Langkah IPC mengacu Instruksi Kerja IPC COMPONENTS</div>
+      <div class="ipc-legend">Cara Pengisian : [√] = Sesuai &nbsp;&nbsp; [X] = Tidak Sesuai</div>
+      <div class="ipc-signatures">
+        <div class="ipc-sign-box"><div>Diperiksa Oleh</div><div class="ipc-sign-space"></div><div class="ipc-sign-line"></div><div>Petugas IPC</div><div>${escapeHtml(petugas)}</div></div>
+      </div>
+    </section>`;
+}
+
+async function printIpcComponentsIpS500(prp, reqId) {
+  const { data: details, error: detailError } = await sb.from('production_prp_detail')
+    .select('detail_id, l2_item_code, l2_item_name, qty_target, l1_sn_list')
+    .eq('prp_id', prp.prp_id)
+    .eq('is_single_part', false)
+    .order('created_date', { ascending: true });
+  if (detailError) throw detailError;
+
+  const detailByCode = {};
+  (details || []).forEach(detail => {
+    detailByCode[normalizeItemCode(detail.l2_item_code)] = detail;
+  });
+  const templateDetails = IP_S500_PREPRODUCTION_TEMPLATE.alur.map(item => {
+    const code = IP_S500_PREPRODUCTION_TEMPLATE.bahan.find(b => b.name === item.name)?.code;
+    const detail = detailByCode[normalizeItemCode(code)];
+    const qty = Number(detail?.qty_target || 0);
+    const serialRows = buildIpcSerialRows(detail?.l1_sn_list, qty);
+    return {
+      code,
+      name: item.name,
+      steps: item.steps,
+      prpCode: prp.prp_code || prp.prp_id,
+      prpDate: prp.prp_date,
+      serials: serialRows
+    };
+  });
+
+  const IPC_ROWS_PER_PAGE = 30;
+  const checklistPageSpecs = [];
+  templateDetails.forEach(detail => {
+    const pageChunks = [];
+    for (let i = 0; i < detail.serials.length; i += IPC_ROWS_PER_PAGE) {
+      pageChunks.push(detail.serials.slice(i, i + IPC_ROWS_PER_PAGE));
+    }
+    if (pageChunks.length === 0) pageChunks.push([]);
+    pageChunks.forEach((serialChunk, chunkIndex) => {
+      checklistPageSpecs.push({
+        detail,
+        serials: serialChunk,
+        startIndex: chunkIndex * IPC_ROWS_PER_PAGE
+      });
+    });
+  });
+  const totalPages = 1 + checklistPageSpecs.length + 1;
+  const petugas = (document.getElementById('ipcPetugas')?.value || '').trim() || '_______________';
+  const instructionPage = buildIpcComponentsIpS500InstructionPage(
+    templateDetails.map(d => ({ name: d.name, steps: d.steps })),
+    totalPages
+  );
+  const checklistPages = checklistPageSpecs.map((spec, index) =>
+    buildIpcComponentsIpS500ChecklistPage(
+      index + 2,
+      totalPages,
+      spec.detail,
+      spec.serials,
+      spec.startIndex
+    )
+  ).join('');
+  const footerPage = buildIpcComponentsIpS500FooterPage(
+    totalPages,
+    totalPages,
+    petugas
+  );
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>IPC Components — ${escapeHtml(prp.prp_code || reqId)}</title>
+    <style>
+      @page { size:A4 portrait; margin:10mm 12mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .ipc-print-page { height:270mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .ipc-print-page:last-child { page-break-after:auto; break-after:auto; }
+      .ipc-header { height:25mm; display:grid; grid-template-columns:34mm 1fr 34mm; border:1px solid #000; margin-bottom:4mm; }
+      .ipc-header-logo { display:flex; align-items:center; justify-content:center; border-right:1px solid #000; }
+      .ipc-header-logo img { height:19mm; width:auto; }
+      .ipc-header-center { display:grid; grid-template-rows:repeat(3,1fr); text-align:center; font-weight:bold; }
+      .ipc-header-center div { display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; }
+      .ipc-header-center div:last-child { border-bottom:none; }
+      .ipc-header-page { display:flex; align-items:center; justify-content:center; border-left:1px solid #000; font-style:italic; text-align:center; }
+      .ipc-instruction-table, .ipc-checklist-table { width:100%; border-collapse:collapse; margin-bottom:4mm; }
+      .ipc-instruction-table th, .ipc-instruction-table td, .ipc-checklist-table th, .ipc-checklist-table td { border:1px solid #000; padding:1.2mm 1.5mm; vertical-align:middle; }
+      .ipc-instruction-table th, .ipc-checklist-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .ipc-item-name { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .ipc-note { font-style:italic; margin-top:3mm; }
+      .ipc-info { display:flex; gap:15mm; margin-bottom:4mm; }
+      .ipc-checklist-title { font-weight:bold; margin-bottom:3mm; }
+      .ipc-col-no { width:35px; }
+      .ipc-col-sn { width:165px; }
+      .ipc-col-step-title { text-align:center; }
+      .ipc-cell-no { text-align:center; }
+      .ipc-cell-sn { font-family:'Courier New',monospace; }
+      .ipc-cell-step { width:18mm; height:7mm; text-align:center; }
+      .ipc-legend { margin-top:4mm; }
+      .ipc-signatures { display:flex; justify-content:flex-end; margin-top:18mm; }
+      .ipc-sign-box { width:45%; text-align:center; }
+      .ipc-sign-space { height:13mm; }
+      .ipc-sign-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+    </style></head><body>
+      ${instructionPage}${checklistPages}${footerPage}
+      <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+    </body></html>`;
+
+  const w = window.open('', '_blank', 'width=1200,height=850');
+  if (!w) throw new Error('Popup print diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+function buildIpcComponentsSpS300Header(pageNo, checklistPage = false) {
+  return `
+    <div class="ipc-header">
+      <div class="ipc-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+      <div class="ipc-header-center">
+        <div>${checklistPage ? 'CHECKLIST IN PROCESS CONTROL' : 'INSTRUKSI KERJA IN PROCESS CONTROL'}</div>
+        <div>NAB SYRINGE PUMP COMPONENT</div>
+        <div>NAB SP S300</div>
+      </div>
+      <div class="ipc-header-page">Halaman ${pageNo} dari 5</div>
+    </div>`;
+}
+
+function buildIpcComponentsSpS300InstructionPage(items) {
+  const tables = items.map(item => `
+    <table class="ipc-instruction-table">
+      <thead><tr><th style="width:38px;">NO</th><th>TAHAPAN</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="ipc-item-name">${escapeHtml(item.name)}</td></tr>
+        ${item.steps.map((step, index) => `<tr><td style="text-align:center;">${index + 1}</td><td>${escapeHtml(step)}</td></tr>`).join('')}
+      </tbody>
+    </table>`).join('');
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsSpS300Header(1, false)}
+      ${tables}
+      <div class="ipc-note">*Tahapan tersebut diperiksa untuk setiap serial number produk sesuai dengan Checklist IPC terlampir</div>
+    </section>`;
+}
+
+function buildIpcComponentsSpS300ChecklistPage(pageNo, detail, serials) {
+  const stepCount = detail.steps.length;
+  const serialRows = serials.map((serial, index) => `
+    <tr>
+      <td class="ipc-cell-no">${index + 1}</td>
+      <td class="ipc-cell-sn">${escapeHtml(serial || '')}</td>
+      ${Array.from({ length: stepCount }, () => '<td class="ipc-cell-step"></td>').join('')}
+    </tr>`).join('');
+  const stepHeaders = Array.from({ length: stepCount }, (_, index) => `<th>${index + 1}</th>`).join('');
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsSpS300Header(pageNo, true)}
+      <div class="ipc-info">
+        <div><strong>Kode Produksi</strong> : ${escapeHtml(detail.prpCode || '-')}</div>
+        <div><strong>Tanggal</strong> : ${escapeHtml(detail.prpDate || '-')}</div>
+      </div>
+      <div class="ipc-checklist-title">${escapeHtml(detail.name)}</div>
+      <table class="ipc-checklist-table">
+        <thead>
+          <tr>
+            <th rowspan="2" class="ipc-col-no">No</th>
+            <th rowspan="2" class="ipc-col-sn">Serial Number Produk</th>
+            <th colspan="${stepCount}" class="ipc-col-step-title">Langkah Proses</th>
+          </tr>
+          <tr>${stepHeaders}</tr>
+        </thead>
+        <tbody>${serialRows}</tbody>
+      </table>
+    </section>`;
+}
+
+function buildIpcComponentsSpS300FooterPage(petugas) {
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsSpS300Header(5, true)}
+      <div class="ipc-note"><strong>*Keterangan:</strong> Langkah IPC mengacu Instruksi Kerja IPC COMPONENTS</div>
+      <div class="ipc-legend">Cara Pengisian : [√] = Sesuai &nbsp;&nbsp; [X] = Tidak Sesuai</div>
+      <div class="ipc-signatures">
+        <div class="ipc-sign-box"><div>Diperiksa Oleh</div><div class="ipc-sign-space"></div><div class="ipc-sign-line"></div><div>Petugas IPC</div><div>${escapeHtml(petugas)}</div></div>
+      </div>
+    </section>`;
+}
+
+async function printIpcComponentsSpS300(prp, reqId) {
+  const { data: details, error: detailError } = await sb.from('production_prp_detail')
+    .select('detail_id, l2_item_code, l2_item_name, qty_target, l1_sn_list')
+    .eq('prp_id', prp.prp_id)
+    .eq('is_single_part', false)
+    .order('created_date', { ascending: true });
+  if (detailError) throw detailError;
+
+  const detailByCode = {};
+  (details || []).forEach(detail => {
+    detailByCode[normalizeItemCode(detail.l2_item_code)] = detail;
+  });
+  const templateDetails = SP_S300_PREPRODUCTION_TEMPLATE.alur.map(item => {
+    const code = SP_S300_PREPRODUCTION_TEMPLATE.bahan.find(b => b.name === item.name)?.code;
+    const detail = detailByCode[normalizeItemCode(code)];
+    const serialRows = buildIpcSerialRows(detail?.l1_sn_list, Number(detail?.qty_target || 0));
+    return {
+      code,
+      name: item.name,
+      steps: item.steps,
+      prpCode: prp.prp_code || prp.prp_id,
+      prpDate: prp.prp_date,
+      serials: serialRows
+    };
+  });
+
+  const petugas = (document.getElementById('ipcPetugas')?.value || '').trim() || '_______________';
+  const instructionPage = buildIpcComponentsSpS300InstructionPage(templateDetails.map(d => ({ name: d.name, steps: d.steps })));
+  const checklistPages = templateDetails.map((detail, index) =>
+    buildIpcComponentsSpS300ChecklistPage(index + 2, detail, detail.serials)
+  ).join('');
+  const footerPage = buildIpcComponentsSpS300FooterPage(petugas);
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>IPC Components — ${escapeHtml(prp.prp_code || reqId)}</title>
+    <style>
+      @page { size:A4 portrait; margin:10mm 12mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .ipc-print-page { height:270mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .ipc-print-page:last-child { page-break-after:auto; break-after:auto; }
+      .ipc-header { height:25mm; display:grid; grid-template-columns:34mm 1fr 34mm; border:1px solid #000; margin-bottom:4mm; }
+      .ipc-header-logo { display:flex; align-items:center; justify-content:center; border-right:1px solid #000; }
+      .ipc-header-logo img { height:19mm; width:auto; }
+      .ipc-header-center { display:grid; grid-template-rows:repeat(3,1fr); text-align:center; font-weight:bold; }
+      .ipc-header-center div { display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; }
+      .ipc-header-center div:last-child { border-bottom:none; }
+      .ipc-header-page { display:flex; align-items:center; justify-content:center; border-left:1px solid #000; font-style:italic; text-align:center; }
+      .ipc-instruction-table, .ipc-checklist-table { width:100%; border-collapse:collapse; margin-bottom:4mm; }
+      .ipc-instruction-table th, .ipc-instruction-table td, .ipc-checklist-table th, .ipc-checklist-table td { border:1px solid #000; padding:1.2mm 1.5mm; vertical-align:middle; }
+      .ipc-instruction-table th, .ipc-checklist-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .ipc-item-name { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .ipc-note { font-style:italic; margin-top:3mm; }
+      .ipc-info { display:flex; gap:15mm; margin-bottom:4mm; }
+      .ipc-checklist-title { font-weight:bold; margin-bottom:3mm; }
+      .ipc-col-no { width:35px; }
+      .ipc-col-sn { width:165px; }
+      .ipc-col-step-title { text-align:center; }
+      .ipc-cell-no { text-align:center; }
+      .ipc-cell-sn { font-family:'Courier New',monospace; }
+      .ipc-cell-step { width:18mm; height:7mm; text-align:center; }
+      .ipc-legend { margin-top:4mm; }
+      .ipc-signatures { display:flex; justify-content:flex-end; margin-top:18mm; }
+      .ipc-sign-box { width:45%; text-align:center; }
+      .ipc-sign-space { height:13mm; }
+      .ipc-sign-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+    </style></head><body>
+      ${instructionPage}${checklistPages}${footerPage}
+      <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+    </body></html>`;
+
+  const w = window.open('', '_blank', 'width=1200,height=850');
+  if (!w) throw new Error('Popup print diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+function buildIpcComponentsPmP15Header(pageNo, checklistPage = false) {
+  return `
+    <div class="ipc-header">
+      <div class="ipc-header-logo"><img src="logo-nab.png" alt="NAB" onerror="this.style.display='none'" /></div>
+      <div class="ipc-header-center">
+        <div>${checklistPage ? 'CHECKLIST IN PROCESS CONTROL' : 'INSTRUKSI KERJA IN PROCESS CONTROL'}</div>
+        <div>NAB PATIENT MONITOR COMPONENTS</div>
+        <div>NAB PM P15</div>
+      </div>
+      <div class="ipc-header-page">Halaman ${pageNo} dari 6</div>
+    </div>`;
+}
+
+function buildIpcComponentsPmP15InstructionPage(pageNo, items) {
+  const tables = items.map(item => `
+    <table class="ipc-instruction-table">
+      <thead><tr><th style="width:38px;">NO</th><th>TAHAPAN</th></tr></thead>
+      <tbody>
+        <tr><td colspan="2" class="ipc-item-name">${escapeHtml(item.name)}</td></tr>
+        ${item.steps.map((step, index) => `<tr><td style="text-align:center;">${index + 1}</td><td>${escapeHtml(step)}</td></tr>`).join('')}
+      </tbody>
+    </table>`).join('');
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsPmP15Header(pageNo, false)}
+      ${tables}
+      ${pageNo === 2 ? '<div class="ipc-note">*Tahapan tersebut diperiksa untuk setiap serial number produk sesuai dengan Checklist IPC terlampir</div>' : ''}
+    </section>`;
+}
+
+function buildIpcComponentsPmP15ChecklistPage(pageNo, detailGroup, showInfo = false, footer = false, petugas = '') {
+  const details = Array.isArray(detailGroup) ? detailGroup : [detailGroup];
+  const tables = details.map(detail => {
+    const stepCount = detail.steps.length;
+    const serialRows = detail.serials.map((serial, index) => `
+      <tr>
+        <td class="ipc-cell-no">${index + 1}</td>
+        <td class="ipc-cell-sn">${escapeHtml(serial || '')}</td>
+        ${Array.from({ length: stepCount }, () => '<td class="ipc-cell-step"></td>').join('')}
+      </tr>`).join('');
+    const stepHeaders = Array.from({ length: stepCount }, (_, index) => `<th>${index + 1}</th>`).join('');
+    return `
+      <div class="ipc-checklist-title">${escapeHtml(detail.name)}</div>
+      <table class="ipc-checklist-table">
+        <thead>
+          <tr>
+            <th rowspan="2" class="ipc-col-no">No</th>
+            <th rowspan="2" class="ipc-col-sn">Serial Number Produk</th>
+            <th colspan="${stepCount}" class="ipc-col-step-title">Langkah Proses</th>
+          </tr>
+          <tr>${stepHeaders}</tr>
+        </thead>
+        <tbody>${serialRows}</tbody>
+      </table>`;
+  }).join('');
+  const firstDetail = details[0] || {};
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsPmP15Header(pageNo, true)}
+      ${showInfo ? `
+        <div class="ipc-info">
+          <div><strong>Kode Produksi</strong> : ${escapeHtml(firstDetail.prpCode || '-')}</div>
+          <div><strong>Tanggal</strong> : ${escapeHtml(firstDetail.prpDate || '-')}</div>
+        </div>` : ''}
+      ${tables}
+      ${footer ? `
+        <div class="ipc-note"><strong>*Keterangan:</strong> Langkah IPC mengacu Instruksi Kerja IPC COMPONENTS</div>
+        <div class="ipc-legend">Cara Pengisian : [√] = Sesuai &nbsp;&nbsp; [X] = Tidak Sesuai</div>
+        <div class="ipc-signatures">
+          <div class="ipc-sign-box"><div>Diperiksa Oleh</div><div class="ipc-sign-space"></div><div class="ipc-sign-line"></div><div>Petugas IPC</div><div>${escapeHtml(petugas)}</div></div>
+        </div>` : ''}
+    </section>`;
+}
+
+function buildIpcComponentsPmP15FooterPage(petugas) {
+  return `
+    <section class="ipc-print-page">
+      ${buildIpcComponentsPmP15Header(6, true)}
+      <div class="ipc-note"><strong>*Keterangan:</strong> Langkah IPC mengacu Instruksi Kerja IPC COMPONENTS</div>
+      <div class="ipc-legend">Cara Pengisian : [√] = Sesuai &nbsp;&nbsp; [X] = Tidak Sesuai</div>
+      <div class="ipc-signatures">
+        <div class="ipc-sign-box"><div>Diperiksa Oleh</div><div class="ipc-sign-space"></div><div class="ipc-sign-line"></div><div>Petugas IPC</div><div>${escapeHtml(petugas)}</div></div>
+      </div>
+    </section>`;
+}
+
+async function printIpcComponentsPmP15(prp, reqId) {
+  const { data: details, error: detailError } = await sb.from('production_prp_detail')
+    .select('detail_id, l2_item_code, l2_item_name, qty_target, l1_sn_list')
+    .eq('prp_id', prp.prp_id)
+    .eq('is_single_part', false)
+    .order('created_date', { ascending: true });
+  if (detailError) throw detailError;
+
+  const detailByCode = {};
+  (details || []).forEach(detail => {
+    detailByCode[normalizeItemCode(detail.l2_item_code)] = detail;
+  });
+  const templateDetails = PM_P15_PREPRODUCTION_TEMPLATE.alur.map(item => {
+    const code = PM_P15_PREPRODUCTION_TEMPLATE.bahan.find(b => b.name === item.name)?.code;
+    const detail = detailByCode[normalizeItemCode(code)];
+    const serialRows = buildIpcSerialRows(detail?.l1_sn_list, Number(detail?.qty_target || 0));
+    return {
+      code,
+      name: item.name,
+      steps: item.steps,
+      prpCode: prp.prp_code || prp.prp_id,
+      prpDate: prp.prp_date,
+      serials: serialRows
+    };
+  });
+
+  const petugas = (document.getElementById('ipcPetugas')?.value || '').trim() || '_______________';
+  const instructionPage1 = buildIpcComponentsPmP15InstructionPage(1, templateDetails.slice(0, 4).map(d => ({ name: d.name, steps: d.steps })));
+  const instructionPage2 = buildIpcComponentsPmP15InstructionPage(2, templateDetails.slice(4).map(d => ({ name: d.name, steps: d.steps })));
+  const checklistPage3 = buildIpcComponentsPmP15ChecklistPage(3, templateDetails.slice(0, 2), true);
+  const checklistPage4 = buildIpcComponentsPmP15ChecklistPage(4, templateDetails.slice(2, 4));
+  const checklistPage5 = buildIpcComponentsPmP15ChecklistPage(5, templateDetails.slice(4, 6));
+  const checklistPage6 = buildIpcComponentsPmP15ChecklistPage(6, templateDetails.slice(6), false, true, petugas);
+  const checklistPages = checklistPage3 + checklistPage4 + checklistPage5 + checklistPage6;
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>IPC Components — ${escapeHtml(prp.prp_code || reqId)}</title>
+    <style>
+      @page { size:A4 portrait; margin:10mm 12mm; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:Arial,sans-serif; font-size:9pt; color:#000; }
+      .ipc-print-page { height:270mm; page-break-after:always; break-after:page; overflow:hidden; }
+      .ipc-print-page:last-child { page-break-after:auto; break-after:auto; }
+      .ipc-header { height:25mm; display:grid; grid-template-columns:34mm 1fr 34mm; border:1px solid #000; margin-bottom:4mm; }
+      .ipc-header-logo { display:flex; align-items:center; justify-content:center; border-right:1px solid #000; }
+      .ipc-header-logo img { height:19mm; width:auto; }
+      .ipc-header-center { display:grid; grid-template-rows:repeat(3,1fr); text-align:center; font-weight:bold; }
+      .ipc-header-center div { display:flex; align-items:center; justify-content:center; border-bottom:1px solid #000; }
+      .ipc-header-center div:last-child { border-bottom:none; }
+      .ipc-header-page { display:flex; align-items:center; justify-content:center; border-left:1px solid #000; font-style:italic; text-align:center; }
+      .ipc-instruction-table, .ipc-checklist-table { width:100%; border-collapse:collapse; margin-bottom:4mm; }
+      .ipc-instruction-table th, .ipc-instruction-table td, .ipc-checklist-table th, .ipc-checklist-table td { border:1px solid #000; padding:1.2mm 1.5mm; vertical-align:middle; }
+      .ipc-instruction-table th, .ipc-checklist-table th { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .ipc-item-name { background:#dbe4f0; text-align:center; font-weight:bold; }
+      .ipc-note { font-style:italic; margin-top:3mm; }
+      .ipc-info { display:flex; gap:15mm; margin-bottom:4mm; }
+      .ipc-checklist-title { font-weight:bold; margin-bottom:3mm; }
+      .ipc-col-no { width:35px; }
+      .ipc-col-sn { width:165px; }
+      .ipc-col-step-title { text-align:center; }
+      .ipc-cell-no { text-align:center; }
+      .ipc-cell-sn { font-family:'Courier New',monospace; }
+      .ipc-cell-step { width:18mm; height:7mm; text-align:center; }
+      .ipc-legend { margin-top:4mm; }
+      .ipc-signatures { display:flex; justify-content:flex-end; margin-top:18mm; }
+      .ipc-sign-box { width:45%; text-align:center; }
+      .ipc-sign-space { height:13mm; }
+      .ipc-sign-line { border-top:1px solid #000; width:85%; margin:0 auto; }
+    </style></head><body>
+      ${instructionPage1}${instructionPage2}${checklistPages}
+      <script>window.onload=function(){setTimeout(function(){window.print();},500);};<\/script>
+    </body></html>`;
+
+  const w = window.open('', '_blank', 'width=1200,height=850');
+  if (!w) throw new Error('Popup print diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+async function printIpcComponentsPmS12FromReq(reqId) {
+  if (!reqId) {
+    showMessage('Pilih Request Production terlebih dahulu.', 'error');
+    return;
+  }
+  showLoading();
+  try {
+    const { data: prps, error } = await sb.from('production_prp')
+      .select('*')
+      .eq('req_id', reqId)
+      .order('created_date', { ascending: true });
+    if (error) throw error;
+    const prp = (prps || []).find(item => isPmS12Preproduction(item));
+    if (!prp) throw new Error('PRP PM S12 tidak ditemukan untuk Request Production ini.');
+    await printIpcComponentsPmS12(prp, reqId);
+  } catch (e) {
+    console.error('[IPC Components PM S12] print error:', e);
+    showMessage('Gagal mencetak IPC Components PM S12: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function printIpcComponentsIpS500FromReq(reqId) {
+  if (!reqId) {
+    showMessage('Pilih Request Production terlebih dahulu.', 'error');
+    return;
+  }
+  showLoading();
+  try {
+    const { data: prps, error } = await sb.from('production_prp')
+      .select('*')
+      .eq('req_id', reqId)
+      .order('created_date', { ascending: true });
+    if (error) throw error;
+    const prp = (prps || []).find(item => isIpS500Preproduction(item));
+    if (!prp) throw new Error('PRP IP S500 tidak ditemukan untuk Request Production ini.');
+    await printIpcComponentsIpS500(prp, reqId);
+  } catch (e) {
+    console.error('[IPC Components IP S500] print error:', e);
+    showMessage('Gagal mencetak IPC Components IP S500: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function printIpcComponentsSpS300FromReq(reqId) {
+  if (!reqId) {
+    showMessage('Pilih Request Production terlebih dahulu.', 'error');
+    return;
+  }
+  showLoading();
+  try {
+    const { data: prps, error } = await sb.from('production_prp')
+      .select('*')
+      .eq('req_id', reqId)
+      .order('created_date', { ascending: true });
+    if (error) throw error;
+    const prp = (prps || []).find(item => isSpS300Preproduction(item));
+    if (!prp) throw new Error('PRP SP S300 tidak ditemukan untuk Request Production ini.');
+    await printIpcComponentsSpS300(prp, reqId);
+  } catch (e) {
+    console.error('[IPC Components SP S300] print error:', e);
+    showMessage('Gagal mencetak IPC Components SP S300: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function printIpcComponentsPmP15FromReq(reqId) {
+  if (!reqId) {
+    showMessage('Pilih Request Production terlebih dahulu.', 'error');
+    return;
+  }
+  showLoading();
+  try {
+    const { data: prps, error } = await sb.from('production_prp')
+      .select('*')
+      .eq('req_id', reqId)
+      .order('created_date', { ascending: true });
+    if (error) throw error;
+    const prp = (prps || []).find(item => isPmP15Preproduction(item));
+    if (!prp) throw new Error('PRP PM P15 tidak ditemukan untuk Request Production ini.');
+    await printIpcComponentsPmP15(prp, reqId);
+  } catch (e) {
+    console.error('[IPC Components PM P15] print error:', e);
+    showMessage('Gagal mencetak IPC Components PM P15: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
 function printIpcReport() {
   if (!cachedIpcData) { showMessage('Load laporan IPC dulu sebelum print.', 'error'); return; }
   const data = cachedIpcData;
   const prp = data.prpList[0] || {};
+  if (isPmP15Preproduction(prp)) {
+    showLoading();
+    printIpcComponentsPmP15(prp, data.reqId)
+      .catch(e => { console.error('printIpcComponentsPmP15 error:', e); showMessage('Gagal mencetak IPC Components PM P15: ' + e.message, 'error'); })
+      .finally(() => hideLoading());
+    return;
+  }
+  if (isSpS300Preproduction(prp)) {
+    showLoading();
+    printIpcComponentsSpS300(prp, data.reqId)
+      .catch(e => { console.error('printIpcComponentsSpS300 error:', e); showMessage('Gagal mencetak IPC Components SP S300: ' + e.message, 'error'); })
+      .finally(() => hideLoading());
+    return;
+  }
+  if (isIpS500Preproduction(prp)) {
+    showLoading();
+    printIpcComponentsIpS500(prp, data.reqId)
+      .catch(e => { console.error('printIpcComponentsIpS500 error:', e); showMessage('Gagal mencetak IPC Components IP S500: ' + e.message, 'error'); })
+      .finally(() => hideLoading());
+    return;
+  }
+  if (isPmS12Preproduction(prp)) {
+    showLoading();
+    printIpcComponentsPmS12(prp, data.reqId)
+      .catch(e => { console.error('printIpcComponentsPmS12 error:', e); showMessage('Gagal mencetak IPC Components: ' + e.message, 'error'); })
+      .finally(() => hideLoading());
+    return;
+  }
   const petugas = (document.getElementById('ipcPetugas')?.value || '').trim() || '_______________';
 
   const groups = [];
@@ -7083,6 +11200,723 @@ async function printPerintahProduksi(orderId) {
   w.document.open(); w.document.write(html); w.document.close();
 }
 
+const PM_S12_DPB_ITEMS = [
+  { code: 'N-NABS1201', name: 'Front shell with LCD and inner boards', unit: '1 Set' },
+  { code: 'N-NABS1202', name: 'Power Supply Board + Connector Cable', unit: '1 Set' },
+  { code: 'N-NABS1203', name: 'Light Indicator', unit: '1 Pcs' },
+  { code: 'N-NABS1204', name: 'Speaker', unit: '1 Pcs' },
+  { code: 'N-NABS1205', name: 'Multiparameter Connector', unit: '1 Set' },
+  { code: 'N-NABS1206', name: 'Recorder + Casing', unit: '1 Set' },
+  { code: 'N-NABS1207', name: 'Back Shell Assembly', unit: '1 Set' },
+  { code: 'N-BATRYS12', name: 'Battery', unit: '1 Pcs' },
+  { code: 'N-PWERCORD', name: 'Power cord', unit: '1 Pcs' },
+  { code: 'N-BAUTSTS12', name: 'Baut set', unit: '1 Set' },
+  { code: 'N-LABELSS12', name: 'Labeling Set', unit: '1 Set' },
+  { code: 'N-BOXS12200', name: 'Box Kemasan', unit: '1 Pcs' },
+  { code: 'N-PEFOMS12', name: 'PE Foam', unit: '1 Set' },
+  { code: 'N-PLSTKKMAS', name: 'Plastik', unit: '1 Pcs' },
+  { code: 'N-251000009', name: 'Recording Paper', unit: '1 Pcs' }
+];
+
+const ECG_E65_DPB_ITEMS = [
+  { code: 'N-NABE6501', name: 'Front Shell with LCD', unit: '1 Set' },
+  { code: 'N-NABE6502', name: 'Power Supply Board', unit: '1 Set' },
+  { code: 'N-NABE6503', name: 'Speaker', unit: '1 Pcs' },
+  { code: 'N-NABE6504', name: 'Mainboard', unit: '1 Pcs' },
+  { code: 'N-NABE6505', name: 'ECG board', unit: '1 Set' },
+  { code: 'N-NABE6506', name: 'Backshell', unit: '1 Set' },
+  { code: 'N-BATRYE65', name: 'Battery', unit: '1 Pcs' },
+  { code: 'N-251000009', name: 'Recording Paper', unit: '1 Pcs' },
+  { code: 'N-111000006', name: 'Power Cord', unit: '1 Pcs' },
+  { code: 'N-BAUTSTE65', name: 'Baut Set', unit: '1 Set' },
+  { code: 'N-LABELSE65', name: 'Labeling Set', unit: '1 Set' },
+  { code: 'N-BOXE65200', name: 'Box Kemasan', unit: '1 Set' },
+  { code: 'N-PEFOME65', name: 'PE Foam', unit: '1 Set' },
+  { code: 'N-PLSTKKMAS', name: 'Plastik', unit: '1 Pcs' }
+];
+
+const WBP_302_DPB_ITEMS = [
+  { code: 'N-NABWBP30201', name: 'Front Shell', unit: '1 Set' },
+  { code: 'N-NABWBP30202', name: 'Back Shell', unit: '1 Set' },
+  { code: 'N-NABWBP30203', name: 'Pump with Mainboard', unit: '1 Set' },
+  { code: 'N-NABWBP30204', name: 'LCD Screen', unit: '1 Pcs' },
+  { code: 'N-NABWBP30205', name: 'Cuff', unit: '1 Pcs' },
+  { code: 'N-BAUTSTWBP', name: 'Baut Set', unit: '1 Set' },
+  { code: 'N-LABELSWBP', name: 'Labeling Set', unit: '1 Set' },
+  { code: 'N-BOXWBP200', name: 'Box Kemasan', unit: '1 Pcs' },
+  { code: 'N-PEFOMWBP', name: 'PE Foam', unit: '1 Set' },
+  { code: 'N-PLSTKKMAS', name: 'Plastik', unit: '1 Pcs' }
+];
+
+const PM_P15_DPB_ITEMS = [
+  { code: 'N-NABP1501', name: 'Front shell with LCD', unit: '1 Set' },
+  { code: 'N-NABP1502', name: 'Mainboard with Structure', unit: '1 Set' },
+  { code: 'N-NABP1503', name: 'Power Supply Board + Cable Connector', unit: '1 Set' },
+  { code: 'N-NABP1504', name: 'AC Connector', unit: '1 Pcs' },
+  { code: 'N-NABP1505', name: 'Back Shell', unit: '1 Set' },
+  { code: 'N-NABP1506', name: 'Modular Rack Assembly', unit: '1 Set' },
+  { code: 'N-NABP1507', name: 'Machine Base Assembly', unit: '1 Pcs' },
+  { code: 'N-NABP1508', name: 'P1 module (P1-06)', unit: '1 Pcs' },
+  { code: 'N-NABP1509', name: 'Recorder with Cable', unit: '1 Pcs' },
+  { code: 'N-BATTRYP15', name: 'Battery with Connector', unit: '1 Set' },
+  { code: 'N-PWERCORD', name: 'Power cord', unit: '1 Pcs' },
+  { code: 'N-BAUTSTP15', name: 'Baut Set', unit: '1 Set' },
+  { code: 'N-LABELSP15', name: 'Labeling Set', unit: '1 Set' },
+  { code: 'N-BOXP15200', name: 'Box Kemasan', unit: '1 Set' },
+  { code: 'N-PEFOMP15', name: 'PE Foam', unit: '1 Set' },
+  { code: 'N-PLSTKKMAS', name: 'Plastik', unit: '1 Set' }
+];
+
+const IP_S500_DPB_ITEMS = [
+  { code: 'N-NABS50001', name: 'Top Casing', unit: '1 Pcs' },
+  { code: 'N-NABS50002', name: 'Motor Module with LCD', unit: '1 Pcs' },
+  { code: 'N-NABS50003', name: 'Backshell with Mainboard Assembly', unit: '1 Set' },
+  { code: 'N-NABS50004', name: 'Power Supply Board + Case', unit: '1 Set' },
+  { code: 'N-NABS50005', name: 'Battery', unit: '1 Pcs' },
+  { code: 'N-NABS50007', name: 'Fixer', unit: '1 Pcs' },
+  { code: 'N-PWERCORD', name: 'Power Cord', unit: '1 Pcs' },
+  { code: 'N-BAUTSS500', name: 'Baut Set', unit: '1 Set' },
+  { code: 'N-LABELS500', name: 'Labeling Set', unit: '1 Pcs' },
+  { code: 'N-PEFMS300', name: 'PE Foam', unit: '1 Pcs' },
+  { code: 'N-PLSTKKMAS', name: 'Plastik', unit: '1 Pcs' },
+  { code: 'N-BXS500200', name: 'Box Kemas', unit: '1 Pcs' },
+  { code: 'N-NABS50006', name: 'Handle', unit: '1 Pcs' }
+];
+
+function isPmS12ProductionOrder(order) {
+  const model = String(order?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/, '').replace(/\s+/g, ' ');
+  return model === 'PM S12' || model === 'S12';
+}
+
+function isEcgE65ProductionOrder(order) {
+  const model = String(order?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/, '').replace(/\s+/g, ' ');
+  return model === 'ECG E65' || model === 'E65';
+}
+
+function isWbp302ProductionOrder(order) {
+  const model = String(order?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/, '').replace(/\s+/g, ' ');
+  return model === 'WBP 302' || model === 'WBP302';
+}
+
+function isPmP15ProductionOrder(order) {
+  const model = String(order?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/, '').replace(/\s+/g, ' ');
+  return model === 'PM P15' || model === 'P15' || model === 'PM 15';
+}
+
+function isIpS500ProductionOrder(order) {
+  const model = String(order?.model_type || '').trim().toUpperCase().replace(/^NAB\s+/, '').replace(/\s+/g, ' ');
+  return model === 'IP S500' || model === 'S500' || model === 'IP S500 ADT' || model === 'S500 ADT';
+}
+
+async function printDaftarPermintaanBarangProduksiPmS12(orderId, targetWindow = null) {
+  let order = (cacheProductionOrders || []).find(o => String(o.order_id) === String(orderId));
+  if (!order) {
+    const { data, error } = await sb.from('production_order').select('*').eq('order_id', orderId).maybeSingle();
+    if (error) throw new Error(error.message);
+    order = data;
+  }
+  if (!order) throw new Error('Perintah produksi tidak ditemukan.');
+  if (!isPmS12ProductionOrder(order)) return false;
+
+  const { data: requests, error } = await sb.from('production_material_request')
+    .select('l1_item_code, qty_requested')
+    .eq('req_type', 'LV2')
+    .eq('order_id', String(orderId));
+  if (error) throw new Error(error.message);
+
+  const requestQtyByCode = new Map();
+  (requests || []).forEach(r => {
+    const code = String(r.l1_item_code || '').trim().toUpperCase();
+    const qty = Number(r.qty_requested) || 0;
+    if (!code || qty <= 0) return;
+    requestQtyByCode.set(code, (requestQtyByCode.get(code) || 0) + qty);
+  });
+
+  const productionQty = Number(order.qty_production) || 0;
+  const rowsHtml = PM_S12_DPB_ITEMS.map((item, index) => {
+    const qty = requestQtyByCode.get(item.code) || productionQty;
+    return `<tr>
+      <td class="col-no">${index + 1}</td>
+      <td class="col-code">${escapeHtml(item.code)}</td>
+      <td class="col-name">${escapeHtml(item.name)}</td>
+      <td class="col-unit">${escapeHtml(item.unit)}</td>
+      <td class="col-qty">${qty}</td>
+      <td class="col-received"></td>
+    </tr>`;
+  }).join('');
+
+  const logoUrl = new URL('logo-nab.png', window.location.href).href;
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title></title>
+    <style>
+      @page { size: A4 portrait; margin: 0; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Arial, sans-serif; font-size: 10pt; color: #000; }
+      .sheet { width: 210mm; min-height: 297mm; padding: 14mm 15mm 12mm 15mm; position: relative; }
+      .nab-logo { position: absolute; top: 12mm; right: 15mm; width: 19mm; height: auto; }
+      .title { text-align: center; font-size: 14pt; font-weight: bold; margin: 0 0 7mm 0; }
+      .info { width: 100%; border-collapse: collapse; margin-bottom: 7mm; }
+      .info td { padding: 2px 0; font-size: 10pt; }
+      .info td:first-child { width: 38mm; font-weight: bold; }
+      table.items { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      table.items th, table.items td { border: 1px solid #000; padding: 4px 5px; vertical-align: middle; }
+      table.items th { text-align: center; font-weight: bold; }
+      table.items td { height: 7mm; }
+      .col-no { width: 15mm; text-align: center; }
+      .col-code { width: 48mm; font-family: 'Courier New', monospace; }
+      .col-name { width: 56mm; }
+      .col-unit { width: 20mm; text-align: center; }
+      .col-qty { width: 20mm; text-align: center; }
+      .col-received { width: 18mm; }
+      .signature { position: relative; height: 40mm; margin-top: 18mm; text-align: center; }
+      .signature-box { position: absolute; top: 0; width: 65mm; }
+      .signature-left { left: 55mm; }
+      .signature-right { left: 127mm; }
+      .signature-title { margin-bottom: 24mm; }
+      .signature-role { margin-bottom: 3mm; }
+      .signature-line { border-top: 1px solid #000; padding-top: 2px; }
+      .footer-code { position: absolute; left: 15mm; bottom: 8mm; font-size: 8pt; }
+      @media print {
+        body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      }
+    </style></head>
+    <body>
+      <div class="sheet">
+        <img class="nab-logo" src="${logoUrl}" alt="NAB" onerror="this.style.display='none'" />
+        <div class="title">DAFTAR PERMINTAAN BARANG PRODUKSI</div>
+        <table class="info">
+          <tr><td>Nama Produk</td><td>: NAB PATIENT MONITOR</td></tr>
+          <tr><td>Model/Type</td><td>: NAB PM S12</td></tr>
+          <tr><td>Kode Produksi</td><td>: ${escapeHtml(order.order_number || '-')}</td></tr>
+          <tr><td>Jumlah Produksi</td><td>: ${productionQty} Unit</td></tr>
+        </table>
+        <table class="items">
+          <thead><tr>
+            <th class="col-no">NO</th>
+            <th class="col-code">KODE STOK</th>
+            <th class="col-name">NAMA KOMPONEN</th>
+            <th class="col-unit">SATUAN</th>
+            <th class="col-qty">JUMLAH</th>
+            <th class="col-received">TERIMA<br>(PARAF)</th>
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="signature">
+          <div class="signature-box signature-left">
+            <div class="signature-title">Disetujui Oleh</div>
+            <div class="signature-role">Operasional Manager</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+          <div class="signature-box signature-right">
+            <div class="signature-title">Dibuat Oleh</div>
+            <div class="signature-role">Manager Produksi</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+        </div>
+        <div class="footer-code">NAB/PRD/FR/PBP.00</div>
+      </div>
+      <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 300); };<\/script>
+    </body></html>`;
+
+  const w = targetWindow || window.open('', '_blank', 'width=1000,height=850');
+  if (!w) throw new Error('Popup cetak diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  return true;
+}
+
+async function printDaftarPermintaanBarangProduksiEcgE65(orderId, targetWindow = null) {
+  let order = (cacheProductionOrders || []).find(o => String(o.order_id) === String(orderId));
+  if (!order) {
+    const { data, error } = await sb.from('production_order').select('*').eq('order_id', orderId).maybeSingle();
+    if (error) throw new Error(error.message);
+    order = data;
+  }
+  if (!order) throw new Error('Perintah produksi tidak ditemukan.');
+  if (!isEcgE65ProductionOrder(order)) return false;
+
+  const { data: requests, error } = await sb.from('production_material_request')
+    .select('l1_item_code, qty_requested')
+    .eq('req_type', 'LV2')
+    .eq('order_id', String(orderId));
+  if (error) throw new Error(error.message);
+
+  const requestQtyByCode = new Map();
+  (requests || []).forEach(r => {
+    const code = String(r.l1_item_code || '').trim().toUpperCase();
+    const qty = Number(r.qty_requested) || 0;
+    if (!code || qty <= 0) return;
+    requestQtyByCode.set(code, (requestQtyByCode.get(code) || 0) + qty);
+  });
+
+  const productionQty = Number(order.qty_production) || 0;
+  const rowsHtml = ECG_E65_DPB_ITEMS.map((item, index) => {
+    const qty = requestQtyByCode.get(item.code) || productionQty;
+    return `<tr>
+      <td class="col-no">${index + 1}</td>
+      <td class="col-code">${escapeHtml(item.code)}</td>
+      <td class="col-name">${escapeHtml(item.name)}</td>
+      <td class="col-unit">${escapeHtml(item.unit)}</td>
+      <td class="col-qty">${qty}</td>
+      <td class="col-received"></td>
+    </tr>`;
+  }).join('');
+
+  const logoUrl = new URL('logo-nab.png', window.location.href).href;
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title></title>
+    <style>
+      @page { size: A4 portrait; margin: 0; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Arial, sans-serif; font-size: 10pt; color: #000; }
+      .sheet { width: 210mm; min-height: 297mm; padding: 14mm 15mm 12mm 15mm; position: relative; }
+      .nab-logo { position: absolute; top: 12mm; right: 15mm; width: 19mm; height: auto; }
+      .title { text-align: center; font-size: 14pt; font-weight: bold; margin: 0 0 7mm 0; }
+      .info { width: 100%; border-collapse: collapse; margin-bottom: 7mm; }
+      .info td { padding: 2px 0; font-size: 10pt; }
+      .info td:first-child { width: 38mm; font-weight: bold; }
+      table.items { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      table.items thead { display: table-header-group; }
+      table.items th, table.items td { border: 1px solid #000; padding: 4px 5px; vertical-align: middle; }
+      table.items th { text-align: center; font-weight: bold; }
+      table.items tr { break-inside: avoid; page-break-inside: avoid; }
+      table.items td { height: 7mm; }
+      .col-no { width: 15mm; text-align: center; }
+      .col-code { width: 48mm; font-family: 'Courier New', monospace; }
+      .col-name { width: 56mm; }
+      .col-unit { width: 20mm; text-align: center; }
+      .col-qty { width: 20mm; text-align: center; }
+      .col-received { width: 18mm; }
+      .signature { position: relative; height: 40mm; margin-top: 18mm; text-align: center; }
+      .signature-box { position: absolute; top: 0; width: 65mm; }
+      .signature-left { left: 55mm; }
+      .signature-right { left: 127mm; }
+      .signature-title { margin-bottom: 24mm; }
+      .signature-role { margin-bottom: 3mm; }
+      .signature-line { border-top: 1px solid #000; padding-top: 2px; }
+      .footer-code { position: absolute; left: 15mm; bottom: 8mm; font-size: 8pt; }
+      @media print {
+        body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      }
+    </style></head>
+    <body>
+      <div class="sheet">
+        <img class="nab-logo" src="${logoUrl}" alt="NAB" onerror="this.style.display='none'" />
+        <div class="title">DAFTAR PERMINTAAN BARANG PRODUKSI</div>
+        <table class="info">
+          <tr><td>Nama Produk</td><td>: NAB ELECTROCARDIOGRAPH</td></tr>
+          <tr><td>Model/Type</td><td>: NAB ECG E65</td></tr>
+          <tr><td>Kode Produksi</td><td>: ${escapeHtml(order.order_number || '-')}</td></tr>
+          <tr><td>Jumlah Produksi</td><td>: ${productionQty} Unit</td></tr>
+        </table>
+        <table class="items">
+          <thead><tr>
+            <th class="col-no">NO</th>
+            <th class="col-code">KODE STOK</th>
+            <th class="col-name">NAMA KOMPONEN</th>
+            <th class="col-unit">SATUAN</th>
+            <th class="col-qty">JUMLAH</th>
+            <th class="col-received">TERIMA<br>(PARAF)</th>
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="signature">
+          <div class="signature-box signature-left">
+            <div class="signature-title">Disetujui Oleh</div>
+            <div class="signature-role">Operasional Manager</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+          <div class="signature-box signature-right">
+            <div class="signature-title">Dibuat Oleh</div>
+            <div class="signature-role">Manager Produksi</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+        </div>
+        <div class="footer-code">NAB/PRD/FR/PBP.00</div>
+      </div>
+      <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 300); };<\/script>
+    </body></html>`;
+
+  const w = targetWindow || window.open('', '_blank', 'width=1000,height=850');
+  if (!w) throw new Error('Popup cetak diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  return true;
+}
+
+async function printDaftarPermintaanBarangProduksiWbp302(orderId, targetWindow = null) {
+  let order = (cacheProductionOrders || []).find(o => String(o.order_id) === String(orderId));
+  if (!order) {
+    const { data, error } = await sb.from('production_order').select('*').eq('order_id', orderId).maybeSingle();
+    if (error) throw new Error(error.message);
+    order = data;
+  }
+  if (!order) throw new Error('Perintah produksi tidak ditemukan.');
+  if (!isWbp302ProductionOrder(order)) return false;
+
+  const { data: requests, error } = await sb.from('production_material_request')
+    .select('l1_item_code, qty_requested')
+    .eq('req_type', 'LV2')
+    .eq('order_id', String(orderId));
+  if (error) throw new Error(error.message);
+
+  const requestQtyByCode = new Map();
+  (requests || []).forEach(r => {
+    const code = String(r.l1_item_code || '').trim().toUpperCase();
+    const qty = Number(r.qty_requested) || 0;
+    if (!code || qty <= 0) return;
+    requestQtyByCode.set(code, (requestQtyByCode.get(code) || 0) + qty);
+  });
+
+  const productionQty = Number(order.qty_production) || 0;
+  const rowsHtml = WBP_302_DPB_ITEMS.map((item, index) => {
+    const qty = requestQtyByCode.get(item.code) || productionQty;
+    return `<tr>
+      <td class="col-no">${index + 1}</td>
+      <td class="col-code">${escapeHtml(item.code)}</td>
+      <td class="col-name">${escapeHtml(item.name)}</td>
+      <td class="col-unit">${escapeHtml(item.unit)}</td>
+      <td class="col-qty">${qty}</td>
+      <td class="col-received"></td>
+    </tr>`;
+  }).join('');
+
+  const logoUrl = new URL('logo-nab.png', window.location.href).href;
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title></title>
+    <style>
+      @page { size: A4 portrait; margin: 0; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Arial, sans-serif; font-size: 10pt; color: #000; }
+      .sheet { width: 210mm; min-height: 297mm; padding: 14mm 15mm 12mm 15mm; position: relative; }
+      .nab-logo { position: absolute; top: 12mm; right: 15mm; width: 19mm; height: auto; }
+      .title { text-align: center; font-size: 14pt; font-weight: bold; margin: 0 0 7mm 0; }
+      .info { width: 100%; border-collapse: collapse; margin-bottom: 7mm; }
+      .info td { padding: 2px 0; font-size: 10pt; }
+      .info td:first-child { width: 38mm; font-weight: bold; }
+      table.items { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      table.items thead { display: table-header-group; }
+      table.items th, table.items td { border: 1px solid #000; padding: 4px 5px; vertical-align: middle; }
+      table.items th { text-align: center; font-weight: bold; }
+      table.items tr { break-inside: avoid; page-break-inside: avoid; }
+      table.items td { height: 7mm; }
+      .col-no { width: 15mm; text-align: center; }
+      .col-code { width: 48mm; font-family: 'Courier New', monospace; }
+      .col-name { width: 56mm; }
+      .col-unit { width: 20mm; text-align: center; }
+      .col-qty { width: 20mm; text-align: center; }
+      .col-received { width: 18mm; }
+      .signature { position: relative; height: 40mm; margin-top: 18mm; text-align: center; }
+      .signature-box { position: absolute; top: 0; width: 65mm; }
+      .signature-left { left: 55mm; }
+      .signature-right { left: 127mm; }
+      .signature-title { margin-bottom: 24mm; }
+      .signature-role { margin-bottom: 3mm; }
+      .signature-line { border-top: 1px solid #000; padding-top: 2px; }
+      .footer-code { position: absolute; left: 15mm; bottom: 8mm; font-size: 8pt; }
+      @media print {
+        body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      }
+    </style></head>
+    <body>
+      <div class="sheet">
+        <img class="nab-logo" src="${logoUrl}" alt="NAB" onerror="this.style.display='none'" />
+        <div class="title">DAFTAR PERMINTAAN BARANG PRODUKSI</div>
+        <table class="info">
+          <tr><td>Nama Produk</td><td>: NAB BLOOD PRESSURE MONITOR</td></tr>
+          <tr><td>Model/Type</td><td>: NAB WBP 302</td></tr>
+          <tr><td>Kode Produksi</td><td>: ${escapeHtml(order.order_number || '-')}</td></tr>
+          <tr><td>Jumlah Produksi</td><td>: ${productionQty} Unit</td></tr>
+        </table>
+        <table class="items">
+          <thead><tr>
+            <th class="col-no">NO</th>
+            <th class="col-code">KODE STOK</th>
+            <th class="col-name">NAMA KOMPONEN</th>
+            <th class="col-unit">SATUAN</th>
+            <th class="col-qty">JUMLAH</th>
+            <th class="col-received">TERIMA<br>(PARAF)</th>
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="signature">
+          <div class="signature-box signature-left">
+            <div class="signature-title">Disetujui Oleh</div>
+            <div class="signature-role">Operasional Manager</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+          <div class="signature-box signature-right">
+            <div class="signature-title">Dibuat Oleh</div>
+            <div class="signature-role">Manager Produksi</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+        </div>
+        <div class="footer-code">NAB/PRD/FR/PBP.00</div>
+      </div>
+      <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 300); };<\/script>
+    </body></html>`;
+
+  const w = targetWindow || window.open('', '_blank', 'width=1000,height=850');
+  if (!w) throw new Error('Popup cetak diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  return true;
+}
+
+async function printDaftarPermintaanBarangProduksiPmP15(orderId, targetWindow = null) {
+  let order = (cacheProductionOrders || []).find(o => String(o.order_id) === String(orderId));
+  if (!order) {
+    const { data, error } = await sb.from('production_order').select('*').eq('order_id', orderId).maybeSingle();
+    if (error) throw new Error(error.message);
+    order = data;
+  }
+  if (!order) throw new Error('Perintah produksi tidak ditemukan.');
+  if (!isPmP15ProductionOrder(order)) return false;
+
+  const { data: requests, error } = await sb.from('production_material_request')
+    .select('l1_item_code, qty_requested')
+    .eq('req_type', 'LV2')
+    .eq('order_id', String(orderId));
+  if (error) throw new Error(error.message);
+
+  const requestQtyByCode = new Map();
+  (requests || []).forEach(r => {
+    const code = String(r.l1_item_code || '').trim().toUpperCase();
+    const qty = Number(r.qty_requested) || 0;
+    if (!code || qty <= 0) return;
+    requestQtyByCode.set(code, (requestQtyByCode.get(code) || 0) + qty);
+  });
+
+  const productionQty = Number(order.qty_production) || 0;
+  const rowsHtml = PM_P15_DPB_ITEMS.map((item, index) => {
+    const qty = requestQtyByCode.get(item.code) || productionQty;
+    return `<tr>
+      <td class="col-no">${index + 1}</td>
+      <td class="col-code">${escapeHtml(item.code)}</td>
+      <td class="col-name">${escapeHtml(item.name)}</td>
+      <td class="col-unit">${escapeHtml(item.unit)}</td>
+      <td class="col-qty">${qty}</td>
+      <td class="col-received"></td>
+    </tr>`;
+  }).join('');
+
+  const logoUrl = new URL('logo-nab.png', window.location.href).href;
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title></title>
+    <style>
+      @page { size: A4 portrait; margin: 0; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Arial, sans-serif; font-size: 10pt; color: #000; }
+      .sheet { width: 210mm; min-height: 297mm; padding: 14mm 15mm 12mm 15mm; position: relative; }
+      .nab-logo { position: absolute; top: 12mm; right: 15mm; width: 19mm; height: auto; }
+      .title { text-align: center; font-size: 14pt; font-weight: bold; margin: 0 0 7mm 0; }
+      .info { width: 100%; border-collapse: collapse; margin-bottom: 7mm; }
+      .info td { padding: 2px 0; font-size: 10pt; }
+      .info td:first-child { width: 38mm; font-weight: bold; }
+      table.items { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      table.items thead { display: table-header-group; }
+      table.items th, table.items td { border: 1px solid #000; padding: 4px 5px; vertical-align: middle; }
+      table.items th { text-align: center; font-weight: bold; }
+      table.items tr { break-inside: avoid; page-break-inside: avoid; }
+      table.items td { height: 7mm; }
+      .col-no { width: 15mm; text-align: center; }
+      .col-code { width: 48mm; font-family: 'Courier New', monospace; }
+      .col-name { width: 56mm; }
+      .col-unit { width: 20mm; text-align: center; }
+      .col-qty { width: 20mm; text-align: center; }
+      .col-received { width: 18mm; }
+      .signature { position: relative; height: 40mm; margin-top: 18mm; text-align: center; }
+      .signature-box { position: absolute; top: 0; width: 65mm; }
+      .signature-left { left: 55mm; }
+      .signature-right { left: 127mm; }
+      .signature-title { margin-bottom: 24mm; }
+      .signature-role { margin-bottom: 3mm; }
+      .signature-line { border-top: 1px solid #000; padding-top: 2px; }
+      .footer-code { position: absolute; left: 15mm; bottom: 8mm; font-size: 8pt; }
+      @media print {
+        body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      }
+    </style></head>
+    <body>
+      <div class="sheet">
+        <img class="nab-logo" src="${logoUrl}" alt="NAB" onerror="this.style.display='none'" />
+        <div class="title">DAFTAR PERMINTAAN BARANG PRODUKSI</div>
+        <table class="info">
+          <tr><td>Nama Produk</td><td>: NAB PATIENT MONITOR</td></tr>
+          <tr><td>Model/Type</td><td>: NAB PM P15</td></tr>
+          <tr><td>Kode Produksi</td><td>: ${escapeHtml(order.order_number || '-')}</td></tr>
+          <tr><td>Jumlah Produksi</td><td>: ${productionQty} Unit</td></tr>
+        </table>
+        <table class="items">
+          <thead><tr>
+            <th class="col-no">NO</th>
+            <th class="col-code">KODE STOK</th>
+            <th class="col-name">NAMA KOMPONEN</th>
+            <th class="col-unit">SATUAN</th>
+            <th class="col-qty">JUMLAH</th>
+            <th class="col-received">TERIMA<br>(PARAF)</th>
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="signature">
+          <div class="signature-box signature-left">
+            <div class="signature-title">Disetujui Oleh</div>
+            <div class="signature-role">Operasional Manager</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+          <div class="signature-box signature-right">
+            <div class="signature-title">Dibuat Oleh</div>
+            <div class="signature-role">Manager Produksi</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+        </div>
+        <div class="footer-code">NAB/PRD/FR/PBP.00</div>
+      </div>
+      <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 300); };<\/script>
+    </body></html>`;
+
+  const w = targetWindow || window.open('', '_blank', 'width=1000,height=850');
+  if (!w) throw new Error('Popup cetak diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  return true;
+}
+
+async function printDaftarPermintaanBarangProduksiIpS500(orderId, targetWindow = null) {
+  let order = (cacheProductionOrders || []).find(o => String(o.order_id) === String(orderId));
+  if (!order) {
+    const { data, error } = await sb.from('production_order').select('*').eq('order_id', orderId).maybeSingle();
+    if (error) throw new Error(error.message);
+    order = data;
+  }
+  if (!order) throw new Error('Perintah produksi tidak ditemukan.');
+  if (!isIpS500ProductionOrder(order)) return false;
+
+  const { data: requests, error } = await sb.from('production_material_request')
+    .select('l1_item_code, qty_requested')
+    .eq('req_type', 'LV2')
+    .eq('order_id', String(orderId));
+  if (error) throw new Error(error.message);
+
+  const requestQtyByCode = new Map();
+  (requests || []).forEach(r => {
+    const code = String(r.l1_item_code || '').trim().toUpperCase();
+    const qty = Number(r.qty_requested) || 0;
+    if (!code || qty <= 0) return;
+    requestQtyByCode.set(code, (requestQtyByCode.get(code) || 0) + qty);
+  });
+
+  const productionQty = Number(order.qty_production) || 0;
+  const rowsHtml = IP_S500_DPB_ITEMS.map((item, index) => {
+    const qty = requestQtyByCode.get(item.code) || productionQty;
+    return `<tr>
+      <td class="col-no">${index + 1}</td>
+      <td class="col-code">${escapeHtml(item.code)}</td>
+      <td class="col-name">${escapeHtml(item.name)}</td>
+      <td class="col-unit">${escapeHtml(item.unit)}</td>
+      <td class="col-qty">${qty}</td>
+      <td class="col-received"></td>
+    </tr>`;
+  }).join('');
+
+  const logoUrl = new URL('logo-nab.png', window.location.href).href;
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title></title>
+    <style>
+      @page { size: A4 portrait; margin: 0; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Arial, sans-serif; font-size: 10pt; color: #000; }
+      .sheet { width: 210mm; min-height: 297mm; padding: 14mm 15mm 12mm 15mm; position: relative; }
+      .nab-logo { position: absolute; top: 12mm; right: 15mm; width: 19mm; height: auto; }
+      .title { text-align: center; font-size: 14pt; font-weight: bold; margin: 0 0 7mm 0; }
+      .info { width: 100%; border-collapse: collapse; margin-bottom: 7mm; }
+      .info td { padding: 2px 0; font-size: 10pt; }
+      .info td:first-child { width: 38mm; font-weight: bold; }
+      table.items { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      table.items thead { display: table-header-group; }
+      table.items th, table.items td { border: 1px solid #000; padding: 4px 5px; vertical-align: middle; }
+      table.items th { text-align: center; font-weight: bold; }
+      table.items tr { break-inside: avoid; page-break-inside: avoid; }
+      table.items td { height: 7mm; }
+      .col-no { width: 15mm; text-align: center; }
+      .col-code { width: 48mm; font-family: 'Courier New', monospace; }
+      .col-name { width: 56mm; }
+      .col-unit { width: 20mm; text-align: center; }
+      .col-qty { width: 20mm; text-align: center; }
+      .col-received { width: 18mm; }
+      .signature { position: relative; height: 40mm; margin-top: 18mm; text-align: center; }
+      .signature-box { position: absolute; top: 0; width: 65mm; }
+      .signature-left { left: 55mm; }
+      .signature-right { left: 127mm; }
+      .signature-title { margin-bottom: 24mm; }
+      .signature-role { margin-bottom: 3mm; }
+      .signature-line { border-top: 1px solid #000; padding-top: 2px; }
+      .footer-code { position: absolute; left: 15mm; bottom: 8mm; font-size: 8pt; }
+      @media print {
+        body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      }
+    </style></head>
+    <body>
+      <div class="sheet">
+        <img class="nab-logo" src="${logoUrl}" alt="NAB" onerror="this.style.display='none'" />
+        <div class="title">DAFTAR PERMINTAAN BARANG PRODUKSI</div>
+        <table class="info">
+          <tr><td>Nama Produk</td><td>: NAB INFUSION PUMP</td></tr>
+          <tr><td>Model/Type</td><td>: NAB IP S500</td></tr>
+          <tr><td>Kode Produksi</td><td>: ${escapeHtml(order.order_number || '-')}</td></tr>
+          <tr><td>Jumlah Produksi</td><td>: ${productionQty} Unit</td></tr>
+        </table>
+        <table class="items">
+          <thead><tr>
+            <th class="col-no">NO</th>
+            <th class="col-code">KODE STOK</th>
+            <th class="col-name">NAMA KOMPONEN</th>
+            <th class="col-unit">SATUAN</th>
+            <th class="col-qty">JUMLAH</th>
+            <th class="col-received">TERIMA<br>(PARAF)</th>
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="signature">
+          <div class="signature-box signature-left">
+            <div class="signature-title">Disetujui Oleh</div>
+            <div class="signature-role">Operasional Manager</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+          <div class="signature-box signature-right">
+            <div class="signature-title">Dibuat Oleh</div>
+            <div class="signature-role">Manager Produksi</div>
+            <div class="signature-line">&nbsp;</div>
+          </div>
+        </div>
+        <div class="footer-code">NAB/PRD/FR/PBP.00</div>
+      </div>
+      <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 300); };<\/script>
+    </body></html>`;
+
+  const w = targetWindow || window.open('', '_blank', 'width=1000,height=850');
+  if (!w) throw new Error('Popup cetak diblokir browser.');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  return true;
+}
+
+async function printDaftarPermintaanBarangProduksi(orderId) {
+  let order = (cacheProductionOrders || []).find(o => String(o.order_id) === String(orderId));
+  if (!order) {
+    const { data, error } = await sb.from('production_order').select('*').eq('order_id', orderId).maybeSingle();
+    if (error) throw new Error(error.message);
+    order = data;
+  }
+  if (!order) throw new Error('Perintah produksi tidak ditemukan.');
+  if (isPmS12ProductionOrder(order)) return printDaftarPermintaanBarangProduksiPmS12(orderId);
+  if (isEcgE65ProductionOrder(order)) return printDaftarPermintaanBarangProduksiEcgE65(orderId);
+  if (isWbp302ProductionOrder(order)) return printDaftarPermintaanBarangProduksiWbp302(orderId);
+  if (isPmP15ProductionOrder(order)) return printDaftarPermintaanBarangProduksiPmP15(orderId);
+  if (isIpS500ProductionOrder(order)) return printDaftarPermintaanBarangProduksiIpS500(orderId);
+  throw new Error(`Template DPB untuk model ${order.model_type || '-'} belum tersedia.`);
+}
+
 // ================================================================
 // KPI PRODUCTION
 // ================================================================
@@ -7411,6 +12245,12 @@ window.onChecklistResult = onChecklistResult;
 window.onChecklistNote = onChecklistNote;
 window.submitChecklist = submitChecklist;
 window.requestQcForUnit = requestQcForUnit;
+window.openProductionServiceRequest = openProductionServiceRequest;
+window.requestProductionServiceFromSetting = requestProductionServiceFromSetting;
+window.requestProductionServiceFromPostProductionQc = requestProductionServiceFromPostProductionQc;
+window.closeProductionServiceRequestModal = closeProductionServiceRequestModal;
+window.submitProductionServiceRequest = submitProductionServiceRequest;
+window.loadProductionErrors = loadProductionErrors;
 window.confirmQcToFinishGood = confirmQcToFinishGood;
 window.sendFinishGoodToInventory = sendFinishGoodToInventory;
 window.loadFinishGoodList = loadFinishGoodList;
@@ -7420,6 +12260,12 @@ window.closeParafModal = closeParafModal;
 window.saveParafGudang = saveParafGudang;
 window.deleteProductionOrder = deleteProductionOrder;
 window.printPerintahProduksi = printPerintahProduksi;
+window.printDaftarPermintaanBarangProduksiPmS12 = printDaftarPermintaanBarangProduksiPmS12;
+window.printDaftarPermintaanBarangProduksiEcgE65 = printDaftarPermintaanBarangProduksiEcgE65;
+window.printDaftarPermintaanBarangProduksiWbp302 = printDaftarPermintaanBarangProduksiWbp302;
+window.printDaftarPermintaanBarangProduksiPmP15 = printDaftarPermintaanBarangProduksiPmP15;
+window.printDaftarPermintaanBarangProduksiIpS500 = printDaftarPermintaanBarangProduksiIpS500;
+window.printDaftarPermintaanBarangProduksi = printDaftarPermintaanBarangProduksi;
 window.openCreatePerintahProduksi = openCreatePerintahProduksi;
 window.closeCreatePerintahProduksi = closeCreatePerintahProduksi;
 window.onPrpSelectedForOrder = onPrpSelectedForOrder;
@@ -7446,10 +12292,28 @@ window.loadPreProdExecList = loadPreProdExecList;
 window.openInputRakitModal = openInputRakitModal;
 window.closeInputRakitModal = closeInputRakitModal;
 window.submitInputHasilRakit = submitInputHasilRakit;
+window.openIpcSerialModal = openIpcSerialModal;
+window.closeIpcSerialModal = closeIpcSerialModal;
+window.saveIpcSerialList = saveIpcSerialList;
 window.refreshL1FinalAsm = refreshL1FinalAsm;
 window.loadL1FinalAsmList = loadL1FinalAsmList;
 window.loadIpcReport = loadIpcReport;
 window.printIpcReport = printIpcReport;
+window.printIpcComponentsPmS12FromReq = printIpcComponentsPmS12FromReq;
+window.printIpcComponentsIpS500FromReq = printIpcComponentsIpS500FromReq;
+window.printIpcComponentsSpS300FromReq = printIpcComponentsSpS300FromReq;
+window.printIpcComponentsPmP15FromReq = printIpcComponentsPmP15FromReq;
+window.printHasilPreProductionPmS12FromReq = printHasilPreProductionPmS12FromReq;
+window.printHasilPreProductionIpS500FromReq = printHasilPreProductionIpS500FromReq;
+window.printHasilPreProductionSpS300FromReq = printHasilPreProductionSpS300FromReq;
+window.printHasilPreProductionPmP15FromReq = printHasilPreProductionPmP15FromReq;
+window.isPmS12Preproduction = isPmS12Preproduction;
+window.isIpS500Preproduction = isIpS500Preproduction;
+window.isSpS300Preproduction = isSpS300Preproduction;
+window.isPmP15Preproduction = isPmP15Preproduction;
+window.isIpS500Preproduction = isIpS500Preproduction;
+window.isSpS300Preproduction = isSpS300Preproduction;
+window.isPmP15Preproduction = isPmP15Preproduction;
 window.exportIpcCsv = exportIpcCsv;
 window.renderIpcMatrix = renderIpcMatrix;
 window.loadProductionQcTab = loadProductionQcTab;
@@ -7522,6 +12386,12 @@ window.closeInfusionPumpSettingModal = closeInfusionPumpSettingModal;
 window.openInfusionPumpPostProductionQcForSn = openInfusionPumpPostProductionQcForSn;
 window.saveInfusionPumpPostProductionQc = saveInfusionPumpPostProductionQc;
 window.closeInfusionPumpPostProductionQcModal = closeInfusionPumpPostProductionQcModal;
+window.openSpS300PostProductionQcForSn = openSpS300PostProductionQcForSn;
+window.saveSpS300PostProductionQc = saveSpS300PostProductionQc;
+window.closeSpS300PostProductionQcModal = closeSpS300PostProductionQcModal;
+window.openSpS300SettingForSn = openSpS300SettingForSn;
+window.saveSpS300Setting = saveSpS300Setting;
+window.closeSpS300SettingModal = closeSpS300SettingModal;
 window.openProductionUnitQcCheckForSn = openProductionUnitQcCheckForSn;
 window.saveProductionUnitQcCheck = saveProductionUnitQcCheck;
 window.closeProductionUnitQcCheckModal = closeProductionUnitQcCheckModal;

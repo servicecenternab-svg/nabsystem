@@ -43,8 +43,8 @@
     .tab-item:hover { color: #E2E8F0; background: rgba(59,130,246,0.1); }
     .tab-item.active { color: #FFFFFF; background: linear-gradient(135deg,#2563EB,#1D4ED8); box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
     .tab-item.active i { color: #FFFFFF; }
-    .tab-item.btn-exit { background: rgba(220,38,38,0.12); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.35); margin-top: 0.5rem; }
-    .tab-item.btn-exit i { color: #EF4444; }
+    .tab-item.btn-exit { background: #DC2626; color: #FFFFFF; border: 1px solid #EF4444; margin-top: 6rem; }
+    .tab-item.btn-exit i { color: #FFFFFF; }
     .tab-item.btn-exit:hover { background: rgba(220,38,38,0.28); color: #FFFFFF; border-color: #EF4444; }
     .tab-item.btn-exit:hover i { color: #FFFFFF; }
     .sidebar-divider { height: 1px; background: linear-gradient(90deg,transparent,rgba(239,68,68,0.35),transparent); margin: 0.65rem 0.25rem 0.15rem 0.25rem; }
@@ -117,7 +117,7 @@
       .sidebar-tabs { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 0.55rem; gap: 0.4rem; border-radius: 16px; position: sticky; top: 0; z-index: 50; }
       .tab-item { width: auto; flex-shrink: 0; white-space: nowrap; padding: 0.55rem 0.9rem; font-size: 0.78rem; border-radius: 30px; gap: 6px; }
       .tab-item i { font-size: 0.85rem; width: auto; }
-      .tab-item.btn-exit { margin-top: 0; margin-left: 0; }
+      .tab-item.btn-exit { margin-top: 0; margin-left: 6rem; }
       .form-body { padding: 1rem; }
     }
     @media (max-width: 768px) {
@@ -189,7 +189,7 @@
       </button>
       <div class="sidebar-divider"></div>
       <button type="button" class="tab-item btn-exit" onclick="confirmExit()">
-        <i class="fas fa-sign-out-alt"></i> Keluar ke Menu Utama
+        <i class="fas fa-arrow-left"></i> Kembali Ke Menu Utama
       </button>
     </div>
 

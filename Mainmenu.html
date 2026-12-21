@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1120" />
   <title>Main Navigation Hub · NAB ERP SYSTEM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
@@ -738,6 +739,10 @@
         <div class="left-info"><i class="fas fa-industry main-icon"></i><span>Production</span></div>
         <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
       </button>
+      <button class="menu-item" data-menu="unit_traceability">
+        <div class="left-info"><i class="fas fa-barcode main-icon"></i><span>UNIT TRACEABILITY</span></div>
+        <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
+      </button>
       <button class="menu-item" data-menu="calibration">
         <div class="left-info"><i class="fas fa-tachometer-alt main-icon"></i><span>Calibration</span></div>
         <i class="fas fa-chevron-right" style="font-size: 0.75rem;"></i>
@@ -847,6 +852,55 @@
   try { currentUser = JSON.parse(sessionData || '{}'); } catch (e) { window.location.href = 'index.html'; }
   if (!currentUser.user_id) { window.location.href = 'index.html'; }
 
+  async function refreshCurrentUserPermissions() {
+    try {
+      if (!window.supabase) return;
+      const permissionClient = window.supabase.createClient(
+        'https://vwhqesnfmbkstivudyne.supabase.co',
+        'sb_publishable_bt6cOCXJPNB0tzdIM9V9PQ_1S2VospR'
+      );
+
+      const { data: mappings, error: roleError } = await permissionClient.from('user_role')
+        .select('role_id, master_role!inner(role_name)')
+        .eq('user_id', currentUser.user_id);
+      if (roleError) throw roleError;
+
+      const roleIds = [...new Set((mappings || []).map(row => row.role_id).filter(Boolean))];
+      const roles = [...(Array.isArray(currentUser.roles) ? currentUser.roles : [])];
+      (mappings || []).forEach(row => {
+        const roleName = row.master_role && row.master_role.role_name;
+        if (roleName && !roles.includes(roleName)) roles.push(roleName);
+      });
+
+      let rolePermissions = [];
+      if (roleIds.length) {
+        const { data, error } = await permissionClient.from('role_permission')
+          .select('menu, access')
+          .in('role_id', roleIds);
+        if (error) throw error;
+        rolePermissions = data || [];
+      }
+
+      const priority = { NONE: 0, READ: 1, WRITE: 2, UPDATE: 2, DELETE: 2, FULL: 3 };
+      const merged = new Map();
+      [...(currentUser.permissions || []), ...rolePermissions].forEach(permission => {
+        if (!permission || !permission.menu) return;
+        const menu = String(permission.menu).trim().toLowerCase();
+        const access = String(permission.access || 'NONE').trim().toUpperCase();
+        const normalizedAccess = Object.prototype.hasOwnProperty.call(priority, access) ? access : 'NONE';
+        if (!merged.has(menu) || priority[normalizedAccess] > priority[merged.get(menu)]) {
+          merged.set(menu, normalizedAccess);
+        }
+      });
+
+      currentUser.roles = roles;
+      currentUser.permissions = Array.from(merged, ([menu, access]) => ({ menu, access }));
+      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    } catch (error) {
+      console.warn('Gagal memperbarui permission role; memakai sesi tersimpan.', error);
+    }
+  }
+
   // ============================================================
   // MAPPING MENU → URL & METADATA
   // ============================================================
@@ -857,6 +911,7 @@
     finance:     { title: "Finance & Accounting", subtitle: "Invoice, pembayaran, laporan keuangan", icon: "fas fa-file-invoice-dollar", color: "#0EA5E9", url: "finance.html" },
     inventory:   { title: "Inventory & Stock Control", subtitle: "Master sparepart, BOM, mutasi bahan baku", icon: "fas fa-boxes-stacked", color: "#3B82F6", url: "INVENTORY.html" },
     production:  { title: "Production Division", subtitle: "Perakitan 7-tahap, stopwatch, serial number", icon: "fas fa-industry", color: "#10B981", url: "PRODUCTION.html" },
+    unit_traceability: { title: "UNIT TRACEABILITY", subtitle: "Riwayat unit berdasarkan SN pabrikan atau SN produksi", icon: "fas fa-barcode", color: "#06B6D4", url: "UNIT_TRACEABILITY.html" },
     calibration: { title: "Calibration & Quality Assurance", subtitle: "QC & sertifikasi kalibrasi", icon: "fas fa-tachometer-alt", color: "#6366F1", url: "qc.html" },
     service:     { title: "Service & Maintenance", subtitle: "Perbaikan unit, sparepart, KPI teknisi", icon: "fas fa-screwdriver-wrench", color: "#FCD34D", url: "service.html" },
     rnd:         { title: "Research & Development", subtitle: "Riset produk, prototyping, testing", icon: "fas fa-flask-vial", color: "#A855F7", url: "rnd.html" },
@@ -916,7 +971,8 @@
   // ============================================================
   function getAccessLevel(menu) {
     if (!currentUser.permissions) return null;
-    const p = currentUser.permissions.find(p => p.menu === menu);
+    const permissionMenu = menu === 'unit_traceability' ? 'production' : menu;
+    const p = currentUser.permissions.find(p => p.menu === permissionMenu);
     return p ? String(p.access).toUpperCase() : null;
   }
   function hasAccess(menu) {
@@ -1104,7 +1160,7 @@
   // ============================================================
   // INIT
   // ============================================================
-  window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('sidebarMenu').addEventListener('click', (e) => {
       const btn = e.target.closest('.menu-item');
       if (!btn) return;
@@ -1130,6 +1186,7 @@
     });
 
     initSettingPanel();
+    await refreshCurrentUserPermissions();
     initUI();
   });
 

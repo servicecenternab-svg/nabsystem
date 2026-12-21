@@ -22,7 +22,8 @@
     .sidebar,.card { background:rgba(17,24,39,.92); border:1px solid #334155; border-radius:16px; }
     .sidebar { padding:.75rem; display:flex; flex-direction:column; gap:.45rem; }
     .manager-qc-tab { width:100%; border:0; border-radius:10px; background:transparent; color:#94A3B8; padding:.8rem .9rem; text-align:left; font-family:inherit; font-weight:700; cursor:pointer; }
-    .manager-qc-tab i { width:25px; }
+    .manager-qc-tab.return-menu { margin-top:6rem; padding:.85rem 1rem; border-radius:12px; background:#DC2626; color:#FFFFFF; border:1px solid #EF4444; font-size:.9rem; font-weight:600; }
+    .manager-qc-tab.return-menu i { width:20px; font-size:1.1rem; }
     .manager-qc-tab:hover,.manager-qc-tab.active { background:#4C1D95; color:white; }
     .card { overflow:hidden; }
     .card-header { padding:1rem 1.25rem; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; }
@@ -38,7 +39,7 @@
     .btn-success { background:#059669; }
     .btn-secondary { background:#475569; }
     .btn-warning { background:#B45309; }
-    @media(max-width:800px){ .shell{padding:.75rem}.header{align-items:flex-start}.layout{grid-template-columns:1fr}.sidebar{flex-direction:row;overflow-x:auto}.manager-qc-tab{width:auto;white-space:nowrap}.card-body{padding:.75rem}.user-role{display:none} }
+    @media(max-width:800px){ .shell{padding:.75rem}.header{align-items:flex-start}.layout{grid-template-columns:1fr}.sidebar{flex-direction:row;overflow-x:auto}.manager-qc-tab{width:auto;white-space:nowrap}.manager-qc-tab.return-menu{margin-top:0;margin-left:6rem;padding:.55rem .9rem;border-radius:30px;font-size:.78rem}.card-body{padding:.75rem}.user-role{display:none} }
   </style>
 </head>
 <body>
@@ -60,7 +61,7 @@
       <aside class="sidebar">
         <button class="manager-qc-tab active" data-manager-panel="managerQcDashboardPanel" onclick="switchManagerQcPanel('managerQcDashboardPanel')"><i class="fas fa-chart-line"></i> Dashboard</button>
         <button class="manager-qc-tab" data-manager-panel="managerQcApprovalPanel" onclick="switchManagerQcPanel('managerQcApprovalPanel')"><i class="fas fa-file-signature"></i> Approval FIR</button>
-        <button class="manager-qc-tab" onclick="location.href='Mainmenu.html'"><i class="fas fa-arrow-left"></i> Menu Utama</button>
+        <button class="manager-qc-tab return-menu" onclick="location.href='Mainmenu.html'"><i class="fas fa-arrow-left"></i> Kembali Ke Menu Utama</button>
       </aside>
       <section class="card">
         <div class="manager-qc-panel active" id="managerQcDashboardPanel">
