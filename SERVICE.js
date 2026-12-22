@@ -1988,19 +1988,130 @@ async function loadRequestService() {
     const container = document.getElementById("requestServiceContainer");
     if (!container) return;
 
-    const { data, error } = await supabase
-      .from('request')
-      .select('*')
-      .order('tanggal_request', { ascending: false });
-
-    if (error) {
-      console.error("Gagal mengambil data dari request:", error);
-      return;
+    const data = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data: page, error } = await supabase
+        .from('request')
+        .select('*')
+        .order('tanggal_request', { ascending: false })
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) {
+        console.error("Gagal mengambil data dari request:", error);
+        throw error;
+      }
+      data.push(...(page || []));
+      if (!page || page.length < pageSize) break;
     }
-    renderRequestService(data || []);
+
+    const migration = await migrateLegacyQcfRequestIds(data);
+    renderRequestService(migration.rows);
+    if (migration.migratedCount > 0) {
+      showMessage(`✅ ${migration.migratedCount} Request ID lama berhasil diperbarui ke format SRV.`, "success");
+      await fetchActiveServices();
+    }
   } catch(err) {
     console.error("REQUEST ERROR:", err);
+    const container = document.getElementById("requestServiceContainer");
+    if (container) {
+      container.innerHTML = `<div style="color:#FCA5A5;padding:1rem;">Gagal memuat atau memperbarui Request ID: ${escapeHtml(err.message || err)}</div>`;
+    }
   }
+}
+
+function getServiceRequestYear(dateValue) {
+  const value = String(dateValue || "");
+  const leadingYear = value.match(/^(\d{4})/);
+  if (leadingYear) return Number(leadingYear[1]);
+  const trailingYear = value.match(/(\d{4})$/);
+  return trailingYear ? Number(trailingYear[1]) : new Date().getFullYear();
+}
+
+function getRequestDateSortValue(dateValue) {
+  const value = String(dateValue || "");
+  const isoDate = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoDate) return Date.UTC(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3]));
+  const localDate = value.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (localDate) return Date.UTC(Number(localDate[3]), Number(localDate[2]) - 1, Number(localDate[1]));
+  return 0;
+}
+
+function getServiceRequestCode(division) {
+  const value = String(division || "").toLowerCase();
+  return value.includes("produksi") || value.includes("production") ? "PRD" : "CST";
+}
+
+async function migrateLegacyQcfRequestIds(requests) {
+  const rows = requests.map(row => ({ ...row }));
+  const legacyRows = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from("request")
+      .select("request_id, tanggal_request, divisi")
+      .like("request_id", "QCF-%")
+      .order("request_id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    legacyRows.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  legacyRows.sort((a, b) => getRequestDateSortValue(a.tanggal_request) - getRequestDateSortValue(b.tanggal_request)
+    || String(a.request_id).localeCompare(String(b.request_id)));
+  if (!legacyRows.length) return { rows, migratedCount: 0 };
+
+  const lastNumbers = {};
+  let migratedCount = 0;
+  const checkedPrefixes = new Set();
+  for (const legacy of legacyRows) {
+    const year = getServiceRequestYear(legacy.tanggal_request);
+    const code = getServiceRequestCode(legacy.divisi);
+    const key = `${year}/${code}`;
+    if (!checkedPrefixes.has(key)) {
+      const prefix = `SRV ${year}/${code}/`;
+      const { data: latest, error: latestError } = await supabase.from("request")
+        .select("request_id")
+        .like("request_id", `${prefix}%`)
+        .order("request_id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestError) throw latestError;
+      const latestMatch = String(latest?.request_id || "").match(/\/(\d+)$/);
+      if (latestMatch) {
+        lastNumbers[key] = Math.max(lastNumbers[key] || 0, Number(latestMatch[1]));
+      }
+      checkedPrefixes.add(key);
+    }
+
+    const sequence = (lastNumbers[key] || 0) + 1;
+    const nextRequestId = `SRV ${year}/${code}/${String(sequence).padStart(5, "0")}`;
+    const oldRequestId = legacy.request_id;
+
+    const { error: requestError } = await supabase.from("request")
+      .update({ request_id: nextRequestId })
+      .eq("request_id", oldRequestId);
+    if (requestError) throw requestError;
+
+    const { error: serviceError } = await supabase.from("service")
+      .update({ request_id: nextRequestId })
+      .eq("request_id", oldRequestId);
+    if (serviceError) {
+      const { error: rollbackError } = await supabase.from("request")
+        .update({ request_id: oldRequestId })
+        .eq("request_id", nextRequestId);
+      if (rollbackError) {
+        throw new Error(`Request ${oldRequestId} sudah diperbarui, tetapi referensi service gagal dan rollback juga gagal: ${rollbackError.message}`);
+      }
+      throw serviceError;
+    }
+
+    legacy.request_id = nextRequestId;
+    const visibleRow = rows.find(row => row.request_id === oldRequestId);
+    if (visibleRow) visibleRow.request_id = nextRequestId;
+    lastNumbers[key] = sequence;
+    migratedCount += 1;
+  }
+  return { rows, migratedCount };
 }
 
 function renderRequestService(data) {
@@ -2011,23 +2122,28 @@ function renderRequestService(data) {
     return;
   }
   let html = `<table class="service-table"><thead><tr>
-    <th>Request ID</th><th>Tanggal</th><th>Nama Alat</th><th>Tipe</th><th>Serial Number</th>
-    <th>Kerusakan</th><th>Divisi / Sumber</th><th>Instansi</th><th>Pemohon</th><th>Status</th><th>Aksi</th>
+    <th>Request ID</th><th>Tanggal</th><th>Nama Alat</th><th>Tipe</th><th>No Produksi</th><th>No SN</th>
+    <th>Keluhan / Kerusakan</th><th>Divisi / Sumber</th><th>Instansi</th><th>Pemohon</th><th>Status</th><th>Aksi</th>
   </tr></thead><tbody>`;
   data.forEach((row) => {
     const statusUpper = (row.status || "").trim().toUpperCase();
     const isConfirmed = statusUpper === "CONFIRMED" || statusUpper === "TERKONFIRMASI" || statusUpper === "ACCEPTED";
+    const isQcFailRequest = row.nama_pemohon === "NAB QC Center"
+      || String(row.nama_pemohon || "").startsWith("NAB QC Center|FIR:");
+    const noProduksi = row.no_produksi || (isQcFailRequest ? row.instansi : "");
+    const pemohon = isQcFailRequest ? "NAB QC Center" : row.nama_pemohon;
 
     html += `<tr>
       <td><strong>${escapeHtml(row.request_id)}</strong></td>
       <td>${escapeHtml(row.tanggal_request)}</td>
       <td>${escapeHtml(row.nama_alat)}</td>
       <td>${escapeHtml(row.tipe)}</td>
+      <td>${escapeHtml(noProduksi || "-")}</td>
       <td>${escapeHtml(row.serial_number)}</td>
       <td>${escapeHtml(row.kerusakan)}</td>
       <td>${escapeHtml(row.divisi)}</td>
-      <td>${escapeHtml(row.instansi)}</td>
-      <td>${escapeHtml(row.nama_pemohon)}</td>
+      <td>${escapeHtml(isQcFailRequest ? "-" : row.instansi)}</td>
+      <td>${escapeHtml(pemohon)}</td>
       <td>${isConfirmed ? "CONFIRMED" : escapeHtml(row.status || "PENDING")}</td>
       <td>
         ${isConfirmed ?
@@ -2057,8 +2173,10 @@ async function konfirmasiRequest(requestId) {
 
     const form = document.getElementById("formNAB");
     form.tanggal.value = req.tanggal_request || new Date().toISOString().split('T')[0];
-    form.customer.value = req.instansi || "";
-    form.contact.value = req.nama_pemohon || "";
+    const isQcFailRequest = req.nama_pemohon === "NAB QC Center"
+      || String(req.nama_pemohon || "").startsWith("NAB QC Center|FIR:");
+    form.customer.value = isQcFailRequest ? "" : req.instansi || "";
+    form.contact.value = isQcFailRequest ? "NAB QC Center" : req.nama_pemohon || "";
     form.phone.value = req.tlp || req.phone || req.telepon || "";
 
     form.email.value = req.email

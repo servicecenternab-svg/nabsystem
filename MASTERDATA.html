@@ -533,16 +533,30 @@
           </div>
           <div class="divider-light"></div>
           <h4 class="table-heading"><i class="fas fa-list"></i> Daftar Master Item</h4>
+          <div class="grid-pro" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:1rem;">
+            <div class="input-group">
+              <label for="itemFilterProduct"><i class="fas fa-box"></i> NAMA UNIT</label>
+              <select id="itemFilterProduct" onchange="onItemTableProductFilterChange()">
+                <option value="">-- Semua Nama Unit --</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label for="itemFilterModel"><i class="fas fa-code-branch"></i> TIPE UNIT</label>
+              <select id="itemFilterModel" onchange="filterItemTable()">
+                <option value="">-- Semua Tipe Unit --</option>
+              </select>
+            </div>
+          </div>
           <div class="service-table-container">
             <table class="service-table">
               <thead>
                 <tr>
-                  <th>ITEM_ID</th><th>MANUFACTURER_NAME</th><th>PRODUCT_NAME</th><th>CATEGORY</th><th>LIST_CATEGORY</th>
+                  <th>ITEM_ID</th><th>MANUFACTURER_NAME</th><th>PRODUCT_NAME</th><th>MODEL</th><th>CATEGORY</th><th>LIST_CATEGORY</th>
                   <th>ITEM_CODE</th><th>ITEM_NAME</th><th>DESCRIPTION</th><th>UNIT</th><th>MIN_STOCK</th><th>MAX_STOCK</th>
                   <th>STATUS</th><th>CREATED_BY</th><th>CREATED_DATE</th><th>UPDATED_DATE</th><th>Aksi</th>
                 </tr>
               </thead>
-              <tbody id="itemTableBody"><tr><td colspan="16" class="text-center text-muted">Belum ada data</td></tr></tbody>
+              <tbody id="itemTableBody"><tr><td colspan="17" class="text-center text-muted">Belum ada data</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -819,6 +833,6 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="MASTERDATA.js"></script>
+<script src="MASTERDATA.js?v=20261222-3"></script>
 </body>
 </html>

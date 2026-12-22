@@ -226,6 +226,9 @@ let cacheInventoryIn = [];
 let cacheInventoryOut = [];
 let cacheTotalStock = [];
 let cacheProductionMaterialReq = [];
+let cacheProductionOrderModels = [];
+let cacheProductionPrpModels = [];
+let cacheProductionRequestModels = [];
 let cachePurchaseRequests = [];
 let cacheL1Returns = [];
 
@@ -582,10 +585,27 @@ async function fetchTotalStock() {
 
 async function fetchProductionMaterialReq() {
   try {
-    const { data, error } = await _supabase.from("production_material_request").select("*").order("requested_at", { ascending: false });
-    if (error) throw error;
-    cacheProductionMaterialReq = data || [];
-  } catch (e) { console.error('fetchProductionMaterialReq error:', e); cacheProductionMaterialReq = []; }
+    const [requests, orders, prps, productionRequests] = await Promise.all([
+      _supabase.from("production_material_request").select("*").order("requested_at", { ascending: false }),
+      _supabase.from("production_order").select("order_id,product_name,model_type"),
+      _supabase.from("production_prp").select("prp_id,product_name,model_type"),
+      _supabase.from("production_request").select("req_id,product_name,model")
+    ]);
+    if (requests.error) throw requests.error;
+    if (orders.error) throw orders.error;
+    if (prps.error) throw prps.error;
+    if (productionRequests.error) throw productionRequests.error;
+    cacheProductionMaterialReq = requests.data || [];
+    cacheProductionOrderModels = orders.data || [];
+    cacheProductionPrpModels = prps.data || [];
+    cacheProductionRequestModels = productionRequests.data || [];
+  } catch (e) {
+    console.error('fetchProductionMaterialReq error:', e);
+    cacheProductionMaterialReq = [];
+    cacheProductionOrderModels = [];
+    cacheProductionPrpModels = [];
+    cacheProductionRequestModels = [];
+  }
 }
 
 async function fetchPurchaseRequests() {
@@ -798,30 +818,69 @@ function populateTotalStockFilters() {
   if (prodSel) {
     const prev = prodSel.value;
     const setP = new Set();
-    (cacheTotalStock || []).forEach(s => { if (s.product_name) setP.add(s.product_name); });
-    let html = `<option value="">-- Semua Product --</option>`;
+    (cacheProducts || []).forEach(product => {
+      const name = String(product.product_name || '').trim();
+      if (name) setP.add(name);
+    });
+    (cacheMasterBom || []).forEach(bom => {
+      const name = String(bom.product_name || '').trim();
+      if (name) setP.add(name);
+    });
+    (cacheTotalStock || []).forEach(stock => {
+      const name = String(stock.product_name || '').trim();
+      if (name) setP.add(name);
+    });
+    let html = `<option value="">-- Semua Nama Unit --</option>`;
     [...setP].sort().forEach(p => html += `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`);
     prodSel.innerHTML = html;
-    if (prev) prodSel.value = prev;
+    if (setP.has(prev)) prodSel.value = prev;
   }
-  onTsProductChange();
+  onTsProductChange(true);
 }
 
-function onTsProductChange() {
+function onTsProductChange(preserveType = false) {
   const productSel = document.getElementById('tsFilterProduct');
   const typeSel = document.getElementById('tsFilterType');
   if (!typeSel) return;
   const product = productSel?.value || '';
+  const previousType = typeSel.value;
   const set = new Set();
-  (cacheTotalStock || []).forEach(s => {
-    if (!product || s.product_name === product) {
-      if (s.model) set.add(s.model);
-    }
-  });
-  let html = `<option value="">-- Semua Type --</option>`;
+  const addModel = (model, productName) => {
+    const name = String(productName || '').trim();
+    const type = String(model || '').trim();
+    if (type && (!product || name === product)) set.add(type);
+  };
+  (cacheProducts || []).forEach(item => addModel(item.model, item.product_name));
+  (cacheMasterBom || []).forEach(bom => addModel(bom.model, bom.product_name));
+  (cacheTotalStock || []).forEach(stock => addModel(stock.model, stock.product_name));
+  let html = `<option value="">-- Semua Tipe Unit --</option>`;
   [...set].sort().forEach(m => html += `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`);
   typeSel.innerHTML = html;
+  if (preserveType && set.has(previousType)) typeSel.value = previousType;
   renderTotalStockTable();
+}
+
+function getStockItemCodesForUnitFilters(productName, model) {
+  const normalizedProduct = String(productName || '').trim().toUpperCase();
+  const normalizedModel = String(model || '').trim().toUpperCase();
+  const matchingBoms = (cacheMasterBom || []).filter(bom =>
+    (!normalizedProduct || String(bom.product_name || '').trim().toUpperCase() === normalizedProduct) &&
+    (!normalizedModel || String(bom.model || '').trim().toUpperCase() === normalizedModel)
+  );
+  const bomIds = new Set(matchingBoms.map(bom => String(bom.bom_id || '').trim()).filter(Boolean));
+  const itemCodes = new Set();
+
+  matchingBoms.forEach(bom => {
+    const code = String(bom.parent_item_code || '').trim().toUpperCase();
+    if (code) itemCodes.add(code);
+  });
+  (cacheBomDetail || []).forEach(detail => {
+    if (!bomIds.has(String(detail.bom_id || '').trim())) return;
+    const code = String(detail.component_item_code || '').trim().toUpperCase();
+    if (code && code !== '-') itemCodes.add(code);
+  });
+
+  return itemCodes;
 }
 
 function applyDashboardFilter() {
@@ -909,18 +968,70 @@ function renderDashboard() {
 // ================================================================
 // GAP A FIX: Material Request table — now shows active PR badge
 // ================================================================
+function getProductionRequestFilterMeta(row) {
+  const order = cacheProductionOrderModels.find(item => String(item.order_id) === String(row.order_id));
+  const prp = cacheProductionPrpModels.find(item => String(item.prp_id) === String(row.prp_id));
+  const bom = cacheMasterBom.find(item => String(item.bom_id) === String(row.bom_id));
+  const request = cacheProductionRequestModels.find(item => String(item.req_id).trim() === String(row.req_id || '').trim());
+  const model = String(bom?.model || order?.model_type || prp?.model_type || request?.model || '').trim().toUpperCase().replace(/^NAB\s+/, '').replace(/\s+/g, ' ');
+  return {
+    unit: String(row.product_name || order?.product_name || prp?.product_name || bom?.product_name || request?.product_name || '').trim(),
+    model: ['P15', 'PM P15', 'PATIENT MONITOR P15'].includes(model) ? 'PM 15' : model
+  };
+}
+
+function populateProductionRequestFilters() {
+  const unitSelect = document.getElementById('reqProdFilterUnit');
+  const modelSelect = document.getElementById('reqProdFilterModel');
+  if (!unitSelect || !modelSelect) return;
+
+  const previousUnit = unitSelect.value;
+  const previousModel = modelSelect.value;
+  const unitValues = new Set();
+  (cacheProductionMaterialReq || []).forEach(row => {
+    const unit = getProductionRequestFilterMeta(row).unit;
+    if (unit) unitValues.add(unit);
+  });
+  unitSelect.innerHTML = `<option value="">-- Semua Nama Unit --</option>${[...unitValues].sort().map(unit =>
+    `<option value="${escapeHtml(unit)}">${escapeHtml(unit)}</option>`
+  ).join('')}`;
+  if (unitValues.has(previousUnit)) unitSelect.value = previousUnit;
+
+  const selectedUnit = unitSelect.value;
+  const modelValues = new Set();
+  (cacheProductionMaterialReq || []).forEach(row => {
+    const meta = getProductionRequestFilterMeta(row);
+    if ((!selectedUnit || meta.unit === selectedUnit) && meta.model) modelValues.add(meta.model);
+  });
+  modelSelect.innerHTML = `<option value="">-- Semua Model --</option>${[...modelValues].sort().map(model =>
+    `<option value="${escapeHtml(model)}">${escapeHtml(model)}</option>`
+  ).join('')}`;
+  if (modelValues.has(previousModel)) modelSelect.value = previousModel;
+}
+
 function renderProductionRequestTable() {
   const tbody = document.getElementById("tableBodyRequestProd");
   if (!tbody) return;
-  const cntPending  = cacheProductionMaterialReq.filter(r => r.status === 'PENDING').length;
-  const cntAvail    = cacheProductionMaterialReq.filter(r => r.status === 'AVAILABLE').length;
-  const cntShortage = cacheProductionMaterialReq.filter(r => r.status === 'SHORTAGE').length;
+  populateProductionRequestFilters();
+  const selectedUnit = document.getElementById('reqProdFilterUnit')?.value || '';
+  const selectedModel = document.getElementById('reqProdFilterModel')?.value || '';
+  const filteredRows = (cacheProductionMaterialReq || []).filter(row => {
+    const meta = getProductionRequestFilterMeta(row);
+    return (!selectedUnit || meta.unit === selectedUnit) && (!selectedModel || meta.model === selectedModel);
+  });
+  const cntPending  = filteredRows.filter(r => r.status === 'PENDING').length;
+  const cntAvail    = filteredRows.filter(r => r.status === 'AVAILABLE').length;
+  const cntShortage = filteredRows.filter(r => r.status === 'SHORTAGE').length;
   const elPending = document.getElementById("reqProdPending"); if (elPending) elPending.textContent = cntPending;
   const elAvail = document.getElementById("reqProdAvailable"); if (elAvail) elAvail.textContent = cntAvail;
   const elShort = document.getElementById("reqProdShortage"); if (elShort) elShort.textContent = cntShortage;
 
   if (cacheProductionMaterialReq.length === 0) {
     tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted">Belum ada request dari Production</td></tr>`;
+    return;
+  }
+  if (filteredRows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted">Tidak ada request sesuai filter.</td></tr>`;
     return;
   }
 
@@ -936,7 +1047,7 @@ function renderProductionRequestTable() {
   const renderedDeleteGroups = new Set();
 
   let html = "";
-  cacheProductionMaterialReq.forEach(row => {
+  filteredRows.forEach(row => {
     let statusBadge = `<span style="color:#F59E0B;font-weight:600;">⏳ PENDING</span>`;
     let actionBtn = `<button class="btn-secondary" style="padding:4px 10px; font-size:0.7rem;" onclick="openCekTokoModal('${row.request_id}')"><i class="fas fa-search"></i> Cek Stok</button>`;
     if (row.status === 'AVAILABLE') {
@@ -1716,7 +1827,7 @@ async function loadMasterStock() {
       categorySelect.value = categories.includes(selectedCategory) ? selectedCategory : '';
     }
 
-    renderTotalStockTable();
+    populateTotalStockFilters();
   } catch (e) {
     console.error('loadMasterStock error:', e);
     if (tbody) tbody.innerHTML = `<tr><td colspan="17" class="text-center" style="color:#FCA5A5;">Gagal memuat Master Stok: ${escapeHtml(e.message)}</td></tr>`;
@@ -1744,8 +1855,15 @@ function renderTotalStockTable() {
 
   let rows = cacheTotalStock.slice();
   if (fManuf)   rows = rows.filter(r => String(r.manufacturer_name || '') === fManuf);
-  if (fProduct) rows = rows.filter(r => String(r.product_name || '') === fProduct);
-  if (fType)    rows = rows.filter(r => String(r.model || '') === fType);
+  if (fProduct || fType) {
+    const unitItemCodes = getStockItemCodesForUnitFilters(fProduct, fType);
+    rows = rows.filter(row => {
+      const code = String(row.item_code || '').trim().toUpperCase();
+      const productMatches = !fProduct || String(row.product_name || '').trim().toUpperCase() === fProduct.trim().toUpperCase();
+      const typeMatches = !fType || String(row.model || '').trim().toUpperCase() === fType.trim().toUpperCase();
+      return unitItemCodes.has(code) || (productMatches && typeMatches);
+    });
+  }
   if (fCategory) rows = rows.filter(r => String(r.category || '') === fCategory);
   const selectedStatus = fStatusCurrent || fStatus;
   if (selectedStatus) {
@@ -2001,7 +2119,18 @@ async function submitCekStok() {
 
     if (upd.error) throw new Error('Update error: ' + upd.error.message);
     if (!upd.data || upd.data.length === 0) {
-      throw new Error('Update 0 rows. Kemungkinan RLS policy blokir atau request_id tidak match.');
+      const { data: currentRequest, error: lookupError } = await _supabase.from('production_material_request')
+        .select('request_id')
+        .eq('request_id', requestId)
+        .maybeSingle();
+      if (lookupError) throw new Error(`Update 0 rows dan status request tidak dapat diperiksa: ${lookupError.message}`);
+      if (!currentRequest) {
+        await fetchProductionMaterialReq();
+        renderProductionRequestTable();
+        closeCekTokoModal();
+        throw new Error(`Request ${requestId} sudah tidak tersedia atau tidak terlihat oleh akun ini. Daftar request telah disegarkan; perubahan tidak disimpan.`);
+      }
+      throw new Error(`Update 0 rows untuk ${requestId}, tetapi request masih ada. Periksa izin UPDATE/RLS pada production_material_request.`);
     }
 
     // ── Step 2: Update production_material (Level 2) kalau ada qty terkirim ──
@@ -2597,8 +2726,16 @@ async function saveBatchBomInventoryIn() {
       source_type: 'Perakitan BOM IN', reference_no: item.bom_id,
       notes: `BOM IN ${item.bom_id}`, created_by: getCurrentUserName(), created_date: timestamp
     }));
-    await _supabase.from("inventory_in").insert(rows);
-    await fetchInventoryIn(); await triggerRecalculateTotalStock(); await fetchTotalStock();
+    const { error } = await _supabase.from("inventory_in").insert(rows);
+    if (error) throw new Error(error.message);
+    await fetchInventoryIn();
+    const missingTransactions = rows.filter(row =>
+      !cacheInventoryIn.some(saved => String(saved.transaction_id) === String(row.transaction_id))
+    );
+    if (missingTransactions.length > 0) {
+      throw new Error(`Transaksi BOM tidak dapat diverifikasi (${missingTransactions.length} baris tidak ditemukan).`);
+    }
+    await triggerRecalculateTotalStock(); await fetchTotalStock();
     renderDashboard(); renderInventoryInTable(); renderTotalStockTable(); renderExpiredTable();
     populateTotalStockFilters();
     populateDashboardProductFilter();

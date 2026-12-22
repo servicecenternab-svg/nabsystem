@@ -1181,6 +1181,12 @@ function isProductionInfusionPumpProduct(productName) {
   return String(productName || '').toUpperCase().includes('INFUSION PUMP');
 }
 
+function isProductionDockingStationDirectAssembly(productName, modelType) {
+  const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  return normalize(productName) === 'IP SP DOCKING STATION'
+    && (!normalize(modelType) || normalize(modelType) === '-');
+}
+
 function isProductionSpS300PostProductionQc(productName, modelType) {
   const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase().replace(/^NAB\s+/, '');
   const product = normalize(productName);
@@ -1317,6 +1323,7 @@ function refreshLiveAssemblyActionAvailability(snId) {
 
   const started = startButton.dataset.assemblyStarted === 'true';
   const finished = startButton.dataset.assemblyFinished === 'true';
+  const bypassProductionChecklist = startButton.dataset.bypassProductionChecklist === 'true';
   const checklistButton = document.getElementById(`btnChecklist_${snId}`);
   const checklistComplete = checklistButton?.dataset.checklistComplete === 'true';
   const assemblerInput = document.getElementById(`assemblerInput_${snId}`);
@@ -1338,7 +1345,7 @@ function refreshLiveAssemblyActionAvailability(snId) {
     && qcChecklistButtons.every(item => item.dataset.infusionPostProductionQcSaved === 'true'
       || item.dataset.spS300PostproductionQcSaved === 'true'
       || item.dataset.qcCheckSaved === 'true');
-  const finishedAndChecklistComplete = finished && checklistComplete;
+  const finishedAndChecklistComplete = finished && (bypassProductionChecklist || checklistComplete);
 
   const updateDisabled = (element, disabled) => {
     if (!element) return;
@@ -1348,13 +1355,12 @@ function refreshLiveAssemblyActionAvailability(snId) {
   updateDisabled(startButton, started || finished || !String(assemblerInput?.value || '').trim());
   updateDisabled(document.getElementById(`btnPause_${snId}`), !started || finished);
   updateDisabled(checklistButton, !started && !finished);
-  updateDisabled(document.getElementById(`btnFinish_${snId}`), !started || finished || !checklistComplete);
+  updateDisabled(document.getElementById(`btnFinish_${snId}`), !started || finished || (!bypassProductionChecklist && !checklistComplete));
   settingButtons.forEach(item => updateDisabled(item, !finishedAndChecklistComplete));
   qcChecklistButtons.forEach(item => updateDisabled(item, !finishedAndChecklistComplete || !settingComplete));
 
   const requestQcReady = finishedAndChecklistComplete
-    && settingComplete
-    && qcChecklistsComplete
+    && (bypassProductionChecklist || (settingComplete && qcChecklistsComplete))
     && button.dataset.qcRequested !== 'true'
     && button.dataset.qcRequestPending !== 'true';
   updateDisabled(button, !requestQcReady);
@@ -3244,19 +3250,54 @@ async function loadMaterialDataForReq() {
 // ================================================================
 // SERIAL NUMBERING (UPDATED v2.1)
 // ================================================================
-async function findExistingProductionSerialNumbers(snList, excludedSnIds = []) {
-  const found = [];
+async function findProductionSerialNumberConflicts(snList, excludedSnIds = []) {
   const excludedIds = new Set(excludedSnIds.map(id => String(id)));
-  for (const tbl of ['production_serial_number', 'production_finish_good']) {
-    const { data, error } = await sb.from(tbl).select('sn_id, sn_produksi').in('sn_produksi', snList);
-    if (error) throw error;
-    (data || []).forEach(row => {
-      if (row.sn_produksi && !excludedIds.has(String(row.sn_id))) {
-        found.push(String(row.sn_produksi).trim().toUpperCase());
-      }
-    });
-  }
-  return [...new Set(found)];
+  const [unitResult, finishGoodResult] = await Promise.all([
+    sb.from('production_serial_number').select('sn_id, req_id, unit_no, sn_produksi').in('sn_produksi', snList),
+    sb.from('production_finish_good').select('sn_id, req_id, sn_produksi').in('sn_produksi', snList)
+  ]);
+  if (unitResult.error) throw unitResult.error;
+  if (finishGoodResult.error) throw finishGoodResult.error;
+
+  const conflicts = new Map();
+  const addConflict = (row, source) => {
+    if (!row.sn_produksi || excludedIds.has(String(row.sn_id))) return;
+    const sn = String(row.sn_produksi).trim().toUpperCase();
+    const ownerKey = row.sn_id
+      ? String(row.sn_id)
+      : `${source}:${row.req_id || '-'}:${row.unit_no || '-'}`;
+    let conflict = conflicts.get(sn);
+    if (!conflict) {
+      conflict = { sn, owners: new Map() };
+      conflicts.set(sn, conflict);
+    }
+    let owner = conflict.owners.get(ownerKey);
+    if (!owner) {
+      owner = {
+        label: source === 'production_serial_number'
+          ? `REQ ${row.req_id || '-'} / Unit ${row.unit_no || '-'}`
+          : `Finish Good / REQ ${row.req_id || '-'}`,
+        sources: new Set()
+      };
+      conflict.owners.set(ownerKey, owner);
+    }
+    owner.sources.add(source);
+  };
+
+  (unitResult.data || []).forEach(row => addConflict(row, 'production_serial_number'));
+  (finishGoodResult.data || []).forEach(row => addConflict(row, 'production_finish_good'));
+  return [...conflicts.values()].map(conflict => ({
+    sn: conflict.sn,
+    owners: [...conflict.owners.values()].map(owner => ({
+      label: owner.label,
+      isFinishGood: owner.sources.has('production_finish_good')
+    }))
+  }));
+}
+
+async function findExistingProductionSerialNumbers(snList, excludedSnIds = []) {
+  const conflicts = await findProductionSerialNumberConflicts(snList, excludedSnIds);
+  return conflicts.map(conflict => conflict.sn);
 }
 
 async function generateSnProduksi(productId, dateStr, qty) {
@@ -3465,9 +3506,15 @@ async function saveBatchSerialNumbersToDatabase() {
       if (!confirm('Belum ada Bahan Baku Lv2 yang diserahterimakan gudang untuk request ini. Tetap simpan SN?')) return;
     }
     // Abaikan SN lama milik unit yang sedang dikoreksi, tetapi tetap blokir pemakaian di unit lain.
-    const dupMsgs = await findExistingProductionSerialNumbers(stagedSnList, excludedSnIds);
+    const dupMsgs = await findProductionSerialNumberConflicts(stagedSnList, excludedSnIds);
     if (dupMsgs.length > 0) {
-      showMessage(`❌ SN sudah terpakai pada unit lain atau Finish Good: ${dupMsgs.slice(0, 5).join(', ')}. Pastikan SN baru benar-benar unik.`, 'error');
+      const duplicateDetails = dupMsgs.slice(0, 5).map(conflict => {
+        const owners = conflict.owners.map(owner =>
+          `${escapeHtml(owner.label)}${owner.isFinishGood ? ' (Finish Good)' : ''}`
+        ).join('; ');
+        return `${escapeHtml(conflict.sn)} → ${owners}`;
+      }).join(', ');
+      showMessage(`❌ SN sudah terpakai: ${duplicateDetails}. Gunakan SN Produksi baru yang belum terdaftar atau periksa kembali SN pada file.`, 'error');
       return;
     }
 
@@ -3649,6 +3696,7 @@ async function loadLiveAssemblyUnits() {
     const isEcg = isProductionEcgProduct(currentExecReq?.PRODUCT_NAME);
     const isInfusionPump = isProductionInfusionPumpProduct(currentExecReq?.PRODUCT_NAME);
     const isSpS300PostProductionQc = isProductionSpS300PostProductionQc(currentExecReq?.PRODUCT_NAME, currentExecReq?.MODEL);
+    const bypassProductionChecklist = isProductionDockingStationDirectAssembly(currentExecReq?.PRODUCT_NAME, currentExecReq?.MODEL);
     const supportsSetting = isPatientMonitor || isEcg;
     const completedSettingSnIds = new Set();
     const completedQcCheckSnIds = new Set();
@@ -3731,6 +3779,8 @@ async function loadLiveAssemblyUnits() {
         const pauseBtnClass = isPaused ? 'btn-primary' : 'btn-warning';
         const checklistLabel = checklistComplete ? `<i class="fas fa-check-double"></i> Catatan Produksi (Selesai)` : `<i class="fas fa-clipboard-check"></i> Catatan Produksi`;
         const checklistClass = checklistComplete ? 'btn-success' : 'btn-primary';
+        const checklistButton = bypassProductionChecklist ? '' :
+          `<button id="btnChecklist_${u.SN_ID}" class="${checklistClass} btn-disabled" disabled data-checklist-complete="${checklistComplete}" onclick="openChecklistModal('${u.SN_ID}')">${checklistLabel}</button>`;
         const hasAssemblerName = u.ASSEMBLER_NAME && u.ASSEMBLER_NAME !== '-';
         const settingButton = supportsSetting
           ? `<button id="btnSetting_${u.SN_ID}" class="${hasSavedSetting ? 'btn-success' : 'btn-primary'} ${!isFinished ? 'btn-disabled' : ''}" ${!isFinished ? 'disabled' : ''} data-setting-saved="${hasSavedSetting}" onclick="openProductionUnitSettingForSn('${u.SN_ID}')"><i class="fas ${hasSavedSetting ? 'fa-check-double' : 'fa-sliders-h'}"></i> Setting${hasSavedSetting ? ' (Selesai)' : ''}</button>`
@@ -3777,9 +3827,9 @@ async function loadLiveAssemblyUnits() {
             </div>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <button id="btnStart_${u.SN_ID}" class="btn-primary ${isStarted || isFinished || !String(hasAssemblerName ? u.ASSEMBLER_NAME : '').trim() ? 'btn-disabled' : ''}" ${isStarted || isFinished || !String(hasAssemblerName ? u.ASSEMBLER_NAME : '').trim() ? 'disabled' : ''} data-assembly-started="${Boolean(isStarted)}" data-assembly-finished="${Boolean(isFinished)}" onclick="startUnitProduction('${u.SN_ID}')"><i class="fas fa-play"></i> Start Production</button>
+              <button id="btnStart_${u.SN_ID}" class="btn-primary ${isStarted || isFinished || !String(hasAssemblerName ? u.ASSEMBLER_NAME : '').trim() ? 'btn-disabled' : ''}" ${isStarted || isFinished || !String(hasAssemblerName ? u.ASSEMBLER_NAME : '').trim() ? 'disabled' : ''} data-assembly-started="${Boolean(isStarted)}" data-assembly-finished="${Boolean(isFinished)}" data-bypass-production-checklist="${bypassProductionChecklist}" onclick="startUnitProduction('${u.SN_ID}')"><i class="fas fa-play"></i> Start Production</button>
               <button id="btnPause_${u.SN_ID}" class="${pauseBtnClass} btn-disabled" disabled onclick="togglePauseUnit('${u.SN_ID}')">${pauseBtnLabel}</button>
-              <button id="btnChecklist_${u.SN_ID}" class="${checklistClass} btn-disabled" disabled data-checklist-complete="${checklistComplete}" onclick="openChecklistModal('${u.SN_ID}')">${checklistLabel}</button>
+              ${checklistButton}
               <button id="btnFinish_${u.SN_ID}" class="btn-success btn-disabled" disabled onclick="finishUnitProduction('${u.SN_ID}')"><i class="fas fa-check-circle"></i> Selesai</button>
             ${infusionPumpSettingButton}
             ${infusionPumpPostProductionQcButton}
@@ -3879,7 +3929,10 @@ async function finishUnitProduction(snId) {
     if (!unit.START_PROD_TIME || unit.END_PROD_TIME) {
       throw new Error('Unit harus sedang dirakit dan belum selesai untuk menekan Selesai.');
     }
-    if (!isProductionAssemblyChecklistComplete(unit.CHECKLIST_RESULT)) {
+    const unitRequest = productionRequests.find(r => String(r.REQ_ID).trim() === String(unit.REQ_ID || '').trim())
+      || (String(currentExecReq?.REQ_ID || '').trim() === String(unit.REQ_ID || '').trim() ? currentExecReq : null);
+    const bypassProductionChecklist = isProductionDockingStationDirectAssembly(unitRequest?.PRODUCT_NAME, unitRequest?.MODEL);
+    if (!bypassProductionChecklist && !isProductionAssemblyChecklistComplete(unit.CHECKLIST_RESULT)) {
       throw new Error('Lengkapi dan simpan Catatan Produksi terlebih dahulu.');
     }
 
@@ -3908,7 +3961,9 @@ async function finishUnitProduction(snId) {
     if (badge) badge.textContent = 'Assembly Finished';
     if (durBox) durBox.textContent = `${durationMin} Menit (${formatStopwatchTime(netSec)})`;
     refreshLiveAssemblyActionAvailability(snId);
-    showMessage('Perakitan selesai. Tombol Setting kini dapat digunakan.');
+    showMessage(bypassProductionChecklist
+      ? 'Perakitan selesai. Tombol Request QC kini dapat digunakan.'
+      : 'Perakitan selesai. Tombol Setting kini dapat digunakan.');
     setTimeout(() => loadOperatorSummary(), 800);
   } catch (error) {
     showMessage(`Gagal menyelesaikan perakitan: ${error.message || error}`, 'error');
@@ -4108,6 +4163,21 @@ function closeProductionServiceRequestModal() {
   currentProductionServiceRequest = null;
 }
 
+async function generateProductionServiceRequestId(date = new Date()) {
+  const prefix = `SRV ${date.getFullYear()}/PRD/`;
+  const { data, error } = await sb.from('request')
+    .select('request_id')
+    .like('request_id', `${prefix}%`)
+    .order('request_id', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+
+  const match = String(data?.request_id || '').match(/\/(\d+)$/);
+  const lastNumber = match ? Number(match[1]) : 0;
+  return `${prefix}${String(lastNumber + 1).padStart(5, '0')}`;
+}
+
 async function submitProductionServiceRequest() {
   if (!requireAccess()) return;
   const state = currentProductionServiceRequest;
@@ -4140,7 +4210,7 @@ async function submitProductionServiceRequest() {
     }
     const req = productionRequests.find(r => String(r.REQ_ID) === state.reqId);
     const now = new Date();
-    const requestId = `PRD-${now.getTime()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const requestId = await generateProductionServiceRequestId(now);
     const serialNumber = productionUnit.SN_PRODUKSI || productionUnit.SN_PABRIKAN || productionUnit.SN_ID;
     const { data: existingServiceRequest, error: existingServiceRequestError } = await sb.from('request')
       .select('request_id')
@@ -4277,7 +4347,8 @@ async function requestQcForUnit(snId) {
     const manufacturerName = reqInfo ? reqInfo.MANUFACTURER_NAME : null;
     const productName      = reqInfo ? reqInfo.PRODUCT_NAME      : null;
     const modelType        = reqInfo ? (reqInfo.MODEL || null)   : null;
-    if (!isProductionAssemblyChecklistComplete(sn.CHECKLIST_RESULT)) {
+    const bypassProductionChecklist = isProductionDockingStationDirectAssembly(productName, modelType);
+    if (!bypassProductionChecklist && !isProductionAssemblyChecklistComplete(sn.CHECKLIST_RESULT)) {
       throw new Error('Lengkapi dan simpan semua item wajib Catatan Produksi terlebih dahulu.');
     }
     if (!sn.END_PROD_TIME || sn.END_PROD_TIME === '-') {
@@ -4285,31 +4356,33 @@ async function requestQcForUnit(snId) {
       refreshProductionQcButtonAvailability(snId);
       return;
     }
-    const isInfusionPump = isProductionInfusionPumpProduct(productName);
-    const isSpS300 = isProductionSpS300PostProductionQc(productName, modelType);
-    const qcCheckConfig = getProductionUnitQcCheckConfig(productName);
-    const { data: settingRecord, error: settingError } = await sb.from('production_unit_setting')
-      .select('*')
-      .eq('sn_id', String(snId))
-      .maybeSingle();
-    if (settingError) throw settingError;
-    if (!isProductionUnitSettingComplete(settingRecord, productName)) {
-      throw new Error('Lengkapi dan simpan seluruh checklist Setting unit terlebih dahulu.');
-    }
-    if (isInfusionPump) {
-      if (!isProductionInfusionPumpPostProductionQcComplete(settingRecord?.infusion_pump_postproduction_qc_checks)) {
-        throw new Error('Lengkapi dan simpan seluruh checklist QC Post Production terlebih dahulu.');
+    if (!bypassProductionChecklist) {
+      const isInfusionPump = isProductionInfusionPumpProduct(productName);
+      const isSpS300 = isProductionSpS300PostProductionQc(productName, modelType);
+      const qcCheckConfig = getProductionUnitQcCheckConfig(productName);
+      const { data: settingRecord, error: settingError } = await sb.from('production_unit_setting')
+        .select('*')
+        .eq('sn_id', String(snId))
+        .maybeSingle();
+      if (settingError) throw settingError;
+      if (!isProductionUnitSettingComplete(settingRecord, productName)) {
+        throw new Error('Lengkapi dan simpan seluruh checklist Setting unit terlebih dahulu.');
       }
-    } else if (isSpS300) {
-      if (!isProductionSpS300PostProductionQcComplete(settingRecord?.sp_s300_postproduction_qc_checks)) {
-        throw new Error('Lengkapi dan simpan seluruh checklist QC Post Production terlebih dahulu.');
+      if (isInfusionPump) {
+        if (!isProductionInfusionPumpPostProductionQcComplete(settingRecord?.infusion_pump_postproduction_qc_checks)) {
+          throw new Error('Lengkapi dan simpan seluruh checklist QC Post Production terlebih dahulu.');
+        }
+      } else if (isSpS300) {
+        if (!isProductionSpS300PostProductionQcComplete(settingRecord?.sp_s300_postproduction_qc_checks)) {
+          throw new Error('Lengkapi dan simpan seluruh checklist QC Post Production terlebih dahulu.');
+        }
+      } else if (qcCheckConfig) {
+        if (!isProductionUnitQcCheckComplete(settingRecord, productName)) {
+          throw new Error('Lengkapi dan simpan seluruh checklist QC Check terlebih dahulu.');
+        }
+      } else {
+        throw new Error('Checklist Setting dan QC untuk model ini belum tersedia. Request QC tetap dikunci.');
       }
-    } else if (qcCheckConfig) {
-      if (!isProductionUnitQcCheckComplete(settingRecord, productName)) {
-        throw new Error('Lengkapi dan simpan seluruh checklist QC Check terlebih dahulu.');
-      }
-    } else {
-      throw new Error('Checklist Setting dan QC untuk model ini belum tersedia. Request QC tetap dikunci.');
     }
     if (['REQUESTED', 'PASSED'].includes(String(sn.STATUS_QC || '').toUpperCase())) {
       if (btnQc) {
@@ -6068,7 +6141,7 @@ function renderAllTables() {
     tr.innerHTML = `
       <td><strong>${escapeHtml(r.REQ_ID)}</strong></td><td>${escapeHtml(r.PROJECT_NAME)}</td><td>${escapeHtml(r.PRODUCT_NAME)}</td><td>${r.QTY}</td><td>${escapeHtml(r.DELIVERY_TARGET)}</td>
       <td><button class="btn-primary" onclick="openEstimationPanel('${r.REQ_ID}')"><i class="fas fa-calculator"></i> Estimasi Produksi</button></td>
-      <td><button class="btn-warning" onclick="openEstimationPanel('${r.REQ_ID}')"><i class="fas fa-edit"></i> Edit</button> <button class="btn-danger" onclick="deleteProductionRequest('${r.REQ_ID}')"><i class="fas fa-trash"></i> Hapus</button></td>
+      <td><button class="btn-warning" onclick="editProductionRequestCode('${r.REQ_ID}')"><i class="fas fa-edit"></i> Edit PRD Code</button> <button class="btn-warning" onclick="openEstimationPanel('${r.REQ_ID}')"><i class="fas fa-calculator"></i> Edit Estimasi</button> <button class="btn-danger" onclick="deleteProductionRequest('${r.REQ_ID}')"><i class="fas fa-trash"></i> Hapus</button></td>
     `;
     tbMgr.appendChild(tr);
   });
@@ -10761,6 +10834,17 @@ async function generateOrderNumber(productId) {
   return `${prefix}${String(seq).padStart(3, '0')}`;
 }
 
+async function getOrderNumberForVariant(productId, isFirstVariant) {
+  const customNumber = isFirstVariant ? document.getElementById('poOrderNumber').value.trim() : '';
+  if (!customNumber) return generateOrderNumber(productId);
+
+  const { data, error } = await sb.from('production_order')
+    .select('order_id').eq('order_number', customNumber).limit(1);
+  if (error) throw new Error(error.message);
+  if (data && data.length > 0) throw new Error(`Kode produksi "${customNumber}" sudah digunakan.`);
+  return customNumber;
+}
+
 function _renderPerintahProduksiListOrig() {
   const tbody = document.getElementById('tableBodyPerintahProduksi');
   if (!tbody) return;
@@ -10961,8 +11045,9 @@ async function _saveProductionOrderOrig() {
     if (!prp) throw new Error(`PRP ${prpId} tidak ditemukan.`);
     const reqId = await resolvePrpRequestId(prp);
     const createdNumbers = [];
-    for (const v of variants) {
-      const orderNumber = await generateOrderNumber(productId);
+    for (let i = 0; i < variants.length; i++) {
+      const v = variants[i];
+      const orderNumber = await getOrderNumberForVariant(productId, i === 0);
       const payload = {
         order_number: orderNumber, req_id: reqId, prp_id: prp.prp_id,
         po_number: poNumber, po_date: poDate, product_id: productId,
@@ -11117,6 +11202,51 @@ async function deleteProductionOrder(orderId) {
     renderPerintahProduksiList();
     updateGroupBadges();
   } catch (e) { showMessage(e.message, 'error'); } finally { hideLoading(); }
+}
+
+async function editProductionRequestCode(reqId) {
+  if (!requireAccess()) return;
+  const request = productionRequests.find(item => String(item.REQ_ID).trim() === String(reqId).trim());
+  if (!request) { showMessage('Request Production tidak ditemukan.', 'error'); return; }
+
+  const nextCodeInput = prompt('Masukkan PRD CODE yang baru:', request.REQ_ID);
+  if (nextCodeInput === null) return;
+  const nextCode = nextCodeInput.trim();
+  if (!/^PRD \d{3} \d{4}\/\d{3}$/.test(nextCode)) {
+    showMessage('Format PRD CODE harus seperti PRD 019 2026/002.', 'error');
+    return;
+  }
+  if (nextCode === request.REQ_ID) return;
+
+  showLoading();
+  try {
+    const { data: duplicate, error: duplicateError } = await sb.from('production_request')
+      .select('req_id').eq('req_id', nextCode).limit(1);
+    if (duplicateError) throw new Error(duplicateError.message);
+    if (duplicate && duplicate.length > 0) {
+      throw new Error(`PRD CODE "${nextCode}" sudah digunakan.`);
+    }
+
+    if (!confirm(`Ubah PRD CODE "${request.REQ_ID}" menjadi "${nextCode}"?`)) return;
+
+    const { data: updatedRequest, error: updateError } = await sb.from('production_request')
+      .update({ req_id: nextCode })
+      .eq('req_id', request.REQ_ID)
+      .select('req_id')
+      .single();
+    if (updateError) throw new Error(updateError.message);
+    if (!updatedRequest) throw new Error('Request Production tidak berhasil diperbarui.');
+
+    const wasSelected = String(selectedDashboardReqId || '').trim() === String(request.REQ_ID).trim();
+    if (wasSelected) selectedDashboardReqId = nextCode;
+    showMessage(`PRD CODE berhasil diubah menjadi ${nextCode}.`);
+    await loadAllProductionData();
+    if (wasSelected) loadDashboardDetailBox(nextCode);
+  } catch (e) {
+    showMessage(e.message, 'error');
+  } finally {
+    hideLoading();
+  }
 }
 
 async function printPerintahProduksi(orderId) {
@@ -12330,6 +12460,7 @@ window.openEditRequestModal = openEditRequestModal;
 window.closeEditModal = closeEditModal;
 window.submitEditRequestTarget = submitEditRequestTarget;
 window.deleteProductionRequest = deleteProductionRequest;
+window.editProductionRequestCode = editProductionRequestCode;
 window.refreshStatusMaterial = refreshStatusMaterial;
 window.saveImportMaterialEstimation = saveImportMaterialEstimation;
 window.fetchProductionOrders = fetchProductionOrders;
@@ -12801,13 +12932,22 @@ async function saveProductionOrder() {
   const variants = orderVariantRows.filter(v => (parseInt(v.qty) || 0) > 0);
   if (variants.length === 0) { showMessage('Minimal 1 varian dengan QTY > 0!', 'error'); return; }
   const req = productionRequests.find(r => String(r.REQ_ID).trim() === reqId);
+  if (!req) { showMessage(`REQ "${reqId}" tidak ditemukan.`, 'error'); return; }
   const productName = req ? req.PRODUCT_NAME : '-';
-  const model = (cacheMasterBOM.find(b => b.PRODUCT_NAME === productName) || {}).MODEL || '-';
+  let selectedBoms;
+  try {
+    selectedBoms = getProductionBomsForProductModel(productName, req.MODEL);
+  } catch (e) {
+    showMessage(e.message, 'error');
+    return;
+  }
+  const model = String(req.MODEL || selectedBoms[0]?.MODEL || '-').trim();
   showLoading();
   try {
     const created = [];
-    for (const v of variants) {
-      const orderNumber = await generateOrderNumber(productId);
+    for (let i = 0; i < variants.length; i++) {
+      const v = variants[i];
+      const orderNumber = await getOrderNumberForVariant(productId, i === 0);
       const payload = {
         order_number: orderNumber, req_id: reqId, prp_id: null,
         po_number: document.getElementById('poOrderPoNumber').value.trim() || null,
@@ -12821,7 +12961,7 @@ async function saveProductionOrder() {
       };
       const ins = await sb.from('production_order').insert(payload).select('order_id').single();
       if (ins.error) throw new Error(ins.error.message);
-      await snapshotBOMForProduct(ins.data.order_id, productName, payload.qty_production);
+      await snapshotBOMForProduct(ins.data.order_id, selectedBoms, payload.qty_production);
       created.push(orderNumber);
     }
     showMessage(`✅ ${created.length} Perintah Produksi (tanpa Pre-Production) diterbitkan: ${created.join(', ')}. Lanjut klik "Minta Lv2".`);
@@ -12829,18 +12969,44 @@ async function saveProductionOrder() {
     await fetchProductionOrders(); renderPerintahProduksiList(); updateGroupBadges();
   } catch (e) { showMessage(e.message, 'error'); } finally { hideLoading(); }
 }
-async function snapshotBOMForProduct(orderId, productName, qtyProduction) {
-  const boms = cacheMasterBOM.filter(b => b.PRODUCT_NAME === productName);
-  if (boms.length === 0) throw new Error(`BOM untuk produk "${productName}" tidak ditemukan.`);
+function normalizeProductionBomModel(value) {
+  const model = String(value || '').trim().toUpperCase().replace(/^NAB\s+/, '').replace(/\s+/g, ' ');
+  if (model === '-') return '';
+  return ['P15', 'PM P15', 'PATIENT MONITOR P15'].includes(model) ? 'PM 15' : model;
+}
+function getProductionBomsForProductModel(productName, modelType) {
+  const normalizeProduct = value => String(value || '').trim().toUpperCase().replace(/^NAB\s+/, '').replace(/\s+/g, ' ');
+  const product = normalizeProduct(productName);
+  const productBoms = cacheMasterBOM.filter(b => normalizeProduct(b.PRODUCT_NAME) === product);
+  if (productBoms.length === 0) throw new Error(`BOM untuk produk "${productName}" tidak ditemukan.`);
+
+  const model = normalizeProductionBomModel(modelType);
+  if (!model) {
+    const modelKeys = new Set(productBoms.map(b => normalizeProductionBomModel(b.MODEL) || '(TANPA MODEL)'));
+    if (modelKeys.size > 1) {
+      throw new Error(`Model untuk produk "${productName}" wajib ditentukan karena terdapat beberapa BOM model.`);
+    }
+    return productBoms;
+  }
+
+  const matchingBoms = productBoms.filter(b => normalizeProductionBomModel(b.MODEL) === model);
+  if (matchingBoms.length === 0) {
+    throw new Error(`BOM untuk produk "${productName}" model "${modelType}" tidak ditemukan.`);
+  }
+  return matchingBoms;
+}
+async function snapshotBOMForProduct(orderId, boms, qtyProduction) {
   const items = []; let no = 1;
   for (const b of boms) {
     items.push({ order_id: orderId, no_urut: no++, kode_stok: b.PARENT_ITEM_CODE || '-', nama_komponen: b.PARENT_ITEM_NAME || '-', satuan: 'Set', jumlah: qtyProduction, parent_code: null, level: 1, is_sub_item: false });
-    const { data: comps } = await sb.from('master_bom_detail').select('*').eq('bom_id', b.BOM_ID).not('component_item_code', 'is', null).neq('component_item_code', '');
+    const { data: comps, error } = await sb.from('master_bom_detail').select('*').eq('bom_id', b.BOM_ID).not('component_item_code', 'is', null).neq('component_item_code', '');
+    if (error) throw new Error(`Gagal memuat detail BOM ${b.BOM_ID}: ${error.message}`);
     (comps || []).forEach(c => {
       const code = String(c.component_item_code || '').trim(); if (!code || code === '-') return;
       items.push({ order_id: orderId, no_urut: no++, kode_stok: c.component_item_code, nama_komponen: '+ ' + (c.component_item_name || ''), satuan: c.unit || 'Pcs', jumlah: null, parent_code: b.PARENT_ITEM_CODE || null, level: 2, is_sub_item: true });
     });
   }
+  if (items.length === 0) throw new Error('BOM terpilih tidak memiliki item.');
   const ins = await sb.from('production_order_items').insert(items);
   if (ins.error) throw new Error(ins.error.message);
 }

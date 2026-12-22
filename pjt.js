@@ -1260,29 +1260,20 @@ function renderDashboardTable() {
 // ================================================================
 // SERVICE — GENERATE REQUEST ID
 // ================================================================
-async function generateServiceRequestId() {
-  try {
-    const { data, error } = await sb
-      .from('request')
-      .select('request_id')
-      .order('id', { ascending: false })
-      .limit(50);
+async function generateServiceRequestId(date = new Date()) {
+  const prefix = `SRV ${date.getFullYear()}/CST/`;
+  const { data, error } = await sb
+    .from('request')
+    .select('request_id')
+    .like('request_id', `${prefix}%`)
+    .order('request_id', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
 
-    let lastNumber = 0;
-    if (!error && data) {
-      data.forEach(r => {
-        const val = r.request_id;
-        if (val && String(val).startsWith('REQ-')) {
-          const num = parseInt(String(val).replace('REQ-', ''), 10);
-          if (!isNaN(num) && num > lastNumber) lastNumber = num;
-        }
-      });
-    }
-    return 'REQ-' + ('0000' + (lastNumber + 1)).slice(-4);
-  } catch (e) {
-    console.error('generateServiceRequestId error:', e);
-    return 'REQ-' + Date.now().toString().slice(-4);
-  }
+  const match = String(data?.request_id || '').match(/\/(\d+)$/);
+  const lastNumber = match ? Number(match[1]) : 0;
+  return `${prefix}${String(lastNumber + 1).padStart(5, '0')}`;
 }
 
 // ================================================================
@@ -1323,8 +1314,8 @@ async function handleSaveServiceRequest(event) {
     if (!tlp)             { showMessage('⚠️ Pilih No Telepon / WA.', 'error'); throw new Error('validasi'); }
     if (!nama)            { showMessage('⚠️ Pilih PIC.', 'error'); throw new Error('validasi'); }
 
-    const requestId = await generateServiceRequestId();
     const now = new Date();
+    const requestId = await generateServiceRequestId(now);
 
     const insertPayload = {
       request_id:      requestId,

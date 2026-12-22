@@ -94,7 +94,7 @@ async function findUnits(rawSerial) {
   const serial = rawSerial.trim();
   if (!serial) throw new Error('Masukkan nomor seri atau scan barcode terlebih dahulu.');
   const exactPattern = serial.replace(/[\\%_]/g, character => `\\${character}`);
-  const columns = ['sn_pabrikan', 'sn_produksi', 'sn_id'];
+  const columns = ['sn_pabrikan', 'sn_produksi', 'sn_customer', 'sn_id'];
   const results = await Promise.all(columns.map(column =>
     traceabilityDb.from('production_serial_number').select('*').ilike(column, exactPattern)
   ));
@@ -127,7 +127,7 @@ async function searchUnit() {
     byId('unitChoices').innerHTML = matchingUnits.map((unit, index) => `
       <button type="button" onclick="selectMatchingUnit(${index})">
         <i class="fas fa-cube"></i>
-        <span>${escapeText(unit.product_name || unit.model || 'Unit produksi')} · Pabrikan: ${escapeText(unit.sn_pabrikan || '-')} · Produksi: ${escapeText(unit.sn_produksi || '-')}</span>
+        <span>${escapeText(unit.product_name || unit.model || 'Unit produksi')} · Pabrikan: ${escapeText(unit.sn_pabrikan || '-')} · Produksi: ${escapeText(unit.sn_produksi || '-')} · Customer: ${escapeText(unit.sn_customer || '-')}</span>
       </button>`).join('');
     showSearchMessage('Nomor seri ditemukan pada beberapa unit. Pilih unit yang sesuai.', 'warning');
   } catch (error) {
@@ -168,8 +168,11 @@ function makeServiceRows(requests, services, actions, parts) {
       : 'Tidak ada catatan pengeluaran part';
     const requestInfo = [request.kerusakan, ...relatedActions.map(action => action.hasil || action.deskripsi)]
       .filter(hasValue).map(escapeText).join('<br>') || '-';
+    const requestLabel = String(request.request_id || '').startsWith('SERVICE:')
+      ? 'Service langsung'
+      : request.request_id || '-';
     return `<tr>
-      <td>${formatDate(request.tanggal_request)}<br>${escapeText(request.request_id || '-')}</td>
+      <td>${formatDate(request.tanggal_request)}<br>${escapeText(requestLabel)}</td>
       <td>${escapeText(noService || 'Request belum menjadi service')}<br>${escapeText(service?.status || request.status || '-')}</td>
       <td>${escapeText(service?.teknisi || request.nama_pemohon || '-')}</td>
       <td>${requestInfo}</td>
@@ -183,10 +186,11 @@ async function renderUnitHistory(unit) {
   container.innerHTML = '<section class="card"><div class="card-body empty"><i class="fas fa-spinner fa-spin"></i> Memuat riwayat unit...</div></section>';
 
   const reqId = String(unit.req_id || '');
-  const serialValues = [...new Set([unit.sn_pabrikan, unit.sn_produksi].filter(hasValue).map(String))];
+  const serialValues = [...new Set([unit.sn_pabrikan, unit.sn_produksi, unit.sn_customer, unit.sn_id]
+    .filter(hasValue).map(value => String(value).trim()))];
   const [
     requestResult, orderResult, prpResult, settingResult, firResult, finishGoodResult,
-    estimationResult, serviceRequestResult
+    estimationResult, serviceSerialRequestResult, serviceProductionRequestResult, directServiceResult
   ] = await Promise.all([
     traceabilityDb.from('production_request').select('*').eq('req_id', reqId).maybeSingle(),
     traceabilityDb.from('production_order').select('*').eq('req_id', reqId).order('created_at', { ascending: false }),
@@ -196,10 +200,19 @@ async function renderUnitHistory(unit) {
     traceabilityDb.from('production_finish_good').select('*').eq('sn_id', String(unit.sn_id)).order('created_at', { ascending: false }),
     traceabilityDb.from('production_estimation').select('*').eq('req_id', reqId).maybeSingle(),
     serialValues.length
-      ? traceabilityDb.from('request').select('*').in('serial_number', serialValues).like('divisi', 'Produksi - %').order('tanggal_request', { ascending: false })
+      ? traceabilityDb.from('request').select('*').in('serial_number', serialValues).order('tanggal_request', { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    serialValues.length
+      ? traceabilityDb.from('request').select('*').in('instansi', serialValues).order('tanggal_request', { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    serialValues.length
+      ? traceabilityDb.from('service').select('*').in('sn', serialValues).order('tanggal', { ascending: false })
       : Promise.resolve({ data: [], error: null })
   ]);
-  const results = [requestResult, orderResult, prpResult, settingResult, firResult, finishGoodResult, estimationResult, serviceRequestResult];
+  const results = [
+    requestResult, orderResult, prpResult, settingResult, firResult, finishGoodResult,
+    estimationResult, serviceSerialRequestResult, serviceProductionRequestResult, directServiceResult
+  ];
   const failed = results.find(result => result.error);
   if (failed) throw failed.error;
 
@@ -210,7 +223,13 @@ async function renderUnitHistory(unit) {
   const firs = firResult.data || [];
   const finishGoods = finishGoodResult.data || [];
   const estimate = estimationResult.data || {};
-  const serviceRequests = serviceRequestResult.data || [];
+  const requestMap = new Map();
+  [...(serviceSerialRequestResult.data || []), ...(serviceProductionRequestResult.data || [])]
+    .forEach(row => {
+      const key = String(row.request_id || row.id || '');
+      if (key) requestMap.set(key, row);
+    });
+  const serviceRequests = Array.from(requestMap.values());
   const orderPrpIds = new Set(orders.map(order => String(order.prp_id || '')).filter(Boolean));
   const relevantPrps = prps.filter(prp => orderPrpIds.has(String(prp.prp_id)));
   const arrivalPrps = relevantPrps.length ? relevantPrps : prps;
@@ -228,17 +247,41 @@ async function renderUnitHistory(unit) {
     const serviceResult = await traceabilityDb.from('service').select('*').in('request_id', requestIds);
     if (serviceResult.error) throw serviceResult.error;
     services = serviceResult.data || [];
-    const serviceNos = [...new Set(services.map(row => row.no_service).filter(hasValue).map(String))];
-    if (serviceNos.length) {
-      const [actionResult, partResult] = await Promise.all([
-        traceabilityDb.from('service_action').select('*').in('no_service', serviceNos),
-        traceabilityDb.from('inventory_out').select('*').in('reference_no', serviceNos).eq('destination_type', 'Service')
-      ]);
-      if (actionResult.error) throw actionResult.error;
-      if (partResult.error) throw partResult.error;
-      actions = actionResult.data || [];
-      parts = partResult.data || [];
-    }
+  }
+
+  const serviceMap = new Map();
+  [...services, ...(directServiceResult.data || [])].forEach(service => {
+    const key = String(service.no_service || service.id || service.request_id || '');
+    if (key) serviceMap.set(key, service);
+  });
+  services = Array.from(serviceMap.values());
+
+  const linkedRequestIds = new Set(serviceRequests.map(row => String(row.request_id || '')).filter(Boolean));
+  services.forEach(service => {
+    if (service.request_id && linkedRequestIds.has(String(service.request_id))) return;
+    const syntheticRequestId = String(service.request_id || `SERVICE:${service.no_service || service.id}`);
+    serviceRequests.push({
+      request_id: syntheticRequestId,
+      tanggal_request: service.tanggal || service.created_at,
+      serial_number: service.sn,
+      kerusakan: service.keluhan,
+      nama_pemohon: service.customer,
+      status: service.status
+    });
+    service.request_id = syntheticRequestId;
+    linkedRequestIds.add(syntheticRequestId);
+  });
+
+  const serviceNos = [...new Set(services.map(row => row.no_service).filter(hasValue).map(String))];
+  if (serviceNos.length) {
+    const [actionResult, partResult] = await Promise.all([
+      traceabilityDb.from('service_action').select('*').in('no_service', serviceNos),
+      traceabilityDb.from('inventory_out').select('*').in('reference_no', serviceNos).eq('destination_type', 'Service')
+    ]);
+    if (actionResult.error) throw actionResult.error;
+    if (partResult.error) throw partResult.error;
+    actions = actionResult.data || [];
+    parts = partResult.data || [];
   }
 
   const finishingOperator = getValue(unit, ['finishing_by', 'finished_by', 'operator_finishing']) ||
@@ -304,7 +347,7 @@ async function renderUnitHistory(unit) {
     <section class="card">
       <div class="card-title"><i class="fas fa-wrench"></i> Riwayat service selama produksi</div>
       <div class="card-body">
-        ${makeTable(['Tanggal / Request', 'No. Service / Status', 'Teknisi / Pemohon', 'Keluhan / Tindakan', 'Part keluar'], serviceRows, 'Tidak ada request service produksi yang tercatat untuk unit ini.')}
+        ${makeTable(['Tanggal / Request', 'No. Service / Status', 'Teknisi / Pemohon', 'Keluhan / Tindakan', 'Part keluar'], serviceRows, 'Tidak ada riwayat service yang tercatat untuk unit ini.')}
         ${serviceRequests.length && serviceRows.every(row => row.includes('Tidak ada catatan pengeluaran part'))
           ? '<div class="notice warning">Request service ditemukan, tetapi tidak ada pengeluaran part service yang tercatat untuk nomor service terkait.</div>' : ''}
       </div>

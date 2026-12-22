@@ -107,36 +107,32 @@ async function getMasterCustomers() {
   }
 }
 
-// Generate Request ID (Urutan REQ-0001, REQ-0002, dst)
-async function generateRequestId() {
+function getServiceRequestCategory(division) {
+  const value = String(division || '').toLowerCase();
+  return value.includes('produksi') || value.includes('production') ? 'PRD' : 'CST';
+}
+
+async function generateRequestId(division, date = new Date()) {
+  const prefix = `SRV ${date.getFullYear()}/${getServiceRequestCategory(division)}/`;
   const { data, error } = await supabase
     .from('request')
     .select('request_id')
-    .order('id', { ascending: false })
-    .limit(50);
+    .like('request_id', `${prefix}%`)
+    .order('request_id', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
 
-  let lastNumber = 0;
-  if (!error && data && data.length > 0) {
-    data.forEach(r => {
-      const val = r.request_id;
-      if (val && val.startsWith('REQ-')) {
-        const num = parseInt(val.replace('REQ-', ''), 10);
-        if (!isNaN(num) && num > lastNumber) {
-          lastNumber = num;
-        }
-      }
-    });
-  }
-
-  const newNumber = ('0000' + (lastNumber + 1)).slice(-4);
-  return 'REQ-' + newNumber;
+  const match = String(data?.request_id || '').match(/\/(\d+)$/);
+  const lastNumber = match ? Number(match[1]) : 0;
+  return `${prefix}${String(lastNumber + 1).padStart(5, '0')}`;
 }
 
 // Simpan Request Baru
 async function saveRequest(data) {
   try {
-    const requestId = await generateRequestId();
     const now = new Date();
+    const requestId = await generateRequestId(data.divisi, now);
 
     const insertData = {
       request_id: requestId,

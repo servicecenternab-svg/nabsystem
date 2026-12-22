@@ -1640,7 +1640,7 @@
               </div>
               <div class="input-group full-width"><label><i class="fas fa-clipboard-list"></i> ATAU PILIH REQ (untuk produk tanpa Pre-Production)</label>
                 <select id="poOrderReqSelect" onchange="onReqSelectedForOrder()"><option value="">-- Pilih REQ --</option></select></div>
-              <div class="input-group"><label>KODE PRODUKSI (AUTO)</label><input type="text" id="poOrderNumber" readonly style="color:#FCD34D; font-weight:bold;" /></div>
+              <div class="input-group"><label>KODE PRODUKSI (AUTO)</label><input type="text" id="poOrderNumber" style="color:#FCD34D; font-weight:bold;" /><small style="color:#94A3B8;">Kode dapat diedit. Jika ada beberapa varian, kode ini digunakan untuk WO pertama.</small></div>
               <div class="input-group"><label>PRODUCT_ID (AUTO dari master_product)</label><input type="text" id="poOrderProductId" readonly /></div>
               <div class="input-group"><label>NO PO (CUSTOMER)</label><input type="text" id="poOrderPoNumber" /></div>
               <div class="input-group"><label>TANGGAL PO</label><input type="date" id="poOrderPoDate" /></div>
@@ -2856,7 +2856,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="production-material-status.js"></script>
-<script src="production.js?v=20261217-5"></script>
+<script src="production.js?v=20261222-5"></script>
 <script src="fir.js?v=20261208-1"></script>
 <script src="qc-approval.js"></script>
 

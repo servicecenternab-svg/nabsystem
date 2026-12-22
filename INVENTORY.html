@@ -274,6 +274,22 @@
 
           <div id="prodSubReq" class="prod-subpanel" style="display:none;">
             <div class="form-box-blue compact">
+              <div style="display:flex; gap:12px; align-items:end; flex-wrap:wrap;">
+                <div class="input-group" style="margin:0; min-width:220px;">
+                  <label><i class="fas fa-cube"></i> Filter Nama Unit</label>
+                  <select id="reqProdFilterUnit" onchange="renderProductionRequestTable()">
+                    <option value="">-- Semua Nama Unit --</option>
+                  </select>
+                </div>
+                <div class="input-group" style="margin:0; min-width:220px;">
+                  <label><i class="fas fa-tag"></i> Filter Model</label>
+                  <select id="reqProdFilterModel" onchange="renderProductionRequestTable()">
+                    <option value="">-- Semua Model --</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="form-box-blue compact">
               <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
                 <span><strong style="color:#FCD34D;" id="reqProdPending">0</strong> <span style="color:#94A3B8;">PENDING</span></span>
                 <span><strong style="color:#6EE7B7;" id="reqProdAvailable">0</strong> <span style="color:#94A3B8;">READY</span></span>
@@ -767,6 +783,18 @@
                 <label><i class="fas fa-search"></i> Cari Item</label>
                 <input type="text" id="stockSearchInput" placeholder="Kode / nama item..." oninput="renderControlStokRealtime()" />
               </div>
+              <div class="input-group" style="flex:1 1 210px; min-width:170px;">
+                <label><i class="fas fa-cube"></i> Nama Unit</label>
+                <select id="tsFilterProduct" onchange="onTsProductChange()">
+                  <option value="">-- Semua Nama Unit --</option>
+                </select>
+              </div>
+              <div class="input-group" style="flex:1 1 170px; min-width:145px;">
+                <label><i class="fas fa-tag"></i> Tipe Unit</label>
+                <select id="tsFilterType" onchange="renderControlStokRealtime()">
+                  <option value="">-- Semua Tipe Unit --</option>
+                </select>
+              </div>
               <div class="input-group" style="flex:1 1 180px; min-width:150px;">
                 <label><i class="fas fa-filter"></i> Category</label>
                 <select id="stockFilterCategory" onchange="renderControlStokRealtime()">
@@ -1185,6 +1213,6 @@
 <div id="readOnlyToastBox"></div>
 
 <!-- Inventory JS loaded from the external, canonical source. -->
-<script src="inventory.js?v=20261208-2"></script>
+<script src="inventory.js?v=20261222-4"></script>
 </body>
 </html>

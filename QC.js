@@ -1699,10 +1699,96 @@ async function loadHistoryFail() {
     }
 
     rows = await enrichFirListWithSource(rows);
+    rows = await enrichFailedServiceStatuses(rows);
     renderHistoryTable(rows, container, false);
   } catch (e) {
     container.innerHTML = `<div class="text-center" style="padding:15px; color:#FCA5A5;">Error: ${escapeHtml(e.message)}</div>`;
   } finally { hideLoading(); }
+}
+
+async function enrichFailedServiceStatuses(rows) {
+  if (!rows.length) return rows;
+
+  const requestByFirId = {};
+  const firMarkers = rows.map(r => `NAB QC Center|FIR:${r.fir_id}`);
+  const batchSize = 100;
+
+  for (let i = 0; i < firMarkers.length; i += batchSize) {
+    const { data, error } = await sb.from('request')
+      .select('request_id, nama_pemohon, status')
+      .in('nama_pemohon', firMarkers.slice(i, i + batchSize));
+    throwIf(error);
+    (data || []).forEach(request => {
+      const match = String(request.nama_pemohon || '').match(/\|FIR:(.+)$/);
+      if (match) requestByFirId[match[1]] = request;
+    });
+  }
+
+  const legacySerials = [...new Set(rows.flatMap(row =>
+    [row.sn_customer, row.sn_produksi].filter(Boolean)
+  ))];
+  const legacyRequests = [];
+  for (let i = 0; i < legacySerials.length; i += batchSize) {
+    const { data, error } = await sb.from('request')
+      .select('request_id, nama_pemohon, status, serial_number, instansi, nama_alat, tipe')
+      .eq('nama_pemohon', 'NAB QC Center')
+      .in('serial_number', legacySerials.slice(i, i + batchSize));
+    throwIf(error);
+    legacyRequests.push(...(data || []));
+  }
+
+  const usedLegacyRequestIds = new Set();
+  rows.forEach(row => {
+    if (requestByFirId[row.fir_id]) return;
+    const expectedSerial = row.sn_customer || row.sn_produksi;
+    const candidates = legacyRequests.filter(request =>
+      !usedLegacyRequestIds.has(request.request_id)
+      && request.serial_number === expectedSerial
+      && (!row.sn_produksi || request.instansi === row.sn_produksi)
+    );
+    const productMatch = candidates.find(request =>
+      (!row.product_name || request.nama_alat === row.product_name)
+      && (!row.model || request.tipe === row.model)
+    );
+    const legacyRequest = productMatch || candidates[0];
+    if (legacyRequest) {
+      requestByFirId[row.fir_id] = legacyRequest;
+      usedLegacyRequestIds.add(legacyRequest.request_id);
+    }
+  });
+
+  const requestIds = [...new Set(Object.values(requestByFirId).map(r => r.request_id).filter(Boolean))];
+  const serviceByRequestId = {};
+  for (let i = 0; i < requestIds.length; i += batchSize) {
+    const { data, error } = await sb.from('service')
+      .select('request_id, no_service, status')
+      .in('request_id', requestIds.slice(i, i + batchSize));
+    throwIf(error);
+    (data || []).forEach(service => { serviceByRequestId[service.request_id] = service; });
+  }
+
+  const legacyNoServices = [...new Set(rows
+    .filter(r => !requestByFirId[r.fir_id] && r._no_service)
+    .map(r => r._no_service))];
+  const legacyServiceByNo = {};
+  for (let i = 0; i < legacyNoServices.length; i += batchSize) {
+    const { data, error } = await sb.from('service')
+      .select('no_service, status')
+      .in('no_service', legacyNoServices.slice(i, i + batchSize));
+    throwIf(error);
+    (data || []).forEach(service => { legacyServiceByNo[service.no_service] = service; });
+  }
+
+  return rows.map(row => {
+    const request = requestByFirId[row.fir_id];
+    const service = request
+      ? serviceByRequestId[request.request_id]
+      : legacyServiceByNo[row._no_service];
+    return {
+      ...row,
+      _service_status: service?.status || (request ? 'Menunggu Service' : 'Belum dikirim ke Service')
+    };
+  });
 }
 
 function renderHistoryTable(rows, container, isPass) {
@@ -1721,7 +1807,7 @@ function renderHistoryTable(rows, container, isPass) {
         <th>Produk</th><th>Model</th><th>Inspector</th>
         <th>Sumber</th>
         <th>Kesimpulan</th>
-        ${showFailReason ? '<th>Alasan Failed</th>' : ''}
+        ${showFailReason ? '<th>Alasan Failed</th><th>Status Service</th>' : ''}
         <th>Aksi</th>
       </tr></thead><tbody>`;
 
@@ -1734,6 +1820,9 @@ function renderHistoryTable(rows, container, isPass) {
 
     const failReasonHtml = showFailReason
       ? `<td style="max-width:260px; color:#FCA5A5; font-size:0.75rem; word-break:break-word;">${escapeHtml(r.fail_reason || '-')}</td>`
+      : '';
+    const serviceStatusHtml = showFailReason
+      ? `<td>${escapeHtml(r._service_status || 'Belum dikirim ke Service')}</td>`
       : '';
 
     html += `
@@ -1748,6 +1837,7 @@ function renderHistoryTable(rows, container, isPass) {
         <td>${sourceHtml}</td>
         <td>${kesimpulan}</td>
         ${failReasonHtml}
+        ${serviceStatusHtml}
         <td style="white-space:nowrap;">
           <button class="btn-secondary" onclick="printFirFromQC('${r.fir_id}')" title="Print A4">
             <i class="fas fa-print"></i>
@@ -1755,14 +1845,113 @@ function renderHistoryTable(rows, container, isPass) {
           <button class="btn-secondary" onclick="emailFirFromQC('${r.fir_id}')" title="Email">
             <i class="fas fa-envelope"></i>
           </button>
-          <button class="btn-success" onclick="sendFirToDestination('${r.fir_id}', '${r._source || 'production'}')" title="Kirim Hasil QC">
-            <i class="fas fa-paper-plane"></i> Kirim
+          <button class="btn-success" onclick="${showFailReason ? `sendFailedFirToService('${r.fir_id}')` : `sendFirToDestination('${r.fir_id}', '${r._source || 'production'}')`}" title="${showFailReason ? 'Kirim ke List Request Service' : 'Kirim Hasil QC'}">
+            <i class="fas fa-paper-plane"></i> ${showFailReason ? 'Kirim ke Service' : 'Kirim'}
           </button>
         </td>
       </tr>`;
   });
   html += `</tbody></table>`;
   container.innerHTML = html;
+}
+
+async function sendFailedFirToService(firId) {
+  if (!requireAccess() || !firId) return;
+  if (!confirm('Kirim unit QC FAILED ini ke LIST REQUEST SERVICE untuk ditindaklanjuti?')) return;
+
+  showLoading();
+  try {
+    const { data: fir, error: firError } = await sb.from('production_fir')
+      .select('*')
+      .eq('fir_id', firId)
+      .maybeSingle();
+    if (firError) throw firError;
+    if (!fir) {
+      showMessage('FIR tidak ditemukan.', 'error');
+      return;
+    }
+
+    let qcRequest = null;
+    if (fir.qc_request_id) {
+      const { data, error } = await sb.from('qc_requests')
+        .select('*')
+        .eq('id', fir.qc_request_id)
+        .maybeSingle();
+      if (error) throw error;
+      qcRequest = data;
+    }
+    if (!qcRequest && fir.sn_id) {
+      const { data, error } = await sb.from('qc_requests')
+        .select('*')
+        .eq('sn_id', fir.sn_id)
+        .order('request_date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      qcRequest = data;
+    }
+
+    const now = new Date();
+    const requestId = await generateServiceRequestId(
+      qcRequest?.source,
+      qcRequest?.requester_divisi,
+      now
+    );
+    const { data: existing, error: existingError } = await sb.from('request')
+      .select('request_id')
+      .eq('nama_pemohon', `NAB QC Center|FIR:${fir.fir_id}`)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (existing) {
+      showMessage(`Request Service untuk FIR ${fir.fir_number || fir.fir_id} sudah pernah dikirim.`, 'warning');
+      return;
+    }
+
+    const { error: insertError } = await sb.from('request').insert([{
+      request_id: requestId,
+      tanggal_request: now.toISOString().slice(0, 10),
+      jam_request: now.toTimeString().slice(0, 8),
+      nama_alat: fir.product_name || 'Unit QC Failed',
+      tipe: fir.model || '',
+      serial_number: fir.sn_customer || fir.sn_produksi || '',
+      kerusakan: `QC FAILED${fir.fail_reason ? `: ${fir.fail_reason}` : fir.conclusion ? `: ${fir.conclusion}` : ''}`,
+      instansi: fir.sn_produksi || '',
+      divisi: qcRequest?.requester_divisi || (qcRequest?.source === 'production' ? 'Produksi' : 'Customer / Subdis'),
+      nama_pemohon: `NAB QC Center|FIR:${fir.fir_id}`,
+      prioritas: 'NORMAL',
+      status: 'REQUEST'
+    }]);
+    if (insertError) throw insertError;
+
+    showMessage(`✅ FIR ${fir.fir_number || fir.fir_id} dikirim ke LIST REQUEST SERVICE dengan ID ${requestId}.`, 'success');
+    await loadHistoryFail();
+  } catch (e) {
+    console.error('[QC] sendFailedFirToService:', e);
+    showMessage('Gagal mengirim ke Request Service: ' + e.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function generateServiceRequestId(source, division, date = new Date()) {
+  const sourceValue = String(source || '').toLowerCase();
+  const divisionValue = String(division || '').toLowerCase();
+  const isProduction = sourceValue === 'production'
+    || divisionValue.includes('produksi')
+    || divisionValue.includes('production');
+  const code = isProduction ? 'PRD' : 'CST';
+  const prefix = `SRV ${date.getFullYear()}/${code}/`;
+  const { data, error } = await sb.from('request')
+    .select('request_id')
+    .like('request_id', `${prefix}%`)
+    .order('request_id', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  throwIf(error);
+
+  const match = String(data?.request_id || '').match(/\/(\d+)$/);
+  const lastNumber = match ? Number(match[1]) : 0;
+  return `${prefix}${String(lastNumber + 1).padStart(5, '0')}`;
 }
 
 // ================================================================

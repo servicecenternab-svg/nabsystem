@@ -696,17 +696,82 @@ async function loadItems() {
       .order('item_code', { ascending: true });
     if (error) throw error;
     itemData = data || [];
-    renderItemTable(itemData);
+    populateItemTableFilters();
     populateBOMDetailComponentPartDropdown();
     refreshDashboard();
     return true;
   } catch (e) {
     console.error('[Item] load error:', e);
     const tbody = document.getElementById('itemTableBody');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="16" class="text-center text-muted">Gagal memuat item: ${escapeHtml(e.message)}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="17" class="text-center text-muted">Gagal memuat item: ${escapeHtml(e.message)}</td></tr>`;
     showMessage(`Gagal memuat Master Item: ${e.message}`, 'error');
     return false;
   } finally { hideLoading(); }
+}
+
+function populateItemTableFilters() {
+  const productSelect = document.getElementById('itemFilterProduct');
+  if (!productSelect) return;
+
+  const previousProduct = productSelect.value;
+  const products = new Set([
+    ...itemData.map(item => String(item.product_name || '').trim()),
+    ...productData.map(product => String(product.product_name || '').trim())
+  ].filter(Boolean));
+  productSelect.innerHTML = '<option value="">-- Semua Nama Unit --</option>' +
+    [...products].sort().map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+  if (products.has(previousProduct)) productSelect.value = previousProduct;
+
+  populateItemTableModelFilter(true);
+}
+
+function populateItemTableModelFilter(preserveSelection = true) {
+  const modelSelect = document.getElementById('itemFilterModel');
+  if (!modelSelect) return;
+
+  const productName = document.getElementById('itemFilterProduct')?.value || '';
+  const previousModel = modelSelect.value;
+  const models = new Set();
+  productData.forEach(product => {
+    if ((!productName || product.product_name === productName) && product.model) {
+      models.add(String(product.model).trim());
+    }
+  });
+  itemData.forEach(item => {
+    if ((!productName || item.product_name === productName) && item.model) {
+      models.add(String(item.model).trim());
+    }
+  });
+  const hasUnassignedItems = itemData.some(item =>
+    (!productName || item.product_name === productName) && !String(item.model || '').trim()
+  );
+
+  modelSelect.innerHTML = '<option value="">-- Semua Tipe Unit --</option>' +
+    [...models].filter(Boolean).sort().map(model =>
+      `<option value="${escapeHtml(model)}">${escapeHtml(model)}</option>`
+    ).join('') +
+    (hasUnassignedItems ? '<option value="__UNASSIGNED__">Tipe belum diatur</option>' : '');
+  if (preserveSelection && (models.has(previousModel) || (previousModel === '__UNASSIGNED__' && hasUnassignedItems))) {
+    modelSelect.value = previousModel;
+  }
+  filterItemTable();
+}
+
+function onItemTableProductFilterChange() {
+  populateItemTableModelFilter(false);
+}
+
+function filterItemTable() {
+  const productName = document.getElementById('itemFilterProduct')?.value || '';
+  const model = document.getElementById('itemFilterModel')?.value || '';
+  const normalize = value => String(value || '').trim().toUpperCase();
+  const filteredItems = itemData.filter(item =>
+    (!productName || normalize(item.product_name) === normalize(productName)) &&
+    (!model || (model === '__UNASSIGNED__'
+      ? !String(item.model || '').trim()
+      : normalize(item.model) === normalize(model)))
+  );
+  renderItemTable(filteredItems);
 }
 
 function renderItemTable(data) {
@@ -714,7 +779,8 @@ function renderItemTable(data) {
   if (!tbody) return;
   tbody.innerHTML = "";
   if (!data || data.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="16" class="text-center text-muted">Belum ada data</td></tr>`;
+    const message = itemData.length === 0 ? 'Belum ada data' : 'Tidak ada Master Item sesuai filter';
+    tbody.innerHTML = `<tr><td colspan="17" class="text-center text-muted">${message}</td></tr>`;
     return;
   }
   data.forEach(i => {
@@ -723,6 +789,7 @@ function renderItemTable(data) {
       <td>${escapeHtml(i.item_id) || ''}</td>
       <td>${escapeHtml(i.manufacturer_name) || ''}</td>
       <td>${escapeHtml(i.product_name) || ''}</td>
+      <td>${escapeHtml(i.model) || ''}</td>
       <td>${escapeHtml(i.category) || ''}</td>
       <td>${escapeHtml(i.list_category) || ''}</td>
       <td><strong>${escapeHtml(i.item_code) || ''}</strong></td>
@@ -748,16 +815,24 @@ function editItem(id) {
   const item = itemData.find(x => x.item_code === id);
   if (!item) return;
 
+  const matchingProducts = productData.filter(p => p.product_name === item.product_name);
+  const selectedProduct = item.model
+    ? matchingProducts.find(p => p.model === item.model)
+    : (matchingProducts.length === 1 ? matchingProducts[0] : null);
   document.getElementById('ItemId').value = item.item_id || '';
-  document.getElementById('ItemProduct').value =
-    productData.find(p => p.product_name === item.product_name)?.product_id || '';
+  document.getElementById('ItemProduct').value = selectedProduct?.product_id || '';
   filterItemModelDropdown();
-  document.getElementById('ItemModel').value =
-    productData.find(p => p.product_name === item.product_name)?.model || '';
+  document.getElementById('ItemModel').value = selectedProduct?.model || item.model || '';
   document.getElementById('ItemCategory').value = item.category || '';
   filterItemListCategoryDropdown();
   document.getElementById('ItemListCategory').value = item.list_category || '';
-  autoFillItemManufacturer();
+  if (selectedProduct) {
+    autoFillItemManufacturer();
+  } else {
+    const manufacturer = manufacturerData.find(m => m.manufacturer_name === item.manufacturer_name);
+    document.getElementById('ItemManufacturerId').value = manufacturer?.manufacturer_id || '';
+    document.getElementById('ItemManufacturerName').value = item.manufacturer_name || '';
+  }
   document.getElementById('ItemCode').value = item.item_code || '';
   document.getElementById('ItemName').value = item.item_name || '';
   document.getElementById('ItemDescription').value = item.description || '';
@@ -795,6 +870,7 @@ async function saveItem() {
     const payload = {
       manufacturer_name: document.getElementById('ItemManufacturerName').value.trim() || null,
       product_name: product?.product_name || null,
+      model: product?.model || null,
       category: document.getElementById('ItemCategory').value || null,
       list_category: document.getElementById('ItemListCategory').value || null,
       item_code: itemCode.toUpperCase(),
@@ -835,7 +911,16 @@ async function saveItem() {
     showMessage("Master Item berhasil disimpan!");
   } catch (e) {
     console.error('[Item] save error:', e);
-    showMessage(`Gagal menyimpan Master Item: ${e.message}`, 'error');
+    const detail = String(e.message || e);
+    const isDuplicateItemCode = e?.code === '23505'
+      && (String(e.constraint || '').includes('master_item_item_code_key')
+        || /master_item_item_code_key/i.test(detail));
+    const message = isDuplicateItemCode
+      ? `ITEM CODE ${itemCode.toUpperCase()} sudah digunakan. Edit item yang sudah ada atau gunakan ITEM CODE yang berbeda.`
+      : (/model.*column|column.*model/i.test(detail)
+        ? `Kolom MODEL belum tersedia. Jalankan master_item_model_migration.sql di Supabase SQL Editor. Detail: ${detail}`
+        : detail);
+    showMessage(`Gagal menyimpan Master Item: ${message}`, 'error');
   }
   finally { hideLoading(); }
 }
@@ -862,6 +947,19 @@ async function deleteItem(itemCode) {
   if (!confirm(`Hapus Item Code ${itemCode}?`)) return;
   showLoading();
   try {
+    const { data: bomReferences, error: referenceError } = await sb.from('master_bom_detail')
+      .select('bom_id')
+      .eq('component_item_code', itemCode);
+    if (referenceError) throw referenceError;
+    if (bomReferences?.length) {
+      const bomIds = [...new Set(bomReferences.map(row => String(row.bom_id || '').trim()).filter(Boolean))];
+      showMessage(
+        `Item ${itemCode} tidak dapat dihapus karena digunakan sebagai komponen BOM${bomIds.length ? `: ${bomIds.join(', ')}` : ''}. Ganti/hapus referensi di Detail BOM terlebih dahulu, atau ubah status item menjadi INACTIVE.`,
+        'error'
+      );
+      return;
+    }
+
     const { error } = await sb.from('master_item').delete().eq('item_code', itemCode);
     if (error) throw error;
     const listLoaded = await loadItems();
@@ -869,7 +967,11 @@ async function deleteItem(itemCode) {
     showMessage('Item berhasil dihapus!');
   } catch (e) {
     console.error('[Item] delete error:', e);
-    showMessage('Gagal menghapus item: ' + e.message, 'error');
+    const isBomReferenceError = e?.code === '23503'
+      && /master_bom_detail_component_item_code_fkey/i.test(String(e.message || e));
+    showMessage(isBomReferenceError
+      ? `Item ${itemCode} tidak dapat dihapus karena masih digunakan sebagai komponen BOM. Ganti/hapus referensi di Detail BOM terlebih dahulu, atau ubah status item menjadi INACTIVE.`
+      : 'Gagal menghapus item: ' + e.message, 'error');
   }
   finally { hideLoading(); }
 }
@@ -1634,6 +1736,7 @@ async function loadAllMasterData() {
     populateBOMCategoryDropdown();
     populateBOMDetailMasterBOMDropdown();
     populateBOMDetailComponentPartDropdown();
+    populateItemTableFilters();
     refreshDashboard();
   } catch (e) {
     console.error(e);
