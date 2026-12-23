@@ -1246,7 +1246,7 @@ function getProductionUnitQcCheckConfig(productName) {
   if (String(productName || '').toUpperCase().includes('PATIENT MONITOR')) {
     return {
       productType: 'PATIENT_MONITOR',
-      title: 'QC Check Patient Monitor S12',
+      title: 'QC Post Production Patient Monitor',
       checks: PRODUCTION_PATIENT_MONITOR_QC_CHECKS,
       checksColumn: 's12_qc_checks',
       checkerColumn: 's12_qc_checked_by',
@@ -1743,7 +1743,10 @@ async function saveProductionUnitSetting() {
       qcCheckButton.dataset.settingSaved = String(settingComplete);
       qcCheckButton.dataset.qcCheckSaved = 'false';
       qcCheckButton.className = 'btn-primary';
-      qcCheckButton.innerHTML = '<i class="fas fa-clipboard-check"></i> QC Check';
+      const qcLabel = isPmS12ProductionChecklist(currentExecReq?.PRODUCT_NAME, currentExecReq?.MODEL)
+        ? 'QC Post Production'
+        : 'QC Check';
+      qcCheckButton.innerHTML = `<i class="fas fa-clipboard-check"></i> ${qcLabel}`;
     }
     if (qcButton) qcButton.dataset.settingSaved = String(settingComplete);
     refreshProductionQcButtonAvailability(snId);
@@ -2361,6 +2364,9 @@ async function openProductionUnitQcCheckForSn(snId) {
   if (!qcCheckButton || qcCheckButton.disabled) return;
   const reqId = currentExecReq && currentExecReq.REQ_ID;
   const productName = currentExecReq && currentExecReq.PRODUCT_NAME;
+  const modelType = currentExecReq && currentExecReq.MODEL;
+  const isPmS12 = isPmS12ProductionChecklist(productName, modelType);
+  const qcLabel = isPmS12 ? 'QC Post Production' : 'QC Check';
   const config = getProductionUnitQcCheckConfig(productName);
   if (!reqId || !config) {
     showMessage('QC Check hanya tersedia untuk Patient Monitor dan Electrocardiograph/ECG.', 'error');
@@ -2467,7 +2473,10 @@ async function saveProductionUnitQcCheck() {
       qcCheckButton.disabled = false;
       qcCheckButton.className = 'btn-success';
       qcCheckButton.dataset.qcCheckSaved = 'true';
-      qcCheckButton.innerHTML = '<i class="fas fa-check-double"></i> QC Check (Selesai)';
+      const qcLabel = isPmS12ProductionChecklist(currentExecReq?.PRODUCT_NAME, currentExecReq?.MODEL)
+        ? 'QC Post Production'
+        : 'QC Check';
+      qcCheckButton.innerHTML = `<i class="fas fa-check-double"></i> ${qcLabel} (Selesai)`;
     }
     const requestQcButton = document.getElementById(`btnQc_${state.snId}`);
     if (requestQcButton) requestQcButton.dataset.qcCheckSaved = 'true';
@@ -3693,6 +3702,7 @@ async function loadLiveAssemblyUnits() {
     }
 
     const isPatientMonitor = String(currentExecReq?.PRODUCT_NAME || '').toUpperCase().includes('PATIENT MONITOR');
+    const isPmS12 = isPmS12ProductionChecklist(currentExecReq?.PRODUCT_NAME, currentExecReq?.MODEL);
     const isEcg = isProductionEcgProduct(currentExecReq?.PRODUCT_NAME);
     const isInfusionPump = isProductionInfusionPumpProduct(currentExecReq?.PRODUCT_NAME);
     const isSpS300PostProductionQc = isProductionSpS300PostProductionQc(currentExecReq?.PRODUCT_NAME, currentExecReq?.MODEL);
@@ -3786,7 +3796,7 @@ async function loadLiveAssemblyUnits() {
           ? `<button id="btnSetting_${u.SN_ID}" class="${hasSavedSetting ? 'btn-success' : 'btn-primary'} ${!isFinished ? 'btn-disabled' : ''}" ${!isFinished ? 'disabled' : ''} data-setting-saved="${hasSavedSetting}" onclick="openProductionUnitSettingForSn('${u.SN_ID}')"><i class="fas ${hasSavedSetting ? 'fa-check-double' : 'fa-sliders-h'}"></i> Setting${hasSavedSetting ? ' (Selesai)' : ''}</button>`
           : '';
         const qcCheckButton = supportsSetting
-          ? `<button id="btnUnitQcCheck_${u.SN_ID}" class="${hasCompletedQcCheck ? 'btn-success' : 'btn-primary'} btn-disabled" disabled data-setting-saved="${hasSavedSetting}" data-qc-check-saved="${hasCompletedQcCheck}" onclick="openProductionUnitQcCheckForSn('${u.SN_ID}')"><i class="fas ${hasCompletedQcCheck ? 'fa-check-double' : 'fa-clipboard-check'}"></i> QC Check${hasCompletedQcCheck ? ' (Selesai)' : ''}</button>`
+          ? `<button id="btnUnitQcCheck_${u.SN_ID}" class="${hasCompletedQcCheck ? 'btn-success' : 'btn-primary'} btn-disabled" disabled data-setting-saved="${hasSavedSetting}" data-qc-check-saved="${hasCompletedQcCheck}" onclick="openProductionUnitQcCheckForSn('${u.SN_ID}')"><i class="fas ${hasCompletedQcCheck ? 'fa-check-double' : 'fa-clipboard-check'}"></i> ${isPmS12 ? 'QC Post Production' : 'QC Check'}${hasCompletedQcCheck ? ' (Selesai)' : ''}</button>`
           : '';
         const infusionPumpSettingButton = isInfusionPump
           ? `<button id="btnInfusionSetting_${u.SN_ID}" class="${hasCompletedInfusionPumpSetting ? 'btn-success' : 'btn-primary'} ${!isFinished ? 'btn-disabled' : ''}" ${!isFinished ? 'disabled' : ''} data-infusion-setting-saved="${hasCompletedInfusionPumpSetting}" onclick="openInfusionPumpSettingForSn('${u.SN_ID}')"><i class="fas ${hasCompletedInfusionPumpSetting ? 'fa-check-double' : 'fa-sliders-h'}"></i> Setting${hasCompletedInfusionPumpSetting ? ' (Selesai)' : ''}</button>`
@@ -4378,7 +4388,7 @@ async function requestQcForUnit(snId) {
         }
       } else if (qcCheckConfig) {
         if (!isProductionUnitQcCheckComplete(settingRecord, productName)) {
-          throw new Error('Lengkapi dan simpan seluruh checklist QC Check terlebih dahulu.');
+          throw new Error('Lengkapi dan simpan seluruh checklist QC Post Production terlebih dahulu.');
         }
       } else {
         throw new Error('Checklist Setting dan QC untuk model ini belum tersedia. Request QC tetap dikunci.');
@@ -4516,6 +4526,14 @@ function isSpS300ProductionChecklist(productName, modelType) {
     || (product === 'SYRINGE PUMP' && (!model || model === '-'));
 }
 
+function isPmS12ProductionChecklist(productName, modelType) {
+  const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase().replace(/^NAB\s+/, '');
+  const product = normalize(productName);
+  const model = normalize(modelType);
+  const isPmS12Model = model === 'PM S12' || model === 'S12' || model === 'PATIENT MONITOR S12';
+  return product === 'PATIENT MONITOR' && isPmS12Model;
+}
+
 function getBuiltInChecklistTemplate(manufacturer, productName, modelType) {
   const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase();
   const normalizeProduct = normalize(productName);
@@ -4569,6 +4587,38 @@ function getBuiltInChecklistTemplate(manufacturer, productName, modelType) {
     ];
     return {
       label: 'Bawaan aplikasi: Syringe Pump SP S300',
+      items: toChecklistItems(assemblyGroups)
+    };
+  }
+
+  if (isPmS12ProductionChecklist(productName, modelType)) {
+    const assemblyGroups = [
+      { group_no: 1, group_name: 'Langkah Pertama', steps: [
+        ['Pasang modul atau rangkaian catu daya', 'Pasangkan modul atau rangkaian catu daya pada front shell yang telah dialasi cover plastic berwarna hitam. Pastikan posisi dudukan dan arah pemasangan kabel power AC sesuai.'],
+        ['Hubungkan output power supply', 'Hubungkan kabel output konektor power supply male socket dengan socket female yang berada pada mainboard.']
+      ]},
+      { group_no: 2, group_name: 'Langkah Kedua', steps: [
+        ['Pasang LED Indicator (alarm lamp)', 'Pasangkan LED Indicator (alarm lamp) pada kisi sebelah kanan atas front body shell. Pastikan arah dudukan PCB sesuai, lalu eratkan dengan memasang 2 skrup pada PCB.'],
+        ['Hubungkan konektor LED Indicator', 'Hubungkan kabel konektor LED Indicator ke socket female pada mainboard.'],
+        ['Pasang speaker', 'Pasangkan speaker pada sisi samping kiri frontshell dekat motor pompa NIBP. Cukup masukkan atau selipkan speaker pada sisi kisi unit hingga mentok. Desain kisi akan mengunci dudukan speaker.'],
+        ['Hubungkan konektor speaker', 'Hubungkan kabel konektor male speaker dengan konektor female pada mainboard.']
+      ]},
+      { group_no: 3, group_name: 'Langkah Ketiga', steps: [
+        ['Pasang multiparameter connector dan PCB processing', 'Pasangkan multiparameter connector bersama PCB processing pada sisi kanan frontshell.'],
+        ['Hubungkan selang NIBP', 'Hubungkan selang NIBP dari front shell ke konektor outlet NIBP yang terhubung pada sensor tekanan pada mainboard dengan valve udara serta motor pompa udara.'],
+        ['Kunci multiparameter connector', 'Setelah selang NIBP terpasang dengan sesuai dan erat, masukkan kisi multiparameter connector pada kisi frontshell sebelah kanan sesuai jalur penempatan. Eratkan dengan skrup pada 2 titik pengunci dan pastikan terpasang erat.'],
+        ['Hubungkan tiga konektor ke mainboard', 'Terdapat 3 socket kabel male yang harus dihubungkan dengan socket female pada mainboard. Hubungkan sesuai ukuran socket; ukuran socket berbeda-beda untuk memudahkan pemasangan.']
+      ]},
+      { group_no: 4, group_name: 'Langkah Keempat', steps: [
+        ['Hubungkan kabel AC dan grounding', 'Sebelum digabungkan, sambungkan kabel socket AC yang terdapat ferit ke socket male pada power supply. Pasangkan kabel grounding dengan dibautkan pada lempengan plat metal di dudukan bagian bawah power supply.'],
+        ['Gabungkan rearshell dengan frontshell', 'Pasangkan rearshell dengan frontshell. Pastikan dudukan kisi kedua body terpasang sesuai dan rapi. Tekan perlahan sisi tepi kedua body hingga kedua kisi saling mengunci.'],
+        ['Eratkan sambungan body', 'Eratkan setiap titik sambungan body dengan baut.'],
+        ['Sambungkan baterai', 'Pasang baterai pada bagian dudukan bawah unit. Hubungkan konektor baterai ke socket baterai unit.'],
+        ['Rapikan kabel dan tutup ruang baterai', 'Pada saat pemasangan baterai, atur posisi kabel serapi mungkin untuk menghindari kabel terjepit. Kemudian tutup kembali penutup tempat baterai.']
+      ]}
+    ];
+    return {
+      label: 'Bawaan aplikasi: GUANGDONG BIOLIGHT MEDITECH CO., LTD / PATIENT MONITOR / PM S12',
       items: toChecklistItems(assemblyGroups)
     };
   }
@@ -4688,7 +4738,8 @@ async function openChecklistModal(snId) {
 
   try {
     let tmpl = null, matchedLevel = '';
-    if (isSpS300ProductionChecklist(productName, modelType)) {
+    if (isSpS300ProductionChecklist(productName, modelType)
+      || isPmS12ProductionChecklist(productName, modelType)) {
       const builtIn = getBuiltInChecklistTemplate(manufacturer, productName, modelType);
       if (builtIn) {
         tmpl = builtIn.items;
