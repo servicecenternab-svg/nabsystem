@@ -3415,7 +3415,7 @@ function renderSnTableRow(unitNo, pab, prod, cust, idx, isLocked) {
   const lockBadge = isLocked ? 'LOCKED' : 'STAGED';
   const disabledAttr = isLocked ? 'disabled' : '';
   tr.innerHTML = `
-    <td style="text-align:center;font-weight:bold;">${unitNo}</td>
+    <td><input type="number" min="1" step="1" value="${escapeHtml(unitNo)}" ${disabledAttr} id="snUnit_${idx}" style="background:rgba(15,23,42,0.6);border:1px solid #1E293B;color:#F1F5F9;width:75px;padding:6px 8px;border-radius:6px;font-size:0.75rem;text-align:center;" /></td>
     <td><input type="text" value="${escapeHtml(pab)}" ${disabledAttr} id="snPab_${idx}" style="background:rgba(15,23,42,0.6);border:1px solid #1E293B;color:#F1F5F9;width:100%;min-width:140px;padding:6px 8px;border-radius:6px;font-size:0.75rem;" /></td>
     <td><input type="text" value="${escapeHtml(prod)}" ${disabledAttr} id="snPro_${idx}" style="background:rgba(15,23,42,0.6);border:1px solid #1E293B;color:#6EE7B7;font-weight:bold;width:100%;min-width:140px;padding:6px 8px;border-radius:6px;font-size:0.75rem;" /></td>
     <td><input type="text" value="${escapeHtml(cust)}" ${disabledAttr} id="snCus_${idx}" style="background:rgba(15,23,42,0.6);border:1px solid #1E293B;color:#FCD34D;width:100%;min-width:140px;padding:6px 8px;border-radius:6px;font-size:0.75rem;" /></td>
@@ -3427,13 +3427,15 @@ function renderSnTableRow(unitNo, pab, prod, cust, idx, isLocked) {
 
 function toggleEditSn(idx) {
   if (!requireAccess()) return;
+  const unit = document.getElementById(`snUnit_${idx}`);
   const p = document.getElementById(`snPab_${idx}`);
   const pr = document.getElementById(`snPro_${idx}`);
   const c = document.getElementById(`snCus_${idx}`);
-  if (!p) return;
+  if (!unit || !p || !pr || !c) return;
   const isDisable = p.disabled;
-  p.disabled = !isDisable; pr.disabled = !isDisable; c.disabled = !isDisable;
+  unit.disabled = !isDisable; p.disabled = !isDisable; pr.disabled = !isDisable; c.disabled = !isDisable;
   if (!isDisable && stagedSerialNumbers[idx]) {
+    stagedSerialNumbers[idx].UNIT_NO = Number(unit.value);
     stagedSerialNumbers[idx].SN_PABRIKAN = p.value;
     stagedSerialNumbers[idx].SN_PRODUKSI = pr.value;
     stagedSerialNumbers[idx].SN_CUSTOMER = c.value;
@@ -3462,6 +3464,33 @@ async function saveBatchSerialNumbersToDatabase() {
   if (!requireAccess()) return;
   const reqId = document.getElementById('finalReqSelect').value;
   if (!reqId || stagedSerialNumbers.length === 0) { showMessage("Pilih Request dan upload CSV / Auto-Generate SN!", "error"); return; }
+
+  stagedSerialNumbers = stagedSerialNumbers.map((item, index) => {
+    const unitInput = document.getElementById(`snUnit_${index}`);
+    const pabInput = document.getElementById(`snPab_${index}`);
+    const prodInput = document.getElementById(`snPro_${index}`);
+    const customerInput = document.getElementById(`snCus_${index}`);
+    return {
+      ...item,
+      UNIT_NO: unitInput ? unitInput.value.trim() : item.UNIT_NO,
+      SN_PABRIKAN: pabInput ? pabInput.value : item.SN_PABRIKAN,
+      SN_PRODUKSI: prodInput ? prodInput.value : item.SN_PRODUKSI,
+      SN_CUSTOMER: customerInput ? customerInput.value : item.SN_CUSTOMER
+    };
+  });
+  const invalidUnitNos = stagedSerialNumbers.filter(item =>
+    !Number.isInteger(Number(item.UNIT_NO)) || Number(item.UNIT_NO) < 1
+  );
+  if (invalidUnitNos.length) {
+    showMessage('❌ UNIT NO harus berupa bilangan bulat lebih besar dari 0.', 'error');
+    return;
+  }
+  const unitNos = stagedSerialNumbers.map(item => Number(item.UNIT_NO));
+  if (new Set(unitNos).size !== unitNos.length) {
+    showMessage('❌ UNIT NO tidak boleh duplikat dalam satu request.', 'error');
+    return;
+  }
+  stagedSerialNumbers.forEach(item => { item.UNIT_NO = Number(item.UNIT_NO); });
   
   // [V21-3] VALIDASI WAJIB SN
   const missingSn = stagedSerialNumbers.filter(s => !s.SN_PRODUKSI || String(s.SN_PRODUKSI).trim() === '-' || String(s.SN_PRODUKSI).trim() === '');
@@ -3488,6 +3517,7 @@ async function saveBatchSerialNumbersToDatabase() {
       .select('*').eq('req_id', reqId).order('unit_no', { ascending: true });
     throwIf(existingUnitsError);
     const existingByUnitNo = new Map((existingUnits || []).map(unit => [Number(unit.unit_no), unit]));
+    const existingBySnId = new Map((existingUnits || []).map(unit => [String(unit.sn_id), unit]));
     const isCorrection = existingByUnitNo.size > 0;
     if (isCorrection && stagedSerialNumbers.length !== existingByUnitNo.size) {
       showMessage(`❌ Request ini sudah memiliki ${existingByUnitNo.size} unit. Jumlah SN pada file (${stagedSerialNumbers.length}) harus sama agar koreksi dapat dipasangkan dengan unit yang benar.`, 'error');
@@ -3495,12 +3525,15 @@ async function saveBatchSerialNumbersToDatabase() {
     }
 
     const corrections = isCorrection ? stagedSerialNumbers.map((item, index) => {
-      const unitNo = Number(item.UNIT_NO || index + 1);
-      const existing = existingByUnitNo.get(unitNo);
+      const unitNo = Number(item.UNIT_NO);
+      const existing = item.SN_ID
+        ? existingBySnId.get(String(item.SN_ID))
+        : existingByUnitNo.get(unitNo);
       if (!existing) throw new Error(`Unit No ${unitNo} tidak ditemukan pada request ini; koreksi dibatalkan.`);
       return {
         snId: String(existing.sn_id),
         unitNo,
+        originalUnitNo: Number(existing.unit_no),
         existing,
         snPabrikan: String(item.SN_PABRIKAN || '-').trim(),
         snProduksi: String(item.SN_PRODUKSI).trim().toUpperCase(),
@@ -3529,6 +3562,7 @@ async function saveBatchSerialNumbersToDatabase() {
 
     if (isCorrection) {
       const changedCorrections = corrections.filter(item =>
+        Number(item.existing.unit_no) !== item.unitNo ||
         String(item.existing.sn_pabrikan || '-').trim() !== item.snPabrikan ||
         String(item.existing.sn_produksi || '').trim().toUpperCase() !== item.snProduksi ||
         String(item.existing.sn_customer || '-').trim() !== item.snCustomer
@@ -3565,7 +3599,7 @@ async function saveBatchSerialNumbersToDatabase() {
           hasDependentHistory ? 'terdapat catatan QC/FIR/Setting/Finish Good terkait' : ''
         ].filter(Boolean).join(' dan ');
         const confirmed = confirm(
-          `⚠️ ${warning}.\n\nSN baru akan diselaraskan ke data unit dan catatan terkait (checklist, QC/FIR, Setting, Finish Good, serta request/service produksi). ` +
+          `⚠️ ${warning}.\n\nUNIT NO dan SN baru akan diselaraskan ke data unit dan catatan terkait (checklist, QC/FIR, Setting, Finish Good, serta request/service produksi). ` +
           'Waktu, operator, hasil pemeriksaan, dan aktivitas historis tetap dipertahankan.\n\n' +
           'Lanjutkan koreksi dan sinkronisasi semua catatan?'
         );
@@ -3580,6 +3614,7 @@ async function saveBatchSerialNumbersToDatabase() {
         p_corrections: changedCorrections.map(item => ({
           sn_id: item.snId,
           unit_no: item.unitNo,
+          original_unit_no: item.originalUnitNo,
           sn_pabrikan: item.snPabrikan,
           sn_produksi: item.snProduksi,
           sn_customer: item.snCustomer
@@ -3595,7 +3630,7 @@ async function saveBatchSerialNumbersToDatabase() {
         throw new Error(`Jumlah unit yang diperbarui tidak sesuai. Diharapkan ${changedCorrections.length}, hasil ${correctedCount}. Periksa riwayat unit.`);
       }
 
-      showMessage(`✅ SN dan semua catatan terkait berhasil diselaraskan untuk ${changedCorrections.length} unit.`, 'success');
+      showMessage(`✅ UNIT NO/SN dan semua catatan terkait berhasil diselaraskan untuk ${changedCorrections.length} unit.`, 'success');
       await loadExistingSerialNumbersForReq();
       return;
     }
