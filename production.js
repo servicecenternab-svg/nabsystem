@@ -1187,6 +1187,17 @@ function isProductionDockingStationDirectAssembly(productName, modelType) {
     && (!normalize(modelType) || normalize(modelType) === '-');
 }
 
+function isProductionTemporaryLv2ActionBypass(productName, modelType) {
+  const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  const product = normalize(productName);
+  const model = normalize(modelType);
+  const isSpS300 = product.includes('SYRINGE PUMP')
+    && (model.includes('S300') || model === 'SP' || model.startsWith('SP '));
+  const isPmS12 = product.includes('PATIENT MONITOR')
+    && (model.includes('S12') || model === 'PM S12');
+  return isSpS300 || isPmS12;
+}
+
 function isProductionSpS300PostProductionQc(productName, modelType) {
   const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase().replace(/^NAB\s+/, '');
   const product = normalize(productName);
@@ -1321,6 +1332,11 @@ function refreshLiveAssemblyActionAvailability(snId) {
   const startButton = document.getElementById(`btnStart_${snId}`);
   if (!button || !startButton) return;
 
+  const temporaryLv2ActionBypass = isProductionTemporaryLv2ActionBypass(
+    currentExecReq?.PRODUCT_NAME,
+    currentExecReq?.MODEL
+  );
+
   const started = startButton.dataset.assemblyStarted === 'true';
   const finished = startButton.dataset.assemblyFinished === 'true';
   const bypassProductionChecklist = startButton.dataset.bypassProductionChecklist === 'true';
@@ -1356,17 +1372,22 @@ function refreshLiveAssemblyActionAvailability(snId) {
   updateDisabled(document.getElementById(`btnPause_${snId}`), !started || finished);
   updateDisabled(checklistButton, !started && !finished);
   updateDisabled(document.getElementById(`btnFinish_${snId}`), !started || finished || (!bypassProductionChecklist && !checklistComplete));
-  settingButtons.forEach(item => updateDisabled(item, !finishedAndChecklistComplete));
-  qcChecklistButtons.forEach(item => updateDisabled(item, !finishedAndChecklistComplete || !settingComplete));
+  settingButtons.forEach(item => updateDisabled(item, temporaryLv2ActionBypass ? false : !finishedAndChecklistComplete));
+  qcChecklistButtons.forEach(item => updateDisabled(item, temporaryLv2ActionBypass
+    ? false
+    : (!finishedAndChecklistComplete || !settingComplete)));
 
-  const requestQcReady = finishedAndChecklistComplete
-    && (bypassProductionChecklist || (settingComplete && qcChecklistsComplete))
+  const requestQcReady = (temporaryLv2ActionBypass
+      || (finishedAndChecklistComplete
+        && (bypassProductionChecklist || (settingComplete && qcChecklistsComplete))))
     && button.dataset.qcRequested !== 'true'
     && button.dataset.qcRequestPending !== 'true';
   updateDisabled(button, !requestQcReady);
 
   const serviceButton = document.getElementById(`btnProductionService_${snId}`);
-  updateDisabled(serviceButton, !finishedAndChecklistComplete || serviceButton?.dataset.serviceRequested === 'true');
+  updateDisabled(serviceButton, (temporaryLv2ActionBypass
+    ? serviceButton?.dataset.serviceRequested === 'true'
+    : (!finishedAndChecklistComplete || serviceButton?.dataset.serviceRequested === 'true')));
 }
 
 function refreshProductionQcButtonAvailability(snId) {
@@ -4393,15 +4414,16 @@ async function requestQcForUnit(snId) {
     const productName      = reqInfo ? reqInfo.PRODUCT_NAME      : null;
     const modelType        = reqInfo ? (reqInfo.MODEL || null)   : null;
     const bypassProductionChecklist = isProductionDockingStationDirectAssembly(productName, modelType);
-    if (!bypassProductionChecklist && !isProductionAssemblyChecklistComplete(sn.CHECKLIST_RESULT)) {
+    const temporaryLv2ActionBypass = isProductionTemporaryLv2ActionBypass(productName, modelType);
+    if (!bypassProductionChecklist && !temporaryLv2ActionBypass && !isProductionAssemblyChecklistComplete(sn.CHECKLIST_RESULT)) {
       throw new Error('Lengkapi dan simpan semua item wajib Catatan Produksi terlebih dahulu.');
     }
-    if (!sn.END_PROD_TIME || sn.END_PROD_TIME === '-') {
+    if (!temporaryLv2ActionBypass && (!sn.END_PROD_TIME || sn.END_PROD_TIME === '-')) {
       showMessage("Request QC hanya dapat dilakukan setelah unit ditekan Selesai.", "error");
       refreshProductionQcButtonAvailability(snId);
       return;
     }
-    if (!bypassProductionChecklist) {
+    if (!bypassProductionChecklist && !temporaryLv2ActionBypass) {
       const isInfusionPump = isProductionInfusionPumpProduct(productName);
       const isSpS300 = isProductionSpS300PostProductionQc(productName, modelType);
       const qcCheckConfig = getProductionUnitQcCheckConfig(productName);

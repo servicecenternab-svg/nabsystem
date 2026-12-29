@@ -24,6 +24,33 @@ console.log('%c[FIR KINERJA] Docking Station handler loaded', 'background:#0EA5E
 
 (function () {
 
+  const DEFAULT_DOCK_TEST_INSTRUMENTS = [
+    { no: 1, nama: 'ESA 612', sn: '6452018' }
+  ];
+
+  const DEFAULT_DOCK_ELECTRICAL_ITEMS = [
+    { no: 1, parameter: 'Main Voltage',
+             spesifikasi: '220 ± 10% V' },
+    { no: 2, parameter: 'Current Amp',
+             spesifikasi: '-' },
+    { no: 3, parameter: 'Protective Earth Resistance',
+             spesifikasi: '≤ 0.2 Ω' },
+    { no: 4, parameter: 'Insulation Resistance',
+             spesifikasi: '≥ 20 MΩ' },
+    { no: 5, parameter: 'Earth Leakage Current Normal Polarity',
+             spesifikasi: '≤ 500 µA' },
+    { no: 6, parameter: 'Earth Leakage Current Reverse Polarity',
+             spesifikasi: '≤ 500 µA' },
+    { no: 7, parameter: 'Enclosure Leakage Current Normal Polarity Open Earth',
+             spesifikasi: '≤ 100 µA' },
+    { no: 8, parameter: 'Enclosure Leakage Current Normal Polarity Close Earth',
+             spesifikasi: '≤ 100 µA' },
+    { no: 9, parameter: 'Enclosure Leakage Current Reverse Polarity Open Earth',
+             spesifikasi: '≤ 100 µA' },
+    { no: 10, parameter: 'Enclosure Leakage Current Reverse Polarity Close Earth',
+             spesifikasi: '≤ 100 µA' }
+  ];
+
   // ==============================================================
   // [DOCK-2] DEFAULT FUNGSI UNIT untuk SMW DOCKING STATION
   // Sesuai dokumen C.13 FIR Docking Station (7 item)
@@ -80,6 +107,12 @@ console.log('%c[FIR KINERJA] Docking Station handler loaded', 'background:#0EA5E
     // ============================================================
     printDocument(f, template) {
       const h = window.FIR.printHelpers;
+      const snCustomer = f.SN_CUSTOMER || f.sn_customer || '';
+      const snProduk = f.SN_PRODUK || f.sn_produk || f.SN_PRODUKSI || f.sn_produksi || snCustomer;
+      let dockingHeader = h.header(f).replace('SN CUSTOMER', 'SN PRODUK');
+      if (typeof escapeHtml === 'function') {
+        dockingHeader = dockingHeader.replace(escapeHtml(snCustomer || '-'), escapeHtml(snProduk || '-'));
+      }
 
       const page1 = h.wrapPage(
         h.alatUji(f) +
@@ -102,7 +135,7 @@ console.log('%c[FIR KINERJA] Docking Station handler loaded', 'background:#0EA5E
             font: 7pt Arial, Helvetica, sans-serif;
           }
           @bottom-right {
-            content: counter(page) "/" counter(pages);
+            content: "Halaman " counter(page) " dari " counter(pages);
             font: 7pt Arial, Helvetica, sans-serif;
           }
         }
@@ -126,7 +159,7 @@ console.log('%c[FIR KINERJA] Docking Station handler loaded', 'background:#0EA5E
       return h.wrapDoc(
         `FIR — ${f.FIR_NUMBER || f.fir_number || ''}`,
         `<table class="fir-print-shell">
-          <thead><tr><td>${h.header(f)}</td></tr></thead>
+          <thead><tr><td>${dockingHeader}</td></tr></thead>
           <tbody><tr><td>${page1}${page2}</td></tr></tbody>
         </table>`,
         printHeaderFooter
@@ -158,6 +191,24 @@ console.log('%c[FIR KINERJA] Docking Station handler loaded', 'background:#0EA5E
             const isView = (typeof currentFirMode !== 'undefined' && currentFirMode === 'VIEW');
 
             if (isDocking && !isView) {
+              if (currentFirMode === 'CREATE' && !currentFirData.__dockingTemplateDefaultsApplied) {
+                if (!Array.isArray(currentFirData.TEST_INSTRUMENTS) || currentFirData.TEST_INSTRUMENTS.length === 0) {
+                  currentFirData.TEST_INSTRUMENTS = JSON.parse(JSON.stringify(DEFAULT_DOCK_TEST_INSTRUMENTS));
+                }
+                currentFirData.__dockingTemplateDefaultsApplied = true;
+              }
+
+              if (!Array.isArray(currentFirData.TEST_INSTRUMENTS) || currentFirData.TEST_INSTRUMENTS.length === 0) {
+                currentFirData.TEST_INSTRUMENTS = JSON.parse(JSON.stringify(DEFAULT_DOCK_TEST_INSTRUMENTS));
+              }
+              currentFirData.ENV_CONDITIONS = {
+                ...(currentFirData.ENV_CONDITIONS || {}),
+                suhu_awal: currentFirData.ENV_CONDITIONS?.suhu_awal || '25',
+                suhu_akhir: currentFirData.ENV_CONDITIONS?.suhu_akhir || '25',
+                hum_awal: currentFirData.ENV_CONDITIONS?.hum_awal || '50 % RH',
+                hum_akhir: currentFirData.ENV_CONDITIONS?.hum_akhir || '50 % RH'
+              };
+
               const fc = currentFirData.FUNCTION_CHECKS;
               if (!Array.isArray(fc) || fc.length === 0) {
                 // Inject 7 item default Docking
@@ -166,6 +217,23 @@ console.log('%c[FIR KINERJA] Docking Station handler loaded', 'background:#0EA5E
                   hasil: ''
                 }));
                 console.log('[Docking] Auto-inject FUNCTION_CHECKS defaults (7 item)');
+              }
+
+              const es = currentFirData.ELECTRICAL_SAFETY;
+              const needsElectricalDefaults = !Array.isArray(es)
+                || es.length !== DEFAULT_DOCK_ELECTRICAL_ITEMS.length
+                || es.some((row, i) => {
+                  const expected = DEFAULT_DOCK_ELECTRICAL_ITEMS[i];
+                  return !row || row.no !== expected.no
+                    || String(row.parameter || '').trim() !== expected.parameter
+                    || String(row.spesifikasi || '').trim() !== expected.spesifikasi;
+                });
+              if (needsElectricalDefaults) {
+                currentFirData.ELECTRICAL_SAFETY = DEFAULT_DOCK_ELECTRICAL_ITEMS.map(x => ({
+                  ...x,
+                  hasil: ''
+                }));
+                console.log('[Docking] Auto-inject ELECTRICAL_SAFETY defaults (10 item)');
               }
             }
           }
